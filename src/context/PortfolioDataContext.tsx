@@ -1,0 +1,150 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import ScrollTrigger from 'gsap/ScrollTrigger';
+import {
+  FALLBACK_ACHIEVEMENTS,
+  FALLBACK_CERTIFICATES,
+  FALLBACK_PROJECTS,
+  FALLBACK_SKILLS,
+} from '../data/fallbackData';
+import { fetchAllPortfolioData } from '../lib/portfolioApi';
+import { isSupabaseConfigured } from '../lib/supabase';
+import type {
+  AchievementItem,
+  CertificateItem,
+  PortfolioDbCounts,
+  ProjectItem,
+  SkillItem,
+} from '../types/portfolio';
+
+interface PortfolioDataContextValue {
+  achievements: AchievementItem[];
+  projects: ProjectItem[];
+  certificates: CertificateItem[];
+  skills: SkillItem[];
+  dbCounts: PortfolioDbCounts;
+  isLive: boolean;
+  isLoading: boolean;
+  refresh: () => Promise<void>;
+}
+
+const EMPTY_COUNTS: PortfolioDbCounts = {
+  achievements: 0,
+  projects: 0,
+  certificates: 0,
+  skills: 0,
+};
+
+const PortfolioDataContext = createContext<PortfolioDataContextValue>({
+  achievements: FALLBACK_ACHIEVEMENTS,
+  projects: FALLBACK_PROJECTS,
+  certificates: FALLBACK_CERTIFICATES,
+  skills: FALLBACK_SKILLS,
+  dbCounts: EMPTY_COUNTS,
+  isLive: false,
+  isLoading: false,
+  refresh: async () => {},
+});
+
+export const PortfolioDataProvider = ({ children }: { children: ReactNode }) => {
+  const [achievements, setAchievements] = useState<AchievementItem[]>(FALLBACK_ACHIEVEMENTS);
+  const [projects, setProjects] = useState<ProjectItem[]>(FALLBACK_PROJECTS);
+  const [certificates, setCertificates] = useState<CertificateItem[]>(FALLBACK_CERTIFICATES);
+  const [skills, setSkills] = useState<SkillItem[]>(FALLBACK_SKILLS);
+  const [dbCounts, setDbCounts] = useState<PortfolioDbCounts>(EMPTY_COUNTS);
+  const [isLive, setIsLive] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const refresh = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    setIsLoading(true);
+    try {
+      const live = await fetchAllPortfolioData();
+      setDbCounts(live.dbCounts);
+
+      // Keep fallback data for any table not yet seeded in Supabase
+      setAchievements(live.achievements.length > 0 ? live.achievements : FALLBACK_ACHIEVEMENTS);
+      setProjects(live.projects.length > 0 ? live.projects : FALLBACK_PROJECTS);
+      setCertificates(live.certificates.length > 0 ? live.certificates : FALLBACK_CERTIFICATES);
+      setSkills(live.skills.length > 0 ? live.skills : FALLBACK_SKILLS);
+
+      const hasAnyLive =
+        live.dbCounts.achievements > 0 ||
+        live.dbCounts.projects > 0 ||
+        live.dbCounts.certificates > 0 ||
+        live.dbCounts.skills > 0;
+      setIsLive(hasAnyLive);
+
+      requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.warn('Supabase portfolio fetch failed; keeping fallback data:', err);
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let active = true;
+
+    fetchAllPortfolioData()
+      .then((live) => {
+        if (!active) return;
+        setDbCounts(live.dbCounts);
+        setAchievements(live.achievements.length > 0 ? live.achievements : FALLBACK_ACHIEVEMENTS);
+        setProjects(live.projects.length > 0 ? live.projects : FALLBACK_PROJECTS);
+        setCertificates(live.certificates.length > 0 ? live.certificates : FALLBACK_CERTIFICATES);
+        setSkills(live.skills.length > 0 ? live.skills : FALLBACK_SKILLS);
+
+        const hasAnyLive =
+          live.dbCounts.achievements > 0 ||
+          live.dbCounts.projects > 0 ||
+          live.dbCounts.certificates > 0 ||
+          live.dbCounts.skills > 0;
+        setIsLive(hasAnyLive);
+
+        requestAnimationFrame(() => {
+          ScrollTrigger.refresh();
+        });
+      })
+      .catch((err) => {
+        if (import.meta.env.DEV) {
+          console.warn('Supabase initial fetch failed; using fallback data:', err);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <PortfolioDataContext.Provider
+      value={{
+        achievements,
+        projects,
+        certificates,
+        skills,
+        dbCounts,
+        isLive,
+        isLoading,
+        refresh,
+      }}
+    >
+      {children}
+    </PortfolioDataContext.Provider>
+  );
+};
+
+// eslint-disable-next-line react-refresh/only-export-components
+export const usePortfolioData = () => useContext(PortfolioDataContext);

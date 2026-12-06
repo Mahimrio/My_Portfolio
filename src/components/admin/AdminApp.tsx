@@ -79,13 +79,13 @@ const AdminApp = ({ onExit }: AdminAppProps) => {
     setSeeding(true);
     try {
       const counts = await seedInitialPortfolioData();
-      await refresh();
       setSeedMessage(
         `Seeded Supabase: ${counts.achievements} achievements, ${counts.projects} projects, ${counts.certificates} certificates, ${counts.skills} skills.`
       );
     } catch (err) {
       setSeedError(err instanceof Error ? err.message : 'Failed to seed initial data.');
     } finally {
+      await refresh();
       setSeeding(false);
     }
   };

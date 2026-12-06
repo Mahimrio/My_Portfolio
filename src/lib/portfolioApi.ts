@@ -83,66 +83,80 @@ function mapSkillRow(row: Record<string, unknown>): SkillItem {
   };
 }
 
-function toDbPayload(entity: PortfolioEntity, payload: Record<string, unknown>): Record<string, unknown> {
+function toDbPayload(
+  entity: PortfolioEntity,
+  payload: Record<string, unknown>,
+  forInsert = false
+): Record<string, unknown> {
   if (entity === 'achievement') {
     const out: Record<string, unknown> = {};
-    if (payload.place !== undefined) out.place = String(payload.place).trim();
-    if (payload.category !== undefined) out.category = String(payload.category).trim();
-    if (payload.event !== undefined) out.event = String(payload.event).trim();
-    if (payload.scope !== undefined) out.scope = String(payload.scope).trim();
-    if (payload.accent !== undefined) out.accent = String(payload.accent).trim() || '#3b82f6';
-    if (payload.icon !== undefined) out.icon = payload.icon;
-    if (typeof payload.sort_order === 'number') out.sort_order = payload.sort_order;
+    if (forInsert || payload.place !== undefined) out.place = String(payload.place ?? '').trim();
+    if (forInsert || payload.category !== undefined) out.category = String(payload.category ?? '').trim();
+    if (forInsert || payload.event !== undefined) out.event = String(payload.event ?? '').trim();
+    if (forInsert || payload.scope !== undefined) out.scope = String(payload.scope ?? '').trim();
+    if (forInsert || payload.accent !== undefined) out.accent = String(payload.accent || '#3b82f6').trim();
+    if (forInsert || payload.icon !== undefined) out.icon = payload.icon ?? 'star';
+    if (forInsert || typeof payload.sort_order === 'number') {
+      out.sort_order = typeof payload.sort_order === 'number' ? payload.sort_order : 0;
+    }
     return out;
   }
 
   if (entity === 'project') {
     const out: Record<string, unknown> = {};
-    if (payload.title !== undefined) out.title = String(payload.title).trim();
-    if (payload.subtitle !== undefined) out.subtitle = String(payload.subtitle).trim();
-    if (payload.description !== undefined) out.description = String(payload.description).trim();
-    if (payload.tags !== undefined) {
+    if (forInsert || payload.title !== undefined) out.title = String(payload.title ?? '').trim();
+    if (forInsert || payload.subtitle !== undefined) out.subtitle = String(payload.subtitle ?? '').trim();
+    if (forInsert || payload.description !== undefined) out.description = String(payload.description ?? '').trim();
+    if (forInsert || payload.tags !== undefined) {
       out.tags = Array.isArray(payload.tags)
         ? payload.tags.map((t) => String(t).trim()).filter(Boolean)
-        : String(payload.tags)
-            .split(',')
-            .map((t) => t.trim())
-            .filter(Boolean);
+        : payload.tags
+          ? String(payload.tags)
+              .split(',')
+              .map((t) => t.trim())
+              .filter(Boolean)
+          : [];
     }
-    if (payload.role !== undefined) out.role = String(payload.role).trim();
-    if (payload.github !== undefined) out.github = payload.github ? String(payload.github).trim() : null;
-    if (payload.live !== undefined) out.live = payload.live ? String(payload.live).trim() : null;
-    if (payload.inDevelopment !== undefined) out.in_development = Boolean(payload.inDevelopment);
-    if (payload.featured !== undefined) out.featured = Boolean(payload.featured);
-    if (payload.accent !== undefined) out.accent = String(payload.accent).trim() || '#3b82f6';
-    if (typeof payload.sort_order === 'number') out.sort_order = payload.sort_order;
+    if (forInsert || payload.role !== undefined) out.role = String(payload.role ?? '').trim();
+    if (forInsert || payload.github !== undefined) out.github = payload.github ? String(payload.github).trim() : null;
+    if (forInsert || payload.live !== undefined) out.live = payload.live ? String(payload.live).trim() : null;
+    if (forInsert || payload.inDevelopment !== undefined) out.in_development = Boolean(payload.inDevelopment);
+    if (forInsert || payload.featured !== undefined) out.featured = Boolean(payload.featured);
+    if (forInsert || payload.accent !== undefined) out.accent = String(payload.accent || '#3b82f6').trim();
+    if (forInsert || typeof payload.sort_order === 'number') {
+      out.sort_order = typeof payload.sort_order === 'number' ? payload.sort_order : 0;
+    }
     return out;
   }
 
   if (entity === 'certificate') {
     const out: Record<string, unknown> = {};
-    if (payload.title !== undefined) out.title = String(payload.title).trim();
-    if (payload.issuer !== undefined) out.issuer = String(payload.issuer).trim();
-    if (payload.date !== undefined) out.date = String(payload.date).trim();
-    if (payload.description !== undefined) out.description = String(payload.description).trim();
-    if (payload.image !== undefined) out.image = payload.image ? String(payload.image).trim() : null;
-    if (payload.credentialId !== undefined) {
+    if (forInsert || payload.title !== undefined) out.title = String(payload.title ?? '').trim();
+    if (forInsert || payload.issuer !== undefined) out.issuer = String(payload.issuer ?? '').trim();
+    if (forInsert || payload.date !== undefined) out.date = String(payload.date ?? '').trim();
+    if (forInsert || payload.description !== undefined) out.description = String(payload.description ?? '').trim();
+    if (forInsert || payload.image !== undefined) out.image = payload.image ? String(payload.image).trim() : null;
+    if (forInsert || payload.credentialId !== undefined) {
       out.credential_id = payload.credentialId ? String(payload.credentialId).trim() : null;
     }
-    if (payload.link !== undefined) out.link = payload.link ? String(payload.link).trim() : null;
-    if (payload.accent !== undefined) out.accent = String(payload.accent).trim() || '#3b82f6';
-    if (payload.featured !== undefined) out.featured = Boolean(payload.featured);
-    if (payload.previewTags !== undefined) out.preview_tags = payload.previewTags ?? null;
-    if (typeof payload.sort_order === 'number') out.sort_order = payload.sort_order;
+    if (forInsert || payload.link !== undefined) out.link = payload.link ? String(payload.link).trim() : null;
+    if (forInsert || payload.accent !== undefined) out.accent = String(payload.accent || '#3b82f6').trim();
+    if (forInsert || payload.featured !== undefined) out.featured = Boolean(payload.featured);
+    if (forInsert || payload.previewTags !== undefined) out.preview_tags = payload.previewTags ?? null;
+    if (forInsert || typeof payload.sort_order === 'number') {
+      out.sort_order = typeof payload.sort_order === 'number' ? payload.sort_order : 0;
+    }
     return out;
   }
 
   // skill
   const out: Record<string, unknown> = {};
-  if (payload.name !== undefined) out.name = String(payload.name).trim();
-  if (payload.category !== undefined) out.category = payload.category;
-  if (payload.iconUrl !== undefined) out.icon_url = payload.iconUrl ? String(payload.iconUrl).trim() : null;
-  if (typeof payload.sort_order === 'number') out.sort_order = payload.sort_order;
+  if (forInsert || payload.name !== undefined) out.name = String(payload.name ?? '').trim();
+  if (forInsert || payload.category !== undefined) out.category = payload.category ?? 'tools';
+  if (forInsert || payload.iconUrl !== undefined) out.icon_url = payload.iconUrl ? String(payload.iconUrl).trim() : null;
+  if (forInsert || typeof payload.sort_order === 'number') {
+    out.sort_order = typeof payload.sort_order === 'number' ? payload.sort_order : 0;
+  }
   return out;
 }
 
@@ -196,7 +210,7 @@ export async function createPortfolioItem(
 ): Promise<void> {
   if (!supabase) throw new Error('Supabase is not configured.');
   const table = TABLE_BY_ENTITY[entity];
-  const dbRow = toDbPayload(entity, payload);
+  const dbRow = toDbPayload(entity, payload, true);
   const { error } = await supabase.from(table).insert(dbRow);
   if (error) throw new Error(error.message);
 }
@@ -259,7 +273,7 @@ export async function seedInitialPortfolioData(): Promise<PortfolioDbCounts> {
 
   if (current.dbCounts.achievements === 0) {
     const rows = FALLBACK_ACHIEVEMENTS.map((a, idx) =>
-      toDbPayload('achievement', { ...a, sort_order: a.sort_order ?? idx })
+      toDbPayload('achievement', { ...a, sort_order: a.sort_order ?? idx }, true)
     );
     const { error } = await supabase.from('achievements').insert(rows);
     if (error) throw new Error(`Seeding achievements failed: ${error.message}`);
@@ -267,7 +281,7 @@ export async function seedInitialPortfolioData(): Promise<PortfolioDbCounts> {
 
   if (current.dbCounts.projects === 0) {
     const rows = FALLBACK_PROJECTS.map((p, idx) =>
-      toDbPayload('project', { ...p, sort_order: p.sort_order ?? idx })
+      toDbPayload('project', { ...p, sort_order: p.sort_order ?? idx }, true)
     );
     const { error } = await supabase.from('projects').insert(rows);
     if (error) throw new Error(`Seeding projects failed: ${error.message}`);
@@ -275,7 +289,7 @@ export async function seedInitialPortfolioData(): Promise<PortfolioDbCounts> {
 
   if (current.dbCounts.certificates === 0) {
     const rows = FALLBACK_CERTIFICATES.map((c, idx) =>
-      toDbPayload('certificate', { ...c, sort_order: c.sort_order ?? idx })
+      toDbPayload('certificate', { ...c, sort_order: c.sort_order ?? idx }, true)
     );
     const { error } = await supabase.from('certificates').insert(rows);
     if (error) throw new Error(`Seeding certificates failed: ${error.message}`);
@@ -283,7 +297,7 @@ export async function seedInitialPortfolioData(): Promise<PortfolioDbCounts> {
 
   if (current.dbCounts.skills === 0) {
     const rows = FALLBACK_SKILLS.map((s, idx) =>
-      toDbPayload('skill', { ...s, sort_order: s.sort_order ?? idx })
+      toDbPayload('skill', { ...s, sort_order: s.sort_order ?? idx }, true)
     );
     const { error } = await supabase.from('skills').insert(rows);
     if (error) throw new Error(`Seeding skills failed: ${error.message}`);

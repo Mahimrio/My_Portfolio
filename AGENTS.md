@@ -24,11 +24,24 @@
 ```
 src/
 ├── main.tsx                   Entry point, ErrorBoundary, registers ScrollTrigger & Draggable (no StrictMode)
-├── App.tsx                    Root: Loader + BackgroundCanvas + SmoothScroll + Layout + sections
-├── index.css                  All global styles (~3100 lines, dark/light CSS custom properties)
+├── App.tsx                    Root: PortfolioDataProvider, #/admin lazy route, Loader, BackgroundCanvas, SmoothScroll, Layout
+├── index.css                  All global styles + scoped .admin-* styles (~3800 lines, dark/light CSS custom properties)
+├── types/
+│   └── portfolio.ts           Shared TypeScript types for achievements, projects, certificates, skills, and AgentProposal
+├── data/
+│   └── fallbackData.ts        Static fallback data (9 achievements, 14 projects, 10 certificates, 21 skills)
+├── context/
+│   └── PortfolioDataContext.tsx Stale-while-revalidate Supabase provider with static fallback & ScrollTrigger refresh
 ├── lib/
+│   ├── portfolioApi.ts        Supabase CRUD, Storage asset upload, initial seeding, and portfolio-agent invoker
+│   ├── supabase.ts            Safe Supabase client singleton + resolveAssetUrl() helper
 │   └── themeTransition.ts     View Transition API + GSAP polygon-clip ("venom") theme switch effect
 ├── components/
+│   ├── admin/
+│   │   ├── AdminApp.tsx       Lazy-loaded #/admin shell, auth/admin_users guard, and 1-click DB seeding
+│   │   ├── AdminLogin.tsx     Email/password Supabase Auth login form
+│   │   ├── AdminAgentChat.tsx Natural-language + certificate image/PDF Gemini AI agent with preview & approval
+│   │   └── AdminContentManager.tsx Tabbed manual CRUD & reordering manager for achievements/certs/projects/skills
 │   ├── IdCardDrop.tsx         Interactive 3D hanging AUST student ID card (physics, Draggable, elastic recoil) — CODE KEPT, CURRENTLY HIDDEN via CSS (see "Current UI State")
 │   ├── Layout.tsx             Navbar + main + Footer wrapper
 │   ├── Navbar.tsx             Fixed header, scroll progress bar, spotlight + sliding pill nav, theme toggle, mobile tab bar, CV download button
@@ -226,8 +239,15 @@ public/
 VITE_EMAILJS_SERVICE_ID=
 VITE_EMAILJS_TEMPLATE_ID=
 VITE_EMAILJS_PUBLIC_KEY=
+VITE_SUPABASE_URL=
+VITE_SUPABASE_ANON_KEY=
 ```
-See `.env.example`. Also configured as GitHub repository secrets for CI/CD builds.
+See `.env.example`. Also configured as GitHub repository secrets for CI/CD builds. `GEMINI_API_KEY` is stored exclusively in Supabase Edge Function secrets (never in frontend `VITE_*` variables).
+
+### Supabase CMS & Gemini Admin Agent (`#/admin`)
+- Access the hidden admin panel via `#/admin` or `Ctrl + Shift + A` / `Cmd + Shift + A` (`AdminApp` is lazy-loaded so regular visitors download 0 KB of admin code).
+- When `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are unset or Supabase tables are empty, `PortfolioDataContext` seamlessly falls back to `src/data/fallbackData.ts`.
+- Database schema, RLS policies (`admin_users`), Storage bucket (`portfolio-assets`), and the `portfolio-agent` Gemini 2.5 Flash Edge Function live under `supabase/` (see `supabase/README.md`).
 
 ## Git Branches
 - `main` — production (current active branch)

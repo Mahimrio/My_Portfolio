@@ -1,176 +1,12 @@
 import { useState, type CSSProperties } from 'react';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Reveal from '../animations/Reveal';
-
-interface ProjectItem {
-  title: string;
-  subtitle: string;
-  description: string;
-  tags: string[];
-  role: string;
-  github: string | null;
-  live: string | null;
-  inDevelopment?: boolean;
-  featured?: boolean;
-  accent: string;
-}
-
-const projects: ProjectItem[] = [
-  // --- PINNED PROJECTS (first PINNED_COUNT shown by default) ---
-  // Each project MUST have a unique, clearly distinct accent color (see AGENTS.md).
-  {
-    title: "DhakaPath",
-    subtitle: "Live Urban Transit & Route Intelligence for Dhaka",
-    description: "Every morning in Dhaka, millions of students and office workers play a guessing game just to cross the city. Google Maps does not know which local bus accepts a ten-taka student half-pass, how much a rickshaw surges when Malibagh floods, or when a sudden blockade shuts down Shahbagh — leaving commuters stranded or overpaying.\n\nDhakaPath fixes this: commuters simply ask in Banglish how to reach Motijheel under fifty taka. The platform checks crowd-verified street alerts, filters out fake reports, calculates the exact multi-leg route across buses, Metro Rail, and shared rickshaws, and exports an offline route card when phone battery or internet dies.",
-    tags: ["Next.js 15", "TypeScript", "Tailwind CSS 3", "Next.js BFF", "Python FastAPI", "Supabase Postgres"],
-    role: "Full-Stack Developer",
-    github: "https://github.com/FazleRabbiMugdho/DhakaPath.git",
-    live: "https://dhaka-path.vercel.app/",
-    featured: true,
-    accent: "#eab308", // Solar Gold
-  },
-  {
-    title: "HydroSense-SWOT",
-    subtitle: "Decadal Earth System Trend Detection Meets Real-Time Agrarian Flood Warning in Northeastern Bangladesh",
-    description: "HydroSense-SWOT was built for the NASA International Space Apps Challenge 2026 under the challenge \"Be An Earth System Trend Detective!\". Our mission combines rigorous multi-decadal Earth system trend detection with actionable, physics-based flood routing to protect agrarian communities in Bangladesh's Haor basin.\n\nIn the flash-flood-vulnerable Haor basin of northeastern Bangladesh, ripening Boro rice feeds over 20 million people. We investigate 25 years (2001–2025) of authentic NASA satellite observations to detect whether pre-monsoon precipitation patterns are intensifying, and connect those climate trends to actionable agricultural flood advisories.",
-    tags: ["NASA SWOT", "GPM IMERG", "Data Pipelines", "Coordinate Transformations", "Offline Fixtures", "Next.js", "Three.js", "Gemini API", "Supabase"],
-    role: "Data Pipelines, Ingestion & Infrastructure Engineer",
-    github: "https://github.com/Mahimrio/Nasa_Hackathon.git",
-    live: "https://nasa-hackathon-seven.vercel.app/",
-    featured: true,
-    accent: "#6366f1", // Cosmic Indigo
-  },
-  {
-    title: "KendraFi",
-    subtitle: "Zero-Trust Cooperative Risk & Programmable B2B Escrow · FinSphere AI",
-    description: "Zero-Trust Multi-Agent Cooperative Risk and Programmable B2B Escrow Protocol for Bangladesh SME working capital — International AI Builders Congress 2026 (FinSphere AI · SME Capital Engine).",
-    tags: ["Next.js 15", "TypeScript", "Tailwind CSS 3", "Next.js BFF", "Python FastAPI", "Supabase Postgres", "Solidity 0.8.20", "Foundry", "Base Sepolia", "Vercel"],
-    role: "Full-Stack Developer",
-    github: "https://github.com/shads-01/KendraFi.git",
-    live: "https://kendrafi.vercel.app/",
-    inDevelopment: true,
-    featured: true,
-    accent: "#d946ef", // Electric Fuchsia
-  },
-  {
-    title: "InternLink",
-    subtitle: "AI-Powered Career & Internship Portal",
-    description: "InternLink — AI-powered university career & internship portal for CSE 3200 (implementation) + CSE 3224 (design/SQA), AUST. Connects students, companies, counselors, and admins through a single platform with AI for resume analysis, job matching, and interview prep.",
-    tags: ["Next.js", "TypeScript", "Tailwind CSS", "ASP.NET Core 8", "EF Core 8", "Npgsql", "Supabase PostgreSQL"],
-    role: "Full-Stack Developer (Frontend & Backend)",
-    github: "https://github.com/Mahimrio/InternLink.git",
-    live: "https://intern-link-eight.vercel.app/",
-    accent: "#3b82f6", // Royal Blue
-  },
-  {
-    title: "ShasthyaHub-AI",
-    subtitle: "Multi-Agent AI Healthcare Platform",
-    description: "A comprehensive healthcare platform designed for rural Bangladesh featuring three AI-powered agents. Built for SciBlitz AI Challenge 2026. Supports bilingual interface (English & বাংলা) and is PWA-enabled for offline access.",
-    tags: ["Next.js 15", "Supabase", "Tailwind CSS", "shadcn/ui", "TanStack Query", "Google Gemini", "Groq Llama", "PWA"],
-    role: "Full-Stack Developer",
-    github: "https://github.com/Mahimrio/ShasthyaHub-AI.git",
-    live: "https://shasthyahub-ai.vercel.app/",
-    accent: "#10b981", // Emerald Green
-  },
-  {
-    title: "OfficeVolt",
-    subtitle: "Techathon 2026",
-    description: "A real-time office energy monitoring dashboard and Discord bot that simulates 15 smart devices across 3 rooms, surfaces live power usage, and pushes intelligent alerts when devices are left on after hours or running too long. Built for the ones who want to know why the electricity bill is higher than that.",
-    tags: ["Node.js", "Express", "Socket.IO", "React", "Vite", "Tailwind CSS", "Discord.js", "DeepSeek API"],
-    role: "Full-Stack Developer (Frontend & Backend)",
-    github: "https://github.com/FazleRabbiMugdho/Techathon2026-Team_Prognosis.git",
-    live: "https://officevolt.vercel.app/",
-    accent: "#ef4444", // Crimson Red
-  },
-  {
-    title: "Heaven Furniture Mart",
-    subtitle: "Luxury Bespoke Furniture & Interior Styling Studio · RACDOX Hackathon",
-    description: "A conversion-focused luxury landing page for Heaven Furniture Mart, a bespoke furniture & interior styling studio in Agrabad, Chattogram. Built for the RACDOX Hackathon with Next.js 16 App Router, GSAP ScrollTrigger & SplitText animations, Lenis smooth scroll, self-hosted Cormorant Garamond & Manrope typography, and Zod-validated inquiry forms.",
-    tags: ["Next.js 16", "React 19", "TypeScript", "Tailwind CSS v4", "GSAP 3", "Motion", "Lenis", "React Hook Form", "Zod", "Vercel"],
-    role: "Full-Stack Developer",
-    github: "https://github.com/Mahimrio/RACDOX_Hackathon.git",
-    live: "https://heaven-furniture-mart-alpha.vercel.app",
-    accent: "#d4a373", // Champagne Bronze
-  },
-  {
-    title: "CampusOS",
-    subtitle: "Intelligent University Operating System · AUST CSE Carnival 8.0 (AI Build Hackathon)",
-    description: "Students struggle daily with scattered campus information — class schedule changes buried in messaging groups, deadlines forgotten, room conflicts, and no centralized pulse of campus activities. CampusOS solves this with a unified, role-based university management dashboard and an autonomous AI Agent powered by Gemini function calling.\n\n• 5 Live Campus Data Systems: Schedules, Rooms, Events, Announcements, and Assignments with real-time synchronization and persistent full CRUD.\n• Autonomous AI Agent: Multi-source reasoning, real-time lookups, room booking, event registration, smart clarification on vague prompts, and strict authorization checks.\n• Role-Based Access Control (RBAC): Hierarchical permissions for Super Admin, Data Managers (CR / SR), and Student accounts with an approval pipeline.\n• Smart Data Entry (Gemini Vision): Upload photos of physical notices or timetable routines for automated parsing into a human-in-the-loop review queue.\n• Public Audit Trail: Every addition, update, deletion, room booking, and event registration is logged to an immutable public timeline.",
-    tags: ["Next.js 15", "Tailwind CSS v4", "shadcn/ui", "Space Grotesk + Inter", "Supabase Postgres", "Supabase Auth", "Supabase Storage", "Supabase Realtime", "Zod v4", "React Hook Form"],
-    role: "Full-Stack Developer",
-    github: "https://github.com/Mahimrio/cse-carnival-8-aibuild-hackathon.git",
-    live: "https://cse-carnival-8-aibuild-hackathon-iota.vercel.app/",
-    accent: "#2dd4bf", // Aquamarine Mint
-  },
-
-  // --- ADDITIONAL PROJECTS (Expanded on "See More") ---
-  {
-    title: "Eventify",
-    subtitle: "Event Management System",
-    description: "A web-based platform that allows users to host events and purchase tickets online. Supports event creation, ticket management, and user authentication.",
-    tags: ["React.js", "PHP Laravel", "MySQL"],
-    role: "Full-Stack Developer",
-    github: "https://github.com/FazleRabbiMugdho/Eventify.git",
-    live: "https://eventi-fy.me/",
-    accent: "#a855f7", // Orchid Purple
-  },
-  {
-    title: "Interactive Portfolio",
-    subtitle: "Personal Web Showcase",
-    description: "A highly interactive, 3D animated personal portfolio website. Features smooth scrolling, performant CSS animations, and a responsive glassmorphic UI.",
-    tags: ["React.js", "TypeScript", "Vite", "GSAP"],
-    role: "Frontend Developer",
-    github: "https://github.com/Mahimrio/My_Portfolio",
-    live: "https://mahimrio.github.io/My_Portfolio/",
-    accent: "#ec4899", // Rose Pink
-  },
-  {
-    title: "Zenith Protocol",
-    subtitle: "Scalable Web-Based Game Platform",
-    description: "A highly scalable web-based game platform employing a Plugin Architecture where a central React 'Host App' lazy-loads self-contained game modules via dynamic imports and communicates through a shared event bus. Scores, authentication, and state validation are securely handled via a robust Laravel 11 backend.",
-    tags: ["React 18+", "Vite", "TypeScript", "Tailwind CSS", "Zustand", "GSAP 3", "Laravel 11", "MySQL 8+"],
-    role: "Full-Stack Developer",
-    github: "https://github.com/Mahimrio/Zenith-Protocol.git",
-    live: null,
-    inDevelopment: true,
-    accent: "#f59e0b", // Amber Gold
-  },
-  {
-    title: "MRP",
-    subtitle: "Market Rate Management System",
-    description: "A system designed to track and display market prices publicly, aiming to reduce market syndicate activities and create consumer awareness.",
-    tags: ["React.js", "MongoDB"],
-    role: "Full-Stack Developer",
-    github: "https://github.com/FazleRabbiMugdho/mrp.git",
-    live: null,
-    accent: "#06b6d4", // Cyan
-  },
-  {
-    title: "LockIn",
-    subtitle: "Semester Routine Tracker",
-    description: "A personal static web app for tracking semester routines and schedules. Built as a lightweight React site with no backend dependency.",
-    tags: ["Vite", "React 18", "Tailwind CSS"],
-    role: "Frontend Developer",
-    github: "https://github.com/Mahimrio/LockIn.git",
-    live: "https://mahimrio.github.io/LockIn/",
-    inDevelopment: true,
-    accent: "#84cc16", // Lime Green
-  },
-  {
-    title: "Fire Fighting Bot",
-    subtitle: "Arduino-Based Robot",
-    description: "An autonomous Arduino-powered robot equipped with various sensors and controllers to detect fire, navigate toward the source, and extinguish it by spraying water.",
-    tags: ["Microprocessor", "Microcontrollers", "Proteus", "C Language"],
-    role: "Embedded Systems Developer",
-    github: null,
-    live: null,
-    accent: "#ff6b35", // Flame Orange
-  },
-];
+import { usePortfolioData } from '../../context/PortfolioDataContext';
 
 const PINNED_COUNT = 8;
 
 const ProjectsSection = () => {
+  const { projects } = usePortfolioData();
   const [showAll, setShowAll] = useState(false);
   const [isCollapsing, setIsCollapsing] = useState(false);
   const [flippedCards, setFlippedCards] = useState<Record<string, boolean>>({});
@@ -224,7 +60,7 @@ const ProjectsSection = () => {
 
           return (
             <Reveal
-              key={project.title}
+              key={project.id ?? project.title}
               direction="up"
               delay={rowStagger}
               disabled={isExtra}

@@ -1,8 +1,11 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import Reveal from '../animations/Reveal';
 import Card from '../ui/Card';
+import { usePortfolioData } from '../../context/PortfolioDataContext';
+import { SKILL_ICON_URLS } from '../../data/fallbackData';
+import type { SkillItem } from '../../types/portfolio';
 
 // ─── Inline icons ─────────────────────────────────────────────────────────────
 const iconProps = {
@@ -35,34 +38,10 @@ const BrainIcon = () => (
   <svg {...iconProps}><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" /><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" /></svg>
 );
 
-// ─── Devicon URL helper ───────────────────────────────────────────────────────
-const DEVICON = 'https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons';
-
-const skillIconUrl: Record<string, string> = {
-  'C': `${DEVICON}/c/c-original.svg`,
-  'C++': `${DEVICON}/cplusplus/cplusplus-original.svg`,
-  'Java': `${DEVICON}/java/java-original.svg`,
-  'JavaScript': `${DEVICON}/javascript/javascript-original.svg`,
-  'TypeScript': `${DEVICON}/typescript/typescript-original.svg`,
-  'React.js': `${DEVICON}/react/react-original.svg`,
-  'Next.js': `${DEVICON}/nextjs/nextjs-original.svg`,
-  'Node.js': `${DEVICON}/nodejs/nodejs-original.svg`,
-  'Django': `${DEVICON}/django/django-plain.svg`,
-  'PHP Laravel': `${DEVICON}/laravel/laravel-original.svg`,
-  'MySQL': `${DEVICON}/mysql/mysql-original.svg`,
-  'MSSQL': `${DEVICON}/microsoftsqlserver/microsoftsqlserver-plain.svg`,
-  'MongoDB': `${DEVICON}/mongodb/mongodb-original.svg`,
-  'Firebase': `${DEVICON}/firebase/firebase-plain.svg`,
-  'Supabase': `${DEVICON}/supabase/supabase-original.svg`,
-  'Git': `${DEVICON}/git/git-original.svg`,
-  'VS Code': `${DEVICON}/vscode/vscode-original.svg`,
-  'Arduino': `${DEVICON}/arduino/arduino-original.svg`,
-};
-
 // ─── Skill Pill ───────────────────────────────────────────────────────────────
-const SkillPill = ({ skill }: { skill: string }) => {
-  const icon = skillIconUrl[skill];
-  const fallback = skill.replace(/[^a-zA-Z]/g, '').substring(0, 3).toUpperCase();
+const SkillPill = ({ skill }: { skill: SkillItem }) => {
+  const icon = skill.iconUrl || SKILL_ICON_URLS[skill.name];
+  const fallback = skill.name.replace(/[^a-zA-Z]/g, '').substring(0, 3).toUpperCase();
   return (
     <span className="skill-pill">
       {icon ? (
@@ -70,7 +49,7 @@ const SkillPill = ({ skill }: { skill: string }) => {
       ) : (
         <span className="skill-pill-icon-fallback" aria-hidden="true">{fallback}</span>
       )}
-      <span>{skill}</span>
+      <span>{skill.name}</span>
     </span>
   );
 };
@@ -112,11 +91,6 @@ const CSSMarquee: React.FC<CSSMarqueeProps> = ({
 };
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
-const languages = ['Assembly', 'C', 'C++', 'Java', 'JavaScript', 'TypeScript'];
-const frameworks = ['React.js', 'Next.js', 'Node.js', 'Django', 'PHP Laravel'];
-const databases = ['MySQL', 'MSSQL', 'MongoDB', 'Firebase', 'Supabase'];
-const tools = ['Git', 'VS Code', 'Arduino', 'Proteus', 'iGraphics'];
-
 const education = [
   {
     degree: 'BSc in Computer Science & Engineering',
@@ -171,6 +145,14 @@ const education = [
 
 // ─── Component ────────────────────────────────────────────────────────────────
 const AboutSection = () => {
+  const { skills } = usePortfolioData();
+  const { languages, frameworks, databases, tools } = useMemo(() => ({
+    languages: skills.filter((s) => s.category === 'languages'),
+    frameworks: skills.filter((s) => s.category === 'frameworks'),
+    databases: skills.filter((s) => s.category === 'databases'),
+    tools: skills.filter((s) => s.category === 'tools'),
+  }), [skills]);
+
   const timelineRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
@@ -405,21 +387,21 @@ const AboutSection = () => {
           <p className="skill-category-label">Languages</p>
           <div className="skills-marquee">
             <CSSMarquee speed={90} direction="left" pauseOnHover>
-              {languages.map((skill, i) => <SkillPill key={`lang-${i}`} skill={skill} />)}
+              {languages.map((skill, i) => <SkillPill key={skill.id ?? `lang-${i}`} skill={skill} />)}
             </CSSMarquee>
           </div>
 
           <p className="skill-category-label">Frameworks &amp; Technologies</p>
           <div className="skills-marquee">
             <CSSMarquee speed={80} direction="right" pauseOnHover>
-              {frameworks.map((skill, i) => <SkillPill key={`fw-${i}`} skill={skill} />)}
+              {frameworks.map((skill, i) => <SkillPill key={skill.id ?? `fw-${i}`} skill={skill} />)}
             </CSSMarquee>
           </div>
 
           <p className="skill-category-label">Databases &amp; Tools</p>
           <div className="skills-marquee">
             <CSSMarquee speed={85} direction="left" pauseOnHover>
-              {[...databases, ...tools].map((skill, i) => <SkillPill key={`db-${i}`} skill={skill} />)}
+              {[...databases, ...tools].map((skill, i) => <SkillPill key={skill.id ?? `db-${i}`} skill={skill} />)}
             </CSSMarquee>
           </div>
         </div>

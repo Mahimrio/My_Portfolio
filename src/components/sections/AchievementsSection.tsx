@@ -1,90 +1,7 @@
 import type { CSSProperties } from 'react';
 import Reveal from '../animations/Reveal';
 import Card from '../ui/Card';
-
-interface Achievement {
-  place: string;
-  category: string;
-  event: string;
-  scope: string;
-  accent: string;
-  icon: 'trophy' | 'medal' | 'star';
-}
-
-const achievements: Achievement[] = [
-  {
-    place: "1st Runners Up",
-    category: "AI Hackathon",
-    event: "3rd IAIT National IT Fest",
-    scope: "Nationals",
-    accent: "#f59e0b",
-    icon: "trophy",
-  },
-  {
-    place: "2nd Runners Up",
-    category: "IoT Hackathon",
-    event: "FastRoboX 1.0 · IEEE Student Branch",
-    scope: "Nationals",
-    accent: "#60a5fa",
-    icon: "trophy",
-  },
-  {
-    place: "Top 5",
-    category: "UI/UX",
-    event: "AUST CSE Carnival 7.0",
-    scope: "University",
-    accent: "#a855f7",
-    icon: "medal",
-  },
-  {
-    place: "Top 10",
-    category: "Techathon",
-    event: "UFTB RoboFusion 1.0",
-    scope: "Nationals",
-    accent: "#10b981",
-    icon: "medal",
-  },
-  {
-    place: "Top 10",
-    category: "Project Showcase",
-    event: "AUST CSE Carnival 8.0",
-    scope: "University",
-    accent: "#14b8a6",
-    icon: "star",
-  },
-  {
-    place: "9th Place",
-    category: "IAPC",
-    event: "AUST CSE Carnival 8.0",
-    scope: "University",
-    accent: "#06b6d4",
-    icon: "star",
-  },
-  {
-    place: "Top 15",
-    category: "Techathon",
-    event: "IUT Techathon & Rover Summit",
-    scope: "Nationals",
-    accent: "#8b5cf6",
-    icon: "star",
-  },
-  {
-    place: "Finalist",
-    category: "AI Hackathon",
-    event: "SciBlitz 2.0 · CUET IEEE Branch",
-    scope: "Nationals",
-    accent: "#3b82f6",
-    icon: "star",
-  },
-  {
-    place: "Star Panelist",
-    category: "Member (Fall 2025)",
-    event: "AUSTCAIC",
-    scope: "University",
-    accent: "#ec4899",
-    icon: "star",
-  },
-];
+import { usePortfolioData } from '../../context/PortfolioDataContext';
 
 const TrophyIcon = ({ color }: { color: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -121,6 +38,8 @@ const iconMap = {
 };
 
 const AchievementsSection = () => {
+  const { achievements } = usePortfolioData();
+
   return (
     <section id="achievements" className="content-section">
       <Reveal direction="down">
@@ -129,10 +48,10 @@ const AchievementsSection = () => {
 
       <div className="achievements-grid">
         {achievements.map((item, index) => {
-          const IconComponent = iconMap[item.icon];
+          const IconComponent = iconMap[item.icon] ?? StarIcon;
           const rowStagger = (index % 2) * 0.07;
           return (
-            <Reveal key={`${item.event}-${item.category}`} direction="up" delay={rowStagger}>
+            <Reveal key={item.id ?? `${item.event}-${item.category}`} direction="up" delay={rowStagger}>
               <Card
                 className="achievement-card"
                 style={{ '--achievement-accent': item.accent } as CSSProperties}

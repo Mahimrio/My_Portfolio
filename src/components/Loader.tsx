@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import brandLogo from '../assets/logo.png';
 
 const Loader = ({ onComplete }: { onComplete: () => void }) => {
   const [progress, setProgress] = useState(0);
@@ -25,7 +26,12 @@ const Loader = ({ onComplete }: { onComplete: () => void }) => {
   return (
     <div className={`loader-overlay ${fadeOut ? 'loader-fade-out' : ''}`}>
       <div className="loader-content">
-        <h1 className="loader-logo">Rianto.dev</h1>
+        <div className="loader-brand">
+          <img src={brandLogo} alt="" className="brand-logo-mark brand-logo-mark--loader" aria-hidden="true" />
+          <h1 className="loader-logo">
+            Rianto<span className="brand-logo-accent">.dev</span>
+          </h1>
+        </div>
         <div className="loader-bar-track">
           <div className="loader-bar-fill" style={{ width: `${progress}%` }} />
         </div>

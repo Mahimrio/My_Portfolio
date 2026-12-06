@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import brandLogo from '../assets/logo.png';
 
 const footerNavLinks = [
   { label: 'About', href: '#about' },
@@ -51,7 +52,10 @@ const Footer = () => {
                 onClick={scrollToTop}
                 aria-label="Back to top"
               >
-                Rianto<span>.dev</span>
+                <img src={brandLogo} alt="" className="brand-logo-mark brand-logo-mark--footer" aria-hidden="true" />
+                <span className="brand-logo-text">
+                  Rianto<span className="brand-logo-accent">.dev</span>
+                </span>
               </button>
               <p className="footer-tagline">
                 Building the future, one commit at a time.
@@ -134,7 +138,7 @@ const Footer = () => {
                   rel="noopener noreferrer"
                   className="footer-doc-link"
                 >
-                  CV (PDF) &nearr;
+                  CV (PDF)
                 </a>
                 <a
                   href={`${baseUrl}resume.pdf`}
@@ -142,7 +146,7 @@ const Footer = () => {
                   rel="noopener noreferrer"
                   className="footer-doc-link"
                 >
-                  Resume (PDF) &nearr;
+                  Resume (PDF)
                 </a>
               </div>
             </div>
@@ -154,20 +158,17 @@ const Footer = () => {
             <p className="footer-copy">
               &copy; {new Date().getFullYear()} Mahim Abdullah Rianto. All rights reserved.
             </p>
-            <div className="footer-bottom-right">
-              <span className="footer-meta">Dhaka, BD &middot; Built with React &amp; TypeScript</span>
-              <a
-                href="#/admin"
-                className="footer-admin-link"
-                aria-label="Admin Panel"
-                title="Admin Panel"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-              </a>
-            </div>
+            <a
+              href="#/admin"
+              className="footer-admin-link"
+              aria-label="Admin Panel"
+              title="Admin Panel"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+            </a>
           </div>
         </div>
       </footer>

@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { runThemeTransition } from '../lib/themeTransition';
 import CvResumeDropdown from './CvResumeDropdown';
+import brandLogo from '../assets/logo.png';
 
 const navLinks = [
   { 
@@ -220,8 +221,10 @@ const Navbar = () => {
           title="Back to top"
           aria-label="Back to top"
         >
-          <span>Rianto</span>
-          <span style={{ color: 'var(--primary-accent)' }}>.dev</span>
+          <img src={brandLogo} alt="" className="brand-logo-mark brand-logo-mark--nav" aria-hidden="true" />
+          <span className="brand-logo-text">
+            Rianto<span className="brand-logo-accent">.dev</span>
+          </span>
         </button>
 
         {/* Desktop Nav Links */}

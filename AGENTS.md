@@ -249,7 +249,7 @@ See `.env.example`. Also configured as GitHub repository secrets for CI/CD build
 ### Supabase CMS & Gemini Admin Agent (`#/admin`)
 - Access the hidden admin panel via `#/admin` or `Ctrl + Shift + A` / `Cmd + Shift + A` (`AdminApp` is lazy-loaded so regular visitors download 0 KB of admin code).
 - When `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` are unset or Supabase tables are empty, `PortfolioDataContext` seamlessly falls back to `src/data/fallbackData.ts`.
-- Database schema, RLS policies (`admin_users`), Storage bucket (`portfolio-assets`), and the `portfolio-agent` Gemini 2.5 Flash Edge Function live under `supabase/` (see `supabase/README.md`).
+- Database schema, RLS policies (`admin_users`), Storage bucket (`portfolio-assets`), and the `portfolio-agent` Gemini 3.5 Flash-Lite (configurable via `GEMINI_MODEL`) Edge Function live under `supabase/` (see `supabase/README.md`).
 
 ## Git Branches
 - `main` — production (current active branch)

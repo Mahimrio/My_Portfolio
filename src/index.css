@@ -3844,6 +3844,14 @@ html.theme-venom-retract::view-transition-new(root) {
   height: 38px;
   padding: 0.2rem;
   cursor: pointer;
+  flex-shrink: 0;
+}
+
+.admin-color-random-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
 }
 
 .admin-checkbox-group {

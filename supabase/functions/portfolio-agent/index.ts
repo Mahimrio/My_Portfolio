@@ -138,6 +138,11 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Missing Authorization header.' }, 401);
     }
 
+    const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+    if (!token) {
+      return jsonResponse({ error: 'Missing bearer token in Authorization header.' }, 401);
+    }
+
     const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -145,10 +150,13 @@ Deno.serve(async (req: Request) => {
     const {
       data: { user },
       error: authError,
-    } = await supabaseClient.auth.getUser();
+    } = await supabaseClient.auth.getUser(token);
 
     if (authError || !user) {
-      return jsonResponse({ error: 'Unauthorized: invalid or expired session.' }, 401);
+      return jsonResponse(
+        { error: `Unauthorized: ${authError?.message || 'invalid or expired session.'}` },
+        401
+      );
     }
 
     const { data: adminRow, error: adminError } = await supabaseClient

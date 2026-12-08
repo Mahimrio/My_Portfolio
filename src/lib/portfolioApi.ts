@@ -322,12 +322,48 @@ export async function invokePortfolioAgent(params: {
 }): Promise<AgentProposal> {
   if (!supabase) throw new Error('Supabase is not configured.');
 
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session?.access_token) {
+    throw new Error('Your admin session has expired. Please sign out and sign in again.');
+  }
+
   const { data, error } = await supabase.functions.invoke('portfolio-agent', {
     body: params,
+    headers: {
+      Authorization: `Bearer ${session.access_token}`,
+    },
   });
 
   if (error) {
-    throw new Error(error.message || 'Failed to invoke portfolio-agent Edge Function.');
+    let detailedMessage = error.message || 'Failed to invoke portfolio-agent Edge Function.';
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.clone === 'function') {
+      try {
+        const status = ctx.status;
+        const bodyText = await ctx.clone().text();
+        if (bodyText) {
+          try {
+            const parsed = JSON.parse(bodyText) as {
+              error?: string;
+              message?: string;
+              msg?: string;
+            };
+            const serverMsg = parsed.error || parsed.message || parsed.msg;
+            if (serverMsg) {
+              detailedMessage = status ? `HTTP ${status}: ${serverMsg}` : serverMsg;
+            }
+          } catch {
+            detailedMessage = status ? `HTTP ${status}: ${bodyText}` : bodyText;
+          }
+        }
+      } catch {
+        // Fall back to default error.message
+      }
+    }
+    throw new Error(detailedMessage);
   }
   if (data?.error) {
     throw new Error(String(data.error));

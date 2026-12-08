@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type DragEvent } from 'react';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
+import { pickRandomAccent } from '../../lib/colorUtils';
 import {
   createPortfolioItem,
   deletePortfolioItem,
@@ -533,6 +534,19 @@ const AdminAgentChat = () => {
                           value={String(payload.accent || '#3b82f6')}
                           onChange={(e) => updatePayloadField('accent', e.target.value)}
                         />
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--ghost admin-color-random-btn"
+                          onClick={() =>
+                            updatePayloadField(
+                              'accent',
+                              pickRandomAccent([String(payload.accent || '')])
+                            )
+                          }
+                          title="Randomize accent color"
+                        >
+                          Randomize
+                        </button>
                       </div>
                     </label>
                   </>
@@ -596,6 +610,19 @@ const AdminAgentChat = () => {
                           value={String(payload.accent || '#3b82f6')}
                           onChange={(e) => updatePayloadField('accent', e.target.value)}
                         />
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--ghost admin-color-random-btn"
+                          onClick={() =>
+                            updatePayloadField(
+                              'accent',
+                              pickRandomAccent([String(payload.accent || '')])
+                            )
+                          }
+                          title="Randomize accent color"
+                        >
+                          Randomize
+                        </button>
                       </div>
                     </label>
                     <label className="admin-checkbox">
@@ -699,6 +726,24 @@ const AdminAgentChat = () => {
                           value={String(payload.accent || '#3b82f6')}
                           onChange={(e) => updatePayloadField('accent', e.target.value)}
                         />
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--ghost admin-color-random-btn"
+                          onClick={() =>
+                            updatePayloadField(
+                              'accent',
+                              pickRandomAccent([
+                                ...projects
+                                  .filter((p) => p.id !== proposal.targetId)
+                                  .map((p) => p.accent),
+                                String(payload.accent || ''),
+                              ])
+                            )
+                          }
+                          title="Pick a unique random accent color"
+                        >
+                          Randomize
+                        </button>
                       </div>
                     </label>
                     <div className="admin-checkbox-group">

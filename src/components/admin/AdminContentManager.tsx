@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
+import { pickRandomAccent } from '../../lib/colorUtils';
 import {
   createPortfolioItem,
   deletePortfolioItem,
@@ -89,7 +90,11 @@ const AdminContentManager = () => {
     setEditingId(null);
     setIsCreating(true);
     setUploadFile(null);
-    setFormState({ ...EMPTY_FORM_BY_ENTITY[activeEntity] });
+    const initial = { ...EMPTY_FORM_BY_ENTITY[activeEntity] };
+    if (activeEntity === 'project') {
+      initial.accent = pickRandomAccent(projects.map((p) => p.accent));
+    }
+    setFormState(initial);
   };
 
   const openEdit = (item: Record<string, unknown>) => {
@@ -302,6 +307,19 @@ const AdminContentManager = () => {
                       value={String(formState.accent || '#3b82f6')}
                       onChange={(e) => setFormState({ ...formState, accent: e.target.value })}
                     />
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--ghost admin-color-random-btn"
+                      onClick={() =>
+                        setFormState({
+                          ...formState,
+                          accent: pickRandomAccent([String(formState.accent || '')]),
+                        })
+                      }
+                      title="Randomize accent color"
+                    >
+                      Randomize
+                    </button>
                   </div>
                 </label>
               </>
@@ -360,6 +378,33 @@ const AdminContentManager = () => {
                   <span>Upload Image or PDF to Storage</span>
                   <input type="file" accept="image/*,application/pdf" onChange={onCertFileChange} />
                   {uploadFile && <small className="admin-muted">Selected: {uploadFile.name}</small>}
+                </label>
+                <label className="admin-field">
+                  <span>Accent</span>
+                  <div className="admin-color-row">
+                    <input
+                      type="color"
+                      value={String(formState.accent || '#3b82f6')}
+                      onChange={(e) => setFormState({ ...formState, accent: e.target.value })}
+                    />
+                    <input
+                      value={String(formState.accent || '#3b82f6')}
+                      onChange={(e) => setFormState({ ...formState, accent: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--ghost admin-color-random-btn"
+                      onClick={() =>
+                        setFormState({
+                          ...formState,
+                          accent: pickRandomAccent([String(formState.accent || '')]),
+                        })
+                      }
+                      title="Randomize accent color"
+                    >
+                      Randomize
+                    </button>
+                  </div>
                 </label>
                 <label className="admin-checkbox">
                   <input
@@ -453,6 +498,22 @@ const AdminContentManager = () => {
                       value={String(formState.accent || '#14b8a6')}
                       onChange={(e) => setFormState({ ...formState, accent: e.target.value })}
                     />
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--ghost admin-color-random-btn"
+                      onClick={() =>
+                        setFormState({
+                          ...formState,
+                          accent: pickRandomAccent([
+                            ...projects.filter((p) => p.id !== editingId).map((p) => p.accent),
+                            String(formState.accent || ''),
+                          ]),
+                        })
+                      }
+                      title="Pick a unique random accent color"
+                    >
+                      Randomize
+                    </button>
                   </div>
                 </label>
                 <div className="admin-checkbox-group">

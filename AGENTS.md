@@ -9,131 +9,165 @@
 ## Quick Commands
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Start Vite dev server |
+| `npm run dev` | Start Vite dev server (`http://localhost:5173/My_Portfolio/`) |
 | `npm run build` | `tsc -b && vite build` |
 | `npm run lint` | `eslint .` |
 | `npm run deploy` | `gh-pages -d dist` (legacy manual deploy — CI/CD now preferred) |
 | `npm run preview` | `vite preview` (serve production build locally) |
 
 ## Current UI State — Read Before Changing Anything
-- **The hanging AUST ID card is intentionally hidden by the owner (2026-11-24).** All of its code (`src/components/IdCardDrop.tsx`, its styles in `src/index.css`, GSAP/Draggable logic, `public/assets/`) must stay in the repo. It is hidden only by `.hero-corner-card { display: none; }` rules in `src/index.css` (`L502-510`). Do **not** delete the component, remove its code, or "fix" the visibility — leave it hidden unless the owner explicitly asks to restore it. To restore, remove the unconditional `.hero-corner-card { display: none; }` block at `L502-504` (keeping the `@media (max-width: 1100px)` rule if mobile should stay hidden).
-- **Unique per-project accent colors (2026-11-25):** Every project card in `ProjectsSection.tsx` MUST have a unique, clearly distinct `accent` color (avoid repeating or near-duplicate hues, especially on adjacent cards). Each card's `--accent` drives its persistent card border, subtle ambient glow, top accent bar, role badge, and tech stack tags at rest as well as on hover (while Live Demo and View Code buttons retain their unified styling). Whenever adding a new project, choose a fresh distinct hex color not already used in the registry below.
-- **3D flip project cards & nested wheel scrolling (2026-11-25):** Clicking (or pressing `Enter`/`Space` on) a project card flips it to `.project-card-back` showing the full project description in `.project-back-content`. Keep `allowNestedScroll: true` enabled in `SmoothScroll.tsx` so mouse-wheel scrolling works inside overflowing card descriptions without dragging the scrollbar.
+- **The hanging AUST ID card is intentionally hidden by the owner (2026-11-24).** All of its code (`src/components/IdCardDrop.tsx`, its styles in `src/index.css`, GSAP/Draggable logic, `public/assets/`) must stay in the repo. It is hidden only by `.hero-corner-card { display: none; }` rules in `src/index.css` (`L1269-1277`). Do **not** delete the component, remove its code, or "fix" the visibility — leave it hidden unless the owner explicitly asks to restore it. To restore, remove the unconditional `.hero-corner-card { display: none; }` block at `L1269-1271` (keeping the `@media (max-width: 1100px)` rule if mobile should stay hidden).
+- **Unified frosted glassmorphism cards (2026-12-19):** Per-project multi-color accents were removed from `ProjectsSection.tsx` at the owner's request (the `accent` field stays in `types/portfolio.ts`, `fallbackData.ts`, and Supabase CMS for compatibility). Both `.project-card-face` and `.cert-photo-card` share the same translucent frosted glass gradient, diagonal sheen (`::before`), subtle top-right blue radial highlight (`::after`), restrained icy hover rim, and monochrome `Featured` pill (`#f8fafc` dark mode / `#0f172a` light mode).
+- **3D flip project cards, banners & Case Study pages (2026-12-19):** Clicking (or pressing `Enter`/`Space` on) a project card flips it to `.project-card-back` showing the full project description in `.project-back-content`. Keep `allowNestedScroll: true` enabled in `SmoothScroll.tsx` so mouse-wheel scrolling works inside overflowing card descriptions without dragging the scrollbar. Every project card displays bespoke `960×450` midnight-navy vector banner art (`public/projects/cards/<slug>.webp`), and clicking `Case Study →` opens the lazy-loaded dedicated page at `#/projects/<slug>`.
+- **Project grid & filters (2026-12-19):** `#projects` fills the section width with a **3-column** grid (`2` cols at `<= 1180px`, `1` col at `<= 720px`) and **6 pinned projects** by default (two balanced rows). Filter pills are `All`, `Academic`, `Hackathon`, `AI Engineering` (intentionally **`0`** until the owner adds projects for it later), `Best of UI/UX`, and `Games` (`Zenith Protocol` is tagged `['best-of-ui-ux', 'games']`, not `academic`).
+- **Certification grid, framing & filters (2026-12-19):** `#certificates` keeps **4 pinned featured cards** in a 4-column desktop grid with A4 landscape `aspect-ratio: 1.414 / 1` frames and a softly blurred ambient backdrop (`.cert-photo-backdrop`) behind `object-fit: contain` so landscape and portrait certificates fill cleanly with zero white sidebars or cropped text. Filter pills are `All`, `Honors`, `Courses`, `Participation`, and `Podium Finish`.
+- **Interactive Canvas 2D background & motion pause (2026-12-19):** Both the homepage and `#/projects/<slug>` Case Study pages share a single lazy-loaded `PortfolioBackground` (tilt-free rotating 3D cloud, all visible nearby cloud & star particles connected to the cursor, click ripples, folded cyan/blue wave ribbon, capped at 30 fps) plus a fixed bottom-left Pause/Play motion toggle synced with `prefers-reduced-motion` and tab visibility. Neither background mounts on `#/admin`. Legacy `BackgroundCanvas.tsx` and `Particles.tsx` remain in the repo (cursor tilt also removed from `Particles.tsx`) but are no longer imported by `App.tsx`.
+- **Custom `<TargetCursor />` (2026-12-19):** React Bits `<TargetCursor />` (`src/components/TargetCursor.tsx`) is mounted on all public views (`/` and `#/projects/<slug>`), disabled in `#/admin` and on touch devices, and respects `motionPaused` (`spinDuration={motionPaused ? 0 : 2}`).
+- **Strict Git workflow:** Never commit, push, open a PR, or deploy without the owner's explicit command.
 
 ## Project Structure
 ```
 src/
-├── main.tsx                   Entry point, ErrorBoundary, registers ScrollTrigger & Draggable (no StrictMode)
-├── App.tsx                    Root: PortfolioDataProvider, #/admin lazy route, Loader, BackgroundCanvas, SmoothScroll, Layout
-├── index.css                  All global styles + scoped .admin-* styles (~3800 lines, dark/light CSS custom properties)
+├── main.tsx                        Entry point, ErrorBoundary, registers ScrollTrigger & Draggable (no StrictMode)
+├── App.tsx                         Root: PortfolioDataProvider, TargetCursor, shared PortfolioBackground + motion toggle, #/admin & #/projects/<slug> lazy routes, SmoothScroll, Layout
+├── index.css                       All global styles + scoped .admin-* & .case-study-* & .filter-* & .target-cursor* styles (~6828 lines, dark/light CSS custom properties)
 ├── types/
-│   └── portfolio.ts           Shared TypeScript types for achievements, projects, certificates, skills, and AgentProposal
+│   └── portfolio.ts                Shared TypeScript types for achievements, projects, certificates, skills, and AgentProposal
 ├── data/
-│   └── fallbackData.ts        Static fallback data (9 achievements, 14 projects, 10 certificates, 21 skills)
+│   ├── fallbackData.ts             Static fallback data (9 achievements, 14 projects, 10 certificates, 21 skills)
+│   └── projectCaseStudies.ts       README-grounded technical case study details (challenge, solution, 4 capabilities, architecture, 4-step systemFlow, engineeringHighlights, outcome) for all 14 projects + dynamic fallback
 ├── context/
-│   └── PortfolioDataContext.tsx Stale-while-revalidate Supabase provider with static fallback & ScrollTrigger refresh
+│   └── PortfolioDataContext.tsx    Stale-while-revalidate Supabase provider with static fallback & ScrollTrigger refresh
 ├── lib/
-│   ├── portfolioApi.ts        Supabase CRUD, Storage asset upload, initial seeding, and portfolio-agent invoker
-│   ├── supabase.ts            Safe Supabase client singleton + resolveAssetUrl() helper
-│   └── themeTransition.ts     View Transition API + GSAP polygon-clip ("venom") theme switch effect
+│   ├── colorUtils.ts               Accent/color helper utilities (used by admin panel)
+│   ├── portfolioApi.ts             Supabase CRUD, Storage asset upload, initial seeding, and portfolio-agent invoker
+│   ├── portfolioFilters.ts         Multi-category tagging helpers & metadata for Projects and Certifications filters
+│   ├── projectPreviews.ts          Registry & URL resolvers for Case Study landing screenshots (`public/projects/*.webp`) and card banners (`public/projects/cards/*.webp`)
+│   ├── projectSlug.ts              `toProjectSlug()` and `getProjectSlugFromHash()` helpers for `#/projects/<slug>` routing
+│   ├── supabase.ts                 Safe Supabase client singleton + resolveAssetUrl() helper
+│   └── themeTransition.ts          View Transition API + GSAP polygon-clip ("venom") theme switch effect
 ├── components/
 │   ├── admin/
-│   │   ├── AdminApp.tsx       Lazy-loaded #/admin shell, auth/admin_users guard, and 1-click DB seeding
-│   │   ├── AdminLogin.tsx     Email/password Supabase Auth login form
-│   │   ├── AdminAgentChat.tsx Natural-language + certificate image/PDF Gemini AI agent with preview & approval
+│   │   ├── AdminApp.tsx            Lazy-loaded #/admin shell, auth/admin_users guard, and 1-click DB seeding
+│   │   ├── AdminLogin.tsx          Email/password Supabase Auth login form
+│   │   ├── AdminAgentChat.tsx      Natural-language + certificate image/PDF Gemini AI agent with preview & approval
 │   │   └── AdminContentManager.tsx Tabbed manual CRUD & reordering manager for achievements/certs/projects/skills
-│   ├── CvResumeDropdown.tsx   GSAP-animated CV / Resume dropdown menu with sliding highlight & cursor spotlight
-│   ├── IdCardDrop.tsx         Interactive 3D hanging AUST student ID card (physics, Draggable, elastic recoil) — CODE KEPT, CURRENTLY HIDDEN via CSS (see "Current UI State")
-│   ├── Layout.tsx             Navbar + main + Footer wrapper
-│   ├── Navbar.tsx             Fixed header, scroll progress bar, spotlight + sliding pill nav, theme toggle, mobile tab bar, CV/Resume dropdown
-│   ├── Footer.tsx             Back-to-top button, footer links, copyright
-│   ├── Loader.tsx             Full-screen loading bar (simulated progress, 60ms interval)
-│   ├── SmoothScroll.tsx       Lenis smooth scroll integration with GSAP ScrollTrigger (`allowNestedScroll: true`)
 │   ├── animations/
-│   │   └── Reveal.tsx         Scroll-triggered one-shot entrance animation (`once: true`, `fullHeight` and `disabled` props)
+│   │   └── Reveal.tsx              Scroll-triggered one-shot entrance animation (`once: true`, `fullHeight` and `disabled` props)
 │   ├── canvas/
-│   │   ├── BackgroundCanvas.tsx   Lazy R3F Canvas (theme-reactive lights + Particles via `'themechange'`)
-│   │   └── Particles.tsx          1800-point particle sphere with auto-rotation and mouse tilt
+│   │   ├── BackgroundCanvas.tsx    Legacy R3F Canvas (retained in repo, no longer mounted by App.tsx)
+│   │   ├── Particles.tsx           Legacy 1800-point R3F particle sphere (auto-rotation only, cursor tilt removed)
+│   │   ├── PortfolioBackground.tsx Lazy Canvas 2D background wrapper (30 fps cap, DPR clamp, visibility/pause handling, themechange listener, CSS gradient fallback)
+│   │   └── portfolioBackgroundDraw.ts Pure Canvas 2D renderer (ambient radials, pointer halo, tilt-free 3D cloud with quiet mask, unified cursor links, click ripples, folded wave ribbon)
+│   ├── pages/
+│   │   └── ProjectCaseStudyPage.tsx Dedicated `#/projects/<slug>` page with floating capsule navbar, screenshot/live-iframe browser frame, balanced Overview/Tech Stack mosaic, System Flow timeline, Engineering Highlights, 3-card Breakdown, pagination & Footer
 │   ├── sections/
-│   │   ├── HeroSection.tsx        Photo, typing effect (4 roles), CTA buttons, scroll cue, hidden IdCardDrop slot
-│   │   ├── AboutSection.tsx       About cards, scroll-driven Education timeline, pure-CSS skill marquees, Strengths
+│   │   ├── HeroPortrait.tsx        Inline SVG portrait (`hero-portrait.webp`), disk grain/grid, true 3D orbital depth occlusion (rear/front split dot), spinning star, `Caveat` "Dhaka, BD" label, React/chip glass tiles
+│   │   ├── HeroSection.tsx         2-column left-aligned editorial hero, pause-aware typing (3 roles), bio, CTAs, socials, scroll cue, hidden IdCardDrop slot
+│   │   ├── AboutSection.tsx        About cards, scroll-driven Education timeline, pure-CSS skill marquees, Strengths
 │   │   ├── AchievementsSection.tsx 9 competition, hackathon & panelist awards in responsive card grid
-│   │   ├── ProjectsSection.tsx    14 project cards (8 pinned + 6 expandable) with 3D flip overview, unique accents, GitHub & Live Demo links
-│   │   ├── CertificatesSection.tsx 10 certificates (4 pinned featured + 6 expandable) with previews, badges & links
-│   │   ├── ContactSection.tsx     2-column layout + EmailJS form (state machine)
-│   │   └── SocialsSection.tsx     5 social media link cards (LinkedIn, GitHub, WhatsApp, FB, IG)
-│   └── ui/
-│       ├── Button.tsx         Variants: primary, outline, ghost
-│       ├── Card.tsx           Glassmorphism card wrapper
-│       └── Input.tsx          Labeled input with consistent styling
+│   │   ├── ProjectsSection.tsx     14 project cards (6 pinned in 3-col grid + 8 expandable), FilterSearchBar, AI banner art, 3D flip overview, Case Study CTA, Live Demo & View Code links
+│   │   ├── CertificatesSection.tsx 10 certificates (4 pinned featured + 6 expandable), FilterSearchBar, A4 `1.414/1` blurred-backdrop frames, frosted glass styling
+│   │   ├── ContactSection.tsx      2-column layout + EmailJS form (state machine)
+│   │   └── SocialsSection.tsx      5 social media link cards (LinkedIn, GitHub, WhatsApp, FB, IG)
+│   ├── ui/
+│   │   ├── Button.tsx              Variants: primary, outline, ghost
+│   │   ├── Card.tsx                Glassmorphism card wrapper
+│   │   ├── FilterSearchBar.tsx     Reusable pill category filter + live count + inline search bar with clear button
+│   │   └── Input.tsx               Labeled input with consistent styling
+│   ├── CvResumeDropdown.tsx        GSAP-animated Resume / CV dropdown (Resume first, CV second), optional controlled props (`isOpen`, `onOpenChange`), sliding highlight & cursor spotlight
+│   ├── Footer.tsx                  Shared site footer (homepage & Case Study pages): brand, Explore links, Connect socials, CV/Resume PDFs, admin lock link, back-to-top button
+│   ├── IdCardDrop.tsx              Interactive 3D hanging AUST student ID card — CODE KEPT, CURRENTLY HIDDEN via CSS (see "Current UI State")
+│   ├── Layout.tsx                  Navbar + main + Footer wrapper
+│   ├── Loader.tsx                  Full-screen loading bar (simulated progress, 60ms interval)
+│   ├── Navbar.tsx                  Floating glass capsule navbar in strict document continuation order (`Home → About → More ▾ → Projects → Certificates → Contact`), sliding `.nav-tracker` pill, responsive folding, compact mobile menu
+│   ├── SmoothScroll.tsx            Lenis smooth scroll integration with GSAP ScrollTrigger (`allowNestedScroll: true`)
+│   └── TargetCursor.tsx            TypeScript/React 19 port of React Bits `<TargetCursor />` (spring brackets, `data-cursor-label`, `blendMode: 'difference'`, fine-pointer only)
 └── assets/
-    └── my-photo.jpg           Profile photo used in HeroSection
+    ├── hero-portrait.webp          Optimized mirrored portrait cutout (`724×922`) used by HeroPortrait
+    ├── logo.png                    Custom 3D monogram logo mark used in navbar, footer & loader
+    └── my-photo.jpg                Original profile photo (retained untouched)
 public/
-├── assets/                    Hanging ID card textures (`aust-badge.png`, `aust-id-card.png`, `aust-ribbon.png`)
-├── certificates/              Certificate images & PDF (11 files referenced by CertificatesSection)
-├── cv.pdf                     Downloadable updated full CV (linked from CvResumeDropdown)
-├── favicon.svg                Site favicon
-├── hero.png                   OpenGraph / Twitter card image
-├── icons.svg                  SVG icon sprite
-└── resume.pdf                 Downloadable 1-page resume (linked from CvResumeDropdown)
+├── assets/                         Hanging ID card textures (`aust-badge.png`, `aust-id-card.png`, `aust-ribbon.png`)
+├── certificates/                   Certificate images & PDF (11 files referenced by CertificatesSection)
+├── projects/
+│   ├── *.webp                      11 captured `1440×900` landing-page screenshots for Case Study browser previews
+│   └── cards/*.webp                14 cohesive AI-generated `960×450` midnight-navy vector banners for project cards
+├── cv.pdf                          Downloadable updated full CV (linked from CvResumeDropdown & Footer)
+├── favicon.svg                     Site favicon
+├── hero.png                        OpenGraph / Twitter card image
+├── icons.svg                       SVG icon sprite
+└── resume.pdf                      Downloadable 1-page resume (linked from CvResumeDropdown & Footer)
 .github/
 └── workflows/
-    └── deploy.yml             GitHub Actions CI/CD: build + deploy to GitHub Pages on push to main
+    └── deploy.yml                  GitHub Actions CI/CD: build + deploy to GitHub Pages on push to main
 ```
 
 ## Key Technical Decisions
 
 ### Smooth Scrolling (Lenis + GSAP)
-- `SmoothScroll` wraps all children, using Lenis (`^1.3.23`) in window mode
+- `SmoothScroll` wraps public views using Lenis (`^1.3.23`) in window mode
 - Automatically skipped when `(prefers-reduced-motion: reduce)` matches
-- Config: `duration: 0.85`, exponential ease-out, `smoothWheel: true`, `wheelMultiplier: 1.15`, `touchMultiplier: 1.5`, `allowNestedScroll: true` (enables native mouse-wheel scrolling inside overflow containers such as flipped project card backs)
-- Lenis drives `ScrollTrigger.update()` on scroll; GSAP ticker drives `lenis.raf()` (with `lagSmoothing(500, 33)`) and cleans up both RAF/listeners/ticker on unmount
-- Refreshes `ScrollTrigger` once Lenis initializes and on `window` `load`
+- Config: `duration: 0.85`, exponential ease-out, `smoothWheel: true`, `wheelMultiplier: 1.15`, `touchMultiplier: 1.5`, `allowNestedScroll: true`
+- Lenis drives `ScrollTrigger.update()` on scroll; GSAP ticker drives `lenis.raf()` (with `lagSmoothing(500, 33)`) and cleans up on unmount
+- Refreshes `ScrollTrigger` once Lenis initializes, on `window` `load`, and when filter/search state changes
 
-### CSS Architecture & Theming
-- All styles in `src/index.css` (`~3330 lines`) — no CSS modules or co-located CSS files
-- Full theming via `:root` custom properties and `data-theme="dark" | "light"` (`--bg-color`, `--primary-accent`, `--font-main`, `--font-ui`, `--font-mono`, `--nav-glow`, etc.)
-- `index.html` initializes `data-theme` pre-paint from `localStorage` or `prefers-color-scheme` to avoid flash of wrong theme
-- Theme switching dispatches a `'themechange'` `CustomEvent` (consumed by `BackgroundCanvas`) and uses `runThemeTransition` in `src/lib/themeTransition.ts`: wraps `flushSync` in `document.startViewTransition` animated with GSAP symbiote-like polygon tendrils (`--venom-clip`) expanding from/retracting to the theme toggle button, with instant fallback when unsupported or under reduced motion
-- Fonts: **Outfit** (`300–800`), **Inter** (`400–700`), and **Space Mono** via Google Fonts (loaded in `index.html`)
-- Glassmorphism: `backdrop-filter: blur()` on navbar and cards; shimmer buttons (`btn-shimmer`)
-- Custom pure-CSS marquee (`CSSMarquee` in `AboutSection.tsx`, triplicated items, CSS animation with pause-on-hover)
+### CSS Architecture & Typography / Theming
+- All styles live in `src/index.css` (`~6828 lines`) — no CSS modules or co-located CSS files
+- Full theming via `:root` custom properties and `data-theme="dark" | "light"`
+- `index.html` initializes `data-theme` pre-paint from `localStorage` or `prefers-color-scheme`
+- Theme switching dispatches a `'themechange'` `CustomEvent` (consumed by `PortfolioBackground` and `ProjectCaseStudyPage`) and uses `runThemeTransition` in `src/lib/themeTransition.ts`: slowed smooth View Transition API + GSAP polygon-clip ("venom") reveal (`EXPAND_DURATION = 2.2s`, `RETRACT_DURATION = 1.9s`, `HOLD_BUFFER = 0.12s`, ease `'sine.inOut'`), with instant fallback when unsupported or under reduced motion
+- Multi-font stack (loaded in `index.html`): **Bricolage Grotesque** (display headings), **Plus Jakarta Sans** (UI/body), **Instrument Serif** (editorial italic accent), **Space Grotesk** (tech stack tags), **JetBrains Mono** (monospace metadata/labels), and **Caveat** (`"Dhaka, BD"` hero annotation)
+- Glassmorphism: unified translucent frosted panels (`backdrop-filter: blur(22px) saturate(145%)`, diagonal `::before` sheen, radial `::after` highlight) across navbar, project cards, certification cards, filter bars, and Case Study panels; OG blue shimmer `Live Demo` buttons (`btn-shimmer`)
 
-### Animations (GSAP + @gsap/react)
-- `useGSAP` hook from `@gsap/react` used in `Reveal`, `Navbar`, and `AboutSection`
-- `Reveal` component: `gsap.fromTo` (`duration: 0.7`, `ease: 'power2.out'`, `clearProps: 'transform,opacity,willChange'`) with responsive offset (`20px` on `<= 768px`, `28px` desktop) and `ScrollTrigger` (`start: 'top 88%'`, `toggleActions: 'play none none none'`, `once: true`); supports `fullHeight` and `disabled` props (used for dynamically expanded cards) and honors `prefers-reduced-motion`
-- **Education Timeline (`AboutSection.tsx`):** `useGSAP` + `ScrollTrigger` (`start: 'top 68%'`, `end: 'bottom 68%'`, `scrub: 0.15`, `invalidateOnRefresh: true`) and a `ResizeObserver` dynamically measure `.edu-dot` centers, scrub `.education-timeline-fill` (`scaleY`) and `.education-timeline-orb`, and toggle `.is-reached` on milestone dots
-- Scroll progress bar (`Navbar.tsx`): GPU-composited `scaleX: 1` animation tied to body scroll (`scrub: 0.05`)
-- Mobile tab bar (`Navbar.tsx`): GSAP slide-up entrance when `window.innerWidth <= 768` (skipped under `prefers-reduced-motion`)
+### Navigation (Homepage & Case Study)
+- **Homepage `Navbar.tsx`:** Single floating glass capsule (`min(92%, 1320px)`, `top: 18px` → `9px` when scrolled) in **strict top-to-bottom continuation order** so the sliding `.nav-tracker` pill never jumps backward:
+  - Desktop (`> 900px`): `Home → About → More ▾ (Education, Skills, Achievements) → Projects → Certificates → Contact`
+  - Medium (`761px–900px`): `Certificates` folds into `More ▾`
+  - Tablet (`681px–760px`): `Certificates` and `Contact` fold into `More ▾`
+  - Mobile (`<= 680px`): compact dropdown sheet listing all 8 sections in document order (no legacy bottom tab bar)
+- Right cluster: theme toggle + `CvResumeDropdown` (Resume first, CV second; mutually exclusive `openMenu: null | 'more' | 'documents' | 'mobile'`).
+- **Case Study Navbar (`ProjectCaseStudyPage.tsx`):** Mirrors the floating glass capsule (`width: min(94vw, 1520px)`), placing **`Rianto.dev`** on the left, centered scroll-tracked section links (`Preview` when live, `Overview`, `Breakdown` — `Tech Stack` intentionally omitted), theme toggle + `CvResumeDropdown` on the right, and **`← Back to Projects`** positioned directly underneath `Rianto.dev`.
+- **Footer cross-route navigation (`App.tsx`):** Clicking any Footer Explore link (`#about`, `#projects`, etc.) from a Case Study page bypasses the loader, returns to the homepage, smoothly scrolls to the target section, and refreshes `ScrollTrigger`.
 
-### Navbar
-- `IntersectionObserver`-based active section highlighting (`{ threshold: [0.2, 0.5] }`, selects the section with the highest `intersectionRatio` among `hero`, `presence`, and `navLinks` targets)
-- **7 nav links** (`navLinks` at module scope): `About`, `Education`, `Skills`, `Achievements`, `Projects`, `Certificates`, `Contact` (each with inline SVG icon for the mobile tab bar)
-- Desktop hover/active effects: cursor-tracking radial spotlight (`.nav-spotlight` via `--mouse-x`/`--mouse-y`) and sliding pill indicator (`.nav-slider-pill`)
-- Theme toggle button (`theme-toggle`) + `CvResumeDropdown` (`src/components/CvResumeDropdown.tsx`): GSAP-animated open/close dropdown with sliding hover highlight (`.nav-cv-slider`), cursor spotlight, keyboard navigation (`Escape`, `ArrowUp`/`ArrowDown`), and two PDF downloads (`cv.pdf` and `resume.pdf` via `import.meta.env.BASE_URL`)
+### Interactive Canvas 2D Background (`PortfolioBackground`)
+- Lazy-loaded once in `App.tsx` for both `/` and `#/projects/<slug>` (not mounted on `#/admin`)
+- `portfolioBackgroundDraw.ts`: ambient radials + pointer halo, tilt-free rotating 3D 1,800-point cloud with hero-copy quiet mask & scroll dimming, near drifting stars, **unified cursor connection links** (`165px` desktop / `120px` mobile with smooth proximity fade across both `cloud` and `stars`), click ripple rings (max 3), and folded cyan/blue dotted wave ribbon with reusable `Float32Array` buffers
+- Capped at 30 fps (`elapsed >= 31`, delta capped at `60ms`), clamped DPR (`1.5` mobile / `1.75` desktop), pauses cleanly on `document.hidden` or via the bottom-left `.motion-toggle-btn`
+
+### Hero & Portrait (`HeroSection.tsx`, `HeroPortrait.tsx`)
+- 2-column left-aligned editorial hero with `Mahim Abdullah Rianto.` (`Instrument Serif` italic + underline SVG), pause-aware `TypingEffect` (`Full-Stack Developer`, `Embedded Systems Developer`, `CSE Student at AUST`), bio, CTA buttons, GitHub/LinkedIn circles, `SCROLL` cue, and hidden `<IdCardDrop />`
+- `HeroPortrait.tsx`: inline SVG (`viewBox="0 0 520 506"`, `useId()` safe def IDs) with silhouette-masked mirrored `hero-portrait.webp`, clipped disk grain/grid, **true 3D orbital depth occlusion** (orbiting cyan dot split into synchronized rear and front `<circle>` layers at `ORBIT_SPLIT_KEY_TIMES = '0;0.5082'` so it travels behind the portrait on the rear arc and in front on the front arc), spinning 8-spoke star, `Caveat` `"Dhaka, BD"` label, and floating React / microchip glass tiles
+
+### Custom Cursor (`TargetCursor.tsx`)
+- Zero-dependency TypeScript + React 19 ESLint-compliant port of React Bits `<TargetCursor />`
+- Targets `.cursor-target, a, button, [role="button"]`, uses `mix-blend-mode: difference`, spring physics, corner-radius matching, click squeeze, parallax lean, and `data-cursor-label` cues (`Flip`/`Flip Back`, `Open`, `Visit`, `Source`, `Interact`, `Previous`, `Next`)
+- Active only on `(hover: hover) and (pointer: fine)` devices outside `#/admin`; stops spinning when `motionPaused` is enabled
+
+### Dedicated Case Study Pages (`#/projects/<slug>`)
+- Lazy-loaded via `ProjectCaseStudyPage.tsx` (keyed inner component on `slug`)
+- **Band 1:** Full-width (`min(1520px, 94vw)`) asymmetric split — Hero card (`5fr`) + Browser Preview Frame (`7fr`) displaying real `1440×900` `.webp` landing-page screenshots (for all 11 deployed projects) with floating **Launch Interactive Preview** toggle to switch to live `<iframe>`; non-live projects show a companion Build Profile card.
+- **Band 2:** Equal-height mosaic (`align-items: stretch`, `7fr / 5fr`):
+  - Left (`01 / Overview — About the Project`): description prose, **The Challenge** / **The Solution** pair, 2×2 numbered **Key Capabilities & Features**, and 4-tile **Delivery Snapshot** footer strip.
+  - Right (`02 / Technology — Tech Stack`): `Space Grotesk` tags, **Architecture Notes**, 4-step connected **System Flow** timeline, **Engineering Highlights**, and bottom-anchored **Resources** links (`↗`).
+- **Band 3:** 3 independent floating frosted glass bento cards (**Problem & Context**, **System Architecture**, **Delivery & Outcome**).
+- **Band 4:** Full-width Previous / All Projects / Next pagination bar + shared site `<Footer />`.
 
 ### Contact Form (EmailJS)
 - Environment variables: `VITE_EMAILJS_SERVICE_ID`, `VITE_EMAILJS_TEMPLATE_ID`, `VITE_EMAILJS_PUBLIC_KEY`
 - State machine: `'idle' | 'sending' | 'success' | 'error'`
 - 5 form fields: `user_name`, `user_email`, `user_phone` (optional), `subject`, `message`
-- Fails gracefully to `'error'` state if env vars are missing (logs warning in `DEV` only)
 - Contact info panel: Email, Phone, Location (`Dhaka, Bangladesh`), University Email
-
-### 3D Background (Three.js / R3F)
-- `BackgroundCanvas` is lazy-loaded via `React.lazy()` + `Suspense`
-- **1800 particles** in spherical distribution (`frustumCulled: false`), slow `groupRef` rotation + interactive mouse-tilt lerp
-- Theme-reactive via `'themechange'`: dark mode (`#00ff88`, size `0.025`, opacity `0.4`) vs light mode (`#2563eb`, size `0.04`, opacity `0.7`)
 
 ### Known Issue: removeChild Error During HMR
 - A `NotFoundError: removeChild` DOM exception can occur during Vite HMR when React 19 reconciliation conflicts with Lenis/GSAP DOM operations
-- `ErrorBoundary` in `src/main.tsx` catches runtime errors and renders a diagnostic view displaying the error message and stack trace
+- `ErrorBoundary` in `src/main.tsx` catches runtime errors and renders a diagnostic view
 - Development-only HMR hazard; production builds are stable
 
 ### CI/CD (GitHub Actions)
 - `.github/workflows/deploy.yml` runs on push to `main` + manual `workflow_dispatch`
 - Concurrency group `pages-deploy` with `cancel-in-progress: true`
-- Node 22, `npm ci`, injects EmailJS secrets as env vars during build
-- Uses `actions/upload-pages-artifact` + `actions/deploy-pages` (OIDC-based deployment)
+- Node 22, `npm ci`, injects EmailJS secrets as env vars during build, deploys via `actions/deploy-pages` (OIDC)
 
 ## Data Structures
 
@@ -152,46 +186,47 @@ public/
 //   9. Star Panelist — Member (Fall 2025)  | AUSTCAIC                              (University)
 ```
 
-### Projects (ProjectsSection.tsx)
+### Projects (ProjectsSection.tsx & `src/lib/portfolioFilters.ts`)
 ```ts
 { title, subtitle, description, tags: string[], role, github: string | null, live: string | null, inDevelopment?: boolean, featured?: boolean, accent: string }
-// Current (14 projects, 8 pinned by default with 3D click-to-flip overview + "See More Projects" toggle):
-// Rule: Always assign a unique, visually distinct `accent` color to every project (existing & future).
-//   Pinned (8):
-//     1. DhakaPath             — accent: #eab308 (Solar Gold)       | live: dhaka-path.vercel.app (Featured)
-//     2. HydroSense-SWOT       — accent: #6366f1 (Cosmic Indigo)    | live: nasa-hackathon-seven.vercel.app (Featured)
-//     3. KendraFi              — accent: #d946ef (Electric Fuchsia) | live: kendrafi.vercel.app (Featured, In Development)
-//     4. InternLink            — accent: #3b82f6 (Royal Blue)       | live: intern-link-eight.vercel.app
-//     5. ShasthyaHub-AI        — accent: #10b981 (Emerald Green)    | live: shasthyahub-ai.vercel.app
-//     6. OfficeVolt            — accent: #ef4444 (Crimson Red)      | live: officevolt.vercel.app
-//     7. Heaven Furniture Mart — accent: #d4a373 (Champagne Bronze) | live: heaven-furniture-mart-alpha.vercel.app
-//     8. CampusOS              — accent: #2dd4bf (Aquamarine Mint)  | live: cse-carnival-8-aibuild-hackathon-iota.vercel.app
-//   Expanded (6):
-//     9. Eventify              — accent: #a855f7 (Orchid Purple)    | live: eventi-fy.me
-//    10. Interactive Portfolio — accent: #ec4899 (Rose Pink)        | live: mahimrio.github.io/My_Portfolio/
-//    11. Zenith Protocol       — accent: #f59e0b (Amber Gold)       | live: null (In Development)
-//    12. MRP                   — accent: #06b6d4 (Cyan)             | live: null
-//    13. LockIn                — accent: #84cc16 (Lime Green)       | live: mahimrio.github.io/LockIn/ (In Development)
-//    14. Fire Fighting Bot     — accent: #ff6b35 (Flame Orange)     | github: null, live: null
+// Current (14 projects, 6 pinned in 3-col full-width grid + 8 expandable, unified frosted glass cards + 960×450 banner art in public/projects/cards/<slug>.webp):
+// Filter pills: All (14), Academic (5), Hackathon (7), AI Engineering (0 — reserved for future), Best of UI/UX (6), Games (1)
+//   Pinned (6):
+//     1. DhakaPath             | live: dhaka-path.vercel.app (Featured, screenshot)         | [hackathon, best-of-ui-ux]
+//     2. HydroSense-SWOT       | live: nasa-hackathon-seven.vercel.app (Featured, shot)   | [hackathon]
+//     3. KendraFi              | live: kendrafi.vercel.app (Featured, In Dev, shot)       | [hackathon]
+//     4. InternLink            | live: intern-link-eight.vercel.app (shot)                | [academic]
+//     5. ShasthyaHub-AI        | live: shasthyahub-ai.vercel.app (shot)                   | [hackathon]
+//     6. OfficeVolt            | live: officevolt.vercel.app (shot)                       | [hackathon]
+//   Expanded (8):
+//     7. Heaven Furniture Mart | live: heaven-furniture-mart-alpha.vercel.app (shot)      | [hackathon, best-of-ui-ux]
+//     8. CampusOS              | live: cse-carnival-8-aibuild-hackathon-iota.vercel.app (shot) | [hackathon, best-of-ui-ux]
+//     9. Eventify              | live: eventi-fy.me (shot)                                | [academic]
+//    10. Interactive Portfolio | live: mahimrio.github.io/My_Portfolio/ (shot)             | [best-of-ui-ux]
+//    11. Zenith Protocol       | live: null (In Dev)                                      | [best-of-ui-ux, games]
+//    12. MRP                   | live: null                                               | [academic]
+//    13. LockIn                | live: mahimrio.github.io/LockIn/ (In Dev, shot)          | [academic, best-of-ui-ux]
+//    14. Fire Fighting Bot     | github: null, live: null                                 | [academic]
 ```
 
-### Certifications (CertificatesSection.tsx)
+### Certifications (CertificatesSection.tsx & `src/lib/portfolioFilters.ts`)
 ```ts
 { title, issuer, date, description, image?: string, credentialId?: string, link?: string, accent?: string, featured?: boolean, previewTags?: { topLeft, topRight, heading, subtext, footerText } }
-// Current (10 certificates, 4 pinned featured certificates + 6 expandable via "See More Certifications"):
+// Current (10 certificates, 4 pinned featured + 6 expandable, A4 1.414/1 blurred-backdrop frames, frosted glass cards):
+// Filter pills: All, Honors, Courses, Participation, Podium Finish
 // Images & PDFs served from `public/certificates/`.
 //   Pinned / Featured (4):
-//     1. 3rd IAIT National IT Fest – AI Hackathon Certificate of Achievement (Runner Up)
-//     2. FastRoboX 1.0 – IoT Hackathon Certificate of Achievement (2nd Runner Up)
-//     3. 2026 NASA Space Apps Challenge – Galactic Problem Solver
-//     4. RoboFusion 1.0 – Techathon Certificate of Participation
+//     1. 3rd IAIT National IT Fest – AI Hackathon Certificate of Achievement (Runner Up)   | [podium-finish, honors]
+//     2. FastRoboX 1.0 – IoT Hackathon Certificate of Achievement (2nd Runner Up)          | [podium-finish, honors]
+//     3. 2026 NASA Space Apps Challenge – Galactic Problem Solver                          | [honors, participation]
+//     4. RoboFusion 1.0 – Techathon Certificate of Participation                           | [participation]
 //   Expanded (6):
-//     5. 3rd IAIT National IT Fest – AI Hackathon Certificate of Participation
-//     6. SciBlitz 2.0 – AI Hackathon Certificate of Achievement
-//     7. Unpacking AI – Practical Foundations Certificate
-//     8. Techathon 2026 – Hackathon Certificate of Participation
-//     9. Securing the Digital Future – Certificate of Participation
-//    10. Future-Proof Your Cyber Career – Certificate of Participation
+//     5. 3rd IAIT National IT Fest – AI Hackathon Certificate of Participation             | [participation]
+//     6. SciBlitz 2.0 – AI Hackathon Certificate of Achievement                            | [honors]
+//     7. Unpacking AI – Practical Foundations Certificate                                  | [courses]
+//     8. Techathon 2026 – Hackathon Certificate of Participation                           | [participation]
+//     9. Securing the Digital Future – Certificate of Participation                        | [participation]
+//    10. Future-Proof Your Cyber Career – Certificate of Participation                     | [participation]
 ```
 
 ### Education (AboutSection.tsx)
@@ -252,20 +287,36 @@ See `.env.example`. Also configured as GitHub repository secrets for CI/CD build
 - Database schema, RLS policies (`admin_users`), Storage bucket (`portfolio-assets`), and the `portfolio-agent` Gemini 3.5 Flash-Lite (configurable via `GEMINI_MODEL`) Edge Function live under `supabase/` (see `supabase/README.md`).
 
 ## Git Branches
-- `main` — production (current active branch)
-- Recent merged PR branches (`#46`–`#53`): `feature/hide-id-card`, `feature/scroll-animation-performance`, `feature/project-accents-and-new-certs`, `feature/add-new-projects-and-internlink-live`, `feature/add-kendrafi-and-dhakapath`, `feature/featured-projects-and-card-scroll`, `feature/scroll-education-timeline`
-- Earlier feature branches: `feature/venom-theme-transition`, `feature/achievements-and-featured-certs`, `feature/aust-id-card-lanyard`, `feature/ui-ux-polish`, `feature/certifications-and-ui-enhancements`, `feature/code-review-fixes`, `feature/live-demo-buttons`, `fix/align-view-code-button`, `feature/ui-navigation-overhaul`, `feature/milestone-*`, etc.
+- `main` — production
+- Recent merged PRs (`#56`–`#65`):
+  - `#65` `feature/case-study-filters-banners-glass-ui` — Case Study overhaul, navbar continuation order, filter/search bars, 14 bespoke project banners, 3-col grid, frosted glass cert cards with A4 frames
+  - `#64` `feature/target-cursor` — React Bits `<TargetCursor />` integration across public views
+  - `#63` `fix/particle-tilt-and-cursor-links` — disabled particle cursor tilt, connected all nearby cloud & star particles to cursor
+  - `#62` `feature/hero-navbar-background-redesign` — Canvas 2D `PortfolioBackground`, floating glass capsule navbar, editorial `HeroSection`/`HeroPortrait` with true 3D orbital dot depth occlusion
+  - `#61` `feature/ui-typography-projects-case-study` — multi-font typography, unified glassmorphic project cards, slower venom theme switch, initial `#/projects/<slug>` Case Study page
+  - `#60` `fix/gemini-model-update` — updated Gemini agent model to `gemini-3.5-flash-lite`
+  - `#59` `fix/admin-agent-error-and-color-randomizer` — Edge Function auth/error details & accent randomizer
+  - `#58`–`#57` `feature/footer-redesign` — custom 3D monogram logo, favicon & full-navigation footer
+  - `#56` `fix/seed-not-null-defaults` — explicit defaults on batch-seed insert rows
+- Earlier merged PR branches (`#46`–`#53`): `feature/hide-id-card`, `feature/scroll-animation-performance`, `feature/project-accents-and-new-certs`, `feature/add-new-projects-and-internlink-live`, `feature/add-kendrafi-and-dhakapath`, `feature/featured-projects-and-card-scroll`, `feature/scroll-education-timeline`
 
 ## Recent Changes (merged to `main`)
 1. **Live Demo buttons & alignment** (`feature/live-demo-buttons`, `fix/align-view-code-button`) — right-aligned `Live Demo` & `View Code` links on project cards
 2. **GitHub Actions CI/CD** — `.github/workflows/deploy.yml` builds and deploys to GitHub Pages on push to `main`
-3. **Topbar glowing & sliding transition** — cursor-following `.nav-spotlight` glow, `.nav-slider-pill`, and dark/light theme toggle across 7 nav items
-4. **Venom View Transition theme switch** (`src/lib/themeTransition.ts`) — GSAP polygon tendril reveal on dark/light toggle with pre-paint theme script in `index.html` and theme-reactive particles
-5. **Achievements section** — standalone grid displaying competition & hackathon placements
-6. **Interactive 3D AUST ID Card Lanyard** (`IdCardDrop.tsx`, hidden via `.hero-corner-card { display: none; }` in PR `#46`)
-7. **Scroll animation & particle performance** (PR `#47`–`#48`) — one-shot `Reveal` (`once: true`), GPU-composited `scaleX` scroll progress bar, and 1800-particle field
-8. **3D click-to-flip project cards & wheel scroll** (PR `#48`, `#52`) — front shows tags/role/actions, back shows scrollable overview (`allowNestedScroll: true` in `SmoothScroll.tsx`), cleaned up flip hint copy
-9. **Unique per-project accents, 14 projects & 10 certificates** (PR `#49`–`#52`) — added HydroSense-SWOT, KendraFi, DhakaPath, Heaven Furniture Mart, CampusOS, InternLink live URL, pinned top 8 projects (`Featured` badges on DhakaPath, HydroSense-SWOT, KendraFi), and updated `public/certificates/`
-10. **Scroll-driven Education timeline** (PR `#53`) — animated track fill (`scaleY`), tracking orb, and `.is-reached` milestone dots synchronized via `ResizeObserver` + `ScrollTrigger`
-11. **Education, Achievements & AGENTS.md sync** — removed duplicated achievements from BSc Education card, added CS coursework (`Computer Networks`, `Introduction to AI`, `Operating Systems`), changed BSc label to `Coursework (Relevant)`, updated club involvements (`AUSTCAIC`, `AUSTPIC`, `AUSTIDC`, SSC/HSC home tutoring), added 9th Achievement (`Star Panelist — Member (Fall 2025)` for `AUSTCAIC`), and synced `AGENTS.md`
-12. **CV / Resume animated dropdown & updated PDFs** — extracted `CvResumeDropdown.tsx` (GSAP open/close transitions, sliding highlight pill, cursor spotlight, rounded focus rings) and updated `public/cv.pdf` + `public/resume.pdf`
+3. **Venom View Transition theme switch** (`src/lib/themeTransition.ts`) — slowed GSAP polygon tendril reveal (`2.2s` / `1.9s`, `sine.inOut`) with pre-paint theme script in `index.html`
+4. **Achievements section** — standalone grid displaying 9 competition, hackathon & panelist awards
+5. **Interactive 3D AUST ID Card Lanyard** (`IdCardDrop.tsx`, hidden via `.hero-corner-card { display: none; }` in PR `#46`)
+6. **Scroll-driven Education timeline** (PR `#53`) — animated track fill (`scaleY`), tracking orb, and `.is-reached` milestone dots synchronized via `ResizeObserver` + `ScrollTrigger`
+7. **CV / Resume animated dropdown & brand redesign** (PR `#57`–`#58`) — `CvResumeDropdown.tsx` (Resume first, CV second), custom 3D monogram `logo.png`, full-navigation `Footer.tsx`, and updated `public/cv.pdf` + `public/resume.pdf`
+8. **Multi-font typography & slower theme transition** (PR `#61`) — upgraded to `Bricolage Grotesque`, `Plus Jakarta Sans`, `Instrument Serif`, `Space Grotesk`, `JetBrains Mono`, and `Caveat`; unified frosted glassmorphic project cards; initial `#/projects/<slug>` Case Study route
+9. **Homepage background, floating capsule navbar & editorial hero** (PR `#62`) — lazy Canvas 2D `PortfolioBackground` + pause/play motion toggle, floating glass capsule navbar, `HeroPortrait.tsx` (`hero-portrait.webp`) with true 3D orbital cyan dot depth occlusion
+10. **Tilt-free particles & unified cursor connections** (PR `#63`) — removed cursor-driven particle tilting from both `portfolioBackgroundDraw.ts` and `Particles.tsx`; connected all visible nearby `cloud` and `stars` particles to the cursor with smooth proximity fade
+11. **React Bits `<TargetCursor />` integration** (PR `#64`) — strict TypeScript/React 19 port across `/` and `#/projects/<slug>` (disabled on `#/admin` and touch devices), synced with `motionPaused` and `data-cursor-label` cues
+12. **Case Study overhaul, navbar continuation order, filters, project banners & glass cert cards** (PR `#65`):
+    - Shared `PortfolioBackground` on Case Study pages (removed legacy `BackgroundCanvas` from bundle)
+    - Captured 11 real landing-page `.webp` previews (`public/projects/*.webp`) + live `<iframe>` toggle
+    - Full-width balanced Case Study layout with README-grounded `projectCaseStudies.ts` (Challenge/Solution, Key Capabilities, Architecture Notes, 4-step System Flow timeline, Engineering Highlights, Delivery Snapshot), floating capsule navbar (`Rianto.dev` left, `← Back to Projects` underneath, no `Tech Stack` nav item), and shared `<Footer />` with smooth section-hash return
+    - Reordered main `Navbar.tsx` into strict top-to-bottom continuation order (`Home → About → More ▾ → Projects → Certificates → Contact`)
+    - Added reusable `FilterSearchBar.tsx` + `portfolioFilters.ts` for Projects (`All`, `Academic`, `Hackathon`, `AI Engineering (0)`, `Best of UI/UX`, `Games` — `Zenith Protocol` removed from `Academic`) and Certifications (`All`, `Honors`, `Courses`, `Participation`, `Podium Finish`)
+    - Generated 14 cohesive `960×450` midnight-navy vector project banners (`public/projects/cards/*.webp`) and switched `#projects` to a full-width 3-column grid (6 pinned)
+    - Updated certification cards to A4 `1.414 / 1` frames with blurred ambient backdrops and matched `.cert-photo-card` to the exact frosted glass transparency & chrome of `.project-card-face`

@@ -4269,16 +4269,35 @@ a {
   border-top-color: rgba(15, 23, 42, 0.1);
 }
 
-[data-theme="light"] .project-link {
+[data-theme="light"] .project-link:not(.project-link--live) {
   background: rgba(15, 23, 42, 0.03);
   color: #0f172a;
   border-color: rgba(15, 23, 42, 0.16);
 }
 
-[data-theme="light"] .project-link:hover {
+[data-theme="light"] .project-link:not(.project-link--live):hover {
   color: var(--primary-accent);
   border-color: var(--primary-accent);
   background: rgba(37, 99, 235, 0.06);
+}
+
+[data-theme="light"] .project-link--live {
+  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
+  background-size: 250% auto;
+  animation: btn-shimmer 3s linear infinite;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+[data-theme="light"] .project-link--live:hover {
+  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
+  background-size: 250% auto;
+  color: #ffffff !important;
+  border-color: transparent !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
+  animation-play-state: paused;
 }
 
 [data-theme="light"] .projects-flip-hint-text {

@@ -16,7 +16,7 @@ type SectionId =
   | 'contact';
 
 type OpenMenu = null | 'more' | 'documents' | 'mobile';
-type TopIndicatorKey = 'hero' | 'projects' | 'about' | 'more' | 'contact';
+type TopIndicatorKey = 'hero' | 'about' | 'more' | 'projects' | 'certificates' | 'contact';
 
 interface NavEntry {
   id: SectionId;
@@ -142,14 +142,14 @@ const TRACKED_ORDER: { domId: string; target: SectionId }[] = [
   { domId: 'presence', target: 'contact' },
 ];
 
-const MORE_BASE_IDS: SectionId[] = ['education', 'skills', 'achievements', 'certificates'];
+const MORE_BASE_IDS: SectionId[] = ['education', 'skills', 'achievements'];
 const MOBILE_ORDER_IDS: SectionId[] = [
   'hero',
-  'projects',
   'about',
   'education',
   'skills',
   'achievements',
+  'projects',
   'certificates',
   'contact',
 ];
@@ -161,6 +161,9 @@ const Navbar = () => {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [isScrolled, setIsScrolled] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.scrollY > 30 : false
+  );
+  const [isMediumCompact, setIsMediumCompact] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 900px)').matches : false
   );
   const [isTabletCompact, setIsTabletCompact] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 760px)').matches : false
@@ -192,16 +195,28 @@ const Navbar = () => {
   const trackerReadyRef = useRef(false);
 
   const activeTopKey: TopIndicatorKey =
-    activeId === 'hero' || activeId === 'projects' || activeId === 'about'
+    activeId === 'hero' || activeId === 'about' || activeId === 'projects'
       ? activeId
-      : activeId === 'contact'
-        ? isTabletCompact
+      : activeId === 'certificates'
+        ? isMediumCompact
           ? 'more'
-          : 'contact'
-        : 'more';
+          : 'certificates'
+        : activeId === 'contact'
+          ? isTabletCompact
+            ? 'more'
+            : 'contact'
+          : 'more';
 
-  const isMoreActive = NESTED_MORE_SET.has(activeId) || (isTabletCompact && activeId === 'contact');
-  const moreIds: SectionId[] = isTabletCompact ? [...MORE_BASE_IDS, 'contact'] : MORE_BASE_IDS;
+  const isMoreActive =
+    NESTED_MORE_SET.has(activeId) ||
+    (isMediumCompact && activeId === 'certificates') ||
+    (isTabletCompact && activeId === 'contact');
+
+  const moreIds: SectionId[] = [
+    ...MORE_BASE_IDS,
+    ...(isMediumCompact ? (['certificates'] as SectionId[]) : []),
+    ...(isTabletCompact ? (['contact'] as SectionId[]) : []),
+  ];
 
   const applyTheme = (next: 'dark' | 'light') => {
     document.documentElement.setAttribute('data-theme', next);
@@ -258,7 +273,7 @@ const Navbar = () => {
   useEffect(() => {
     const frame = requestAnimationFrame(() => measureTracker(activeTopKey));
     return () => cancelAnimationFrame(frame);
-  }, [activeTopKey, isTabletCompact, isMobileNav, measureTracker]);
+  }, [activeTopKey, isMediumCompact, isTabletCompact, isMobileNav, measureTracker]);
 
   useEffect(() => {
     const onResize = () => {
@@ -275,9 +290,14 @@ const Navbar = () => {
 
   // Breakpoint listeners close open menus when switching layout modes.
   useEffect(() => {
+    const mediumMq = window.matchMedia('(max-width: 900px)');
     const tabletMq = window.matchMedia('(max-width: 760px)');
     const mobileMq = window.matchMedia('(max-width: 680px)');
 
+    const onMediumChange = (e: MediaQueryListEvent) => {
+      setIsMediumCompact(e.matches);
+      setOpenMenu(null);
+    };
     const onTabletChange = (e: MediaQueryListEvent) => {
       setIsTabletCompact(e.matches);
       setOpenMenu(null);
@@ -287,9 +307,11 @@ const Navbar = () => {
       setOpenMenu(null);
     };
 
+    mediumMq.addEventListener('change', onMediumChange);
     tabletMq.addEventListener('change', onTabletChange);
     mobileMq.addEventListener('change', onMobileChange);
     return () => {
+      mediumMq.removeEventListener('change', onMediumChange);
       tabletMq.removeEventListener('change', onTabletChange);
       mobileMq.removeEventListener('change', onMobileChange);
     };
@@ -483,7 +505,7 @@ const Navbar = () => {
               aria-hidden="true"
             />
 
-            {(['hero', 'projects', 'about'] as const).map((id) => {
+            {(['hero', 'about'] as const).map((id) => {
               const item = NAV_ITEMS[id];
               const isCurrent = activeId === id;
               return (
@@ -560,6 +582,34 @@ const Navbar = () => {
                 </div>
               )}
             </div>
+
+            <a
+              href="#projects"
+              ref={(el) => {
+                itemRefs.current.projects = el;
+              }}
+              aria-current={activeId === 'projects' ? 'location' : undefined}
+              className={`nav-link-item ${activeId === 'projects' ? 'is-current' : ''}`}
+              onClick={(e) => handleNavClick(e, 'projects')}
+            >
+              <span className="nav-link-dot" aria-hidden="true" />
+              <span>Projects</span>
+            </a>
+
+            {!isMediumCompact && (
+              <a
+                href="#certificates"
+                ref={(el) => {
+                  itemRefs.current.certificates = el;
+                }}
+                aria-current={activeId === 'certificates' ? 'location' : undefined}
+                className={`nav-link-item ${activeId === 'certificates' ? 'is-current' : ''}`}
+                onClick={(e) => handleNavClick(e, 'certificates')}
+              >
+                <span className="nav-link-dot" aria-hidden="true" />
+                <span>Certificates</span>
+              </a>
+            )}
 
             {!isTabletCompact && (
               <a

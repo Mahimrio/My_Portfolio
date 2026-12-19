@@ -1,8 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Reveal from '../animations/Reveal';
+import FilterSearchBar from '../ui/FilterSearchBar';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { resolveAssetUrl } from '../../lib/supabase';
+import {
+  CERTIFICATE_FILTER_META,
+  getCertificateCategories,
+  type CertificateFilterId,
+} from '../../lib/portfolioFilters';
 import type { CertificateItem } from '../../types/portfolio';
 
 export type { CertificateItem };
@@ -46,6 +52,53 @@ const CertificatesSection = () => {
   const { certificates } = usePortfolioData();
   const [showAll, setShowAll] = useState(false);
   const [isCollapsing, setIsCollapsing] = useState(false);
+  const [activeFilter, setActiveFilter] = useState<CertificateFilterId>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const isFiltering = activeFilter !== 'all' || trimmedQuery.length > 0;
+
+  const filterOptions = useMemo(() => {
+    const counts: Record<CertificateFilterId, number> = {
+      all: certificates.length,
+      honors: 0,
+      courses: 0,
+      participation: 0,
+      'podium-finish': 0,
+    };
+    for (const cert of certificates) {
+      for (const cat of getCertificateCategories(cert)) {
+        counts[cat] += 1;
+      }
+    }
+    return CERTIFICATE_FILTER_META.map((meta) => ({
+      ...meta,
+      count: counts[meta.id],
+    }));
+  }, [certificates]);
+
+  const filteredCertificates = useMemo(() => {
+    return certificates.filter((cert) => {
+      if (activeFilter !== 'all') {
+        const cats = getCertificateCategories(cert);
+        if (!cats.includes(activeFilter)) return false;
+      }
+      if (trimmedQuery) {
+        const searchable = [cert.title, cert.issuer, cert.date, cert.description]
+          .join(' ')
+          .toLowerCase();
+        if (!searchable.includes(trimmedQuery)) return false;
+      }
+      return true;
+    });
+  }, [certificates, activeFilter, trimmedQuery]);
+
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [activeFilter, trimmedQuery]);
 
   const handleToggle = () => {
     if (showAll) {
@@ -63,8 +116,17 @@ const CertificatesSection = () => {
     }
   };
 
-  const visibleCertificates = (showAll || isCollapsing) ? certificates : certificates.slice(0, PINNED_CERT_COUNT);
+  const visibleCertificates = isFiltering
+    ? filteredCertificates
+    : showAll || isCollapsing
+      ? certificates
+      : certificates.slice(0, PINNED_CERT_COUNT);
   const isExpandedActive = showAll && !isCollapsing;
+
+  const resetFilters = () => {
+    setActiveFilter('all');
+    setSearchQuery('');
+  };
 
   return (
     <section id="certificates" className="content-section">
@@ -72,24 +134,46 @@ const CertificatesSection = () => {
         <h2 className="section-title">Certifications</h2>
       </Reveal>
 
-      <div className="certificates-photo-grid">
-        {visibleCertificates.map((item, index) => {
-          const isExtra = index >= PINNED_CERT_COUNT;
-          let animClass = '';
-          if (isExtra) {
-            animClass = isCollapsing ? 'collapse-animate' : 'expand-animate';
-          }
-          const rowStagger = (index % 2) * 0.08;
-          const imageUrl = resolveAssetUrl(item.image);
-          const linkUrl = resolveAssetUrl(item.link);
+      <FilterSearchBar
+        options={filterOptions}
+        activeFilter={activeFilter}
+        onFilterChange={setActiveFilter}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search certifications, issuers..."
+        searchAriaLabel="Search certifications and issuers"
+        groupAriaLabel="Filter certifications by category"
+      />
 
-          return (
-            <Reveal
-              key={item.id ?? item.title}
-              direction="up"
-              delay={rowStagger}
-              disabled={isExtra}
-            >
+      {visibleCertificates.length === 0 ? (
+        <div className="filter-empty-state">
+          <p className="filter-empty-text">
+            No certifications match your current filter{trimmedQuery ? ` for "${searchQuery.trim()}"` : ''}.
+          </p>
+          <button type="button" className="filter-reset-btn" onClick={resetFilters}>
+            Reset Filters
+          </button>
+        </div>
+      ) : (
+        <div className="certificates-photo-grid">
+          {visibleCertificates.map((item, index) => {
+            const isExtra = !isFiltering && index >= PINNED_CERT_COUNT;
+            let animClass = '';
+            if (isExtra) {
+              animClass = isCollapsing ? 'collapse-animate' : 'expand-animate';
+            }
+            const rowStagger = (index % 4) * 0.06;
+            const imageUrl = resolveAssetUrl(item.image);
+            const linkUrl = resolveAssetUrl(item.link);
+
+            return (
+              <Reveal
+                key={item.id ?? item.title}
+                direction="up"
+                delay={rowStagger}
+                disabled={isFiltering || isExtra}
+                fullHeight
+              >
               <div
                 className={`cert-photo-card ${item.featured ? 'is-featured' : ''} ${animClass}`}
                 style={isExtra ? { animationDelay: `${(index - PINNED_CERT_COUNT) * 0.04}s` } : undefined}
@@ -105,7 +189,16 @@ const CertificatesSection = () => {
                     </span>
                   )}
                   {imageUrl ? (
-                    <img src={imageUrl} alt={item.title} className="cert-photo-img" loading="lazy" />
+                    <>
+                      <img
+                        src={imageUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className="cert-photo-backdrop"
+                        loading="lazy"
+                      />
+                      <img src={imageUrl} alt={item.title} className="cert-photo-img" loading="lazy" />
+                    </>
                   ) : (
                     <DefaultCertificateGraphic tags={item.previewTags} />
                   )}
@@ -141,9 +234,10 @@ const CertificatesSection = () => {
             </Reveal>
           );
         })}
-      </div>
+        </div>
+      )}
 
-      {certificates.length > PINNED_CERT_COUNT && (
+      {!isFiltering && certificates.length > PINNED_CERT_COUNT && (
         <div className="see-more-container">
           <button
             className="see-more-btn"

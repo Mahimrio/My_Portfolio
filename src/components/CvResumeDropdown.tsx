@@ -5,30 +5,21 @@ interface DownloadOption {
   href: string;
   download: string;
   title: string;
-  subtitle: string;
+  badge: string;
   icon: React.ReactNode;
+}
+
+interface CvResumeDropdownProps {
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 const downloadOptions: DownloadOption[] = [
   {
-    href: `${import.meta.env.BASE_URL}cv.pdf`,
-    download: 'Mahim_Abdullah_Rianto_CV.pdf',
-    title: 'Download CV',
-    subtitle: 'Full curriculum vitae · PDF',
-    icon: (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-        <line x1="16" y1="13" x2="8" y2="13" />
-        <line x1="16" y1="17" x2="8" y2="17" />
-      </svg>
-    ),
-  },
-  {
     href: `${import.meta.env.BASE_URL}resume.pdf`,
     download: 'Mahim_Abdullah_Rianto_Resume.pdf',
-    title: 'Download Resume',
-    subtitle: 'One-page summary · PDF',
+    title: 'Resume',
+    badge: 'PDF',
     icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
         <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -38,10 +29,27 @@ const downloadOptions: DownloadOption[] = [
       </svg>
     ),
   },
+  {
+    href: `${import.meta.env.BASE_URL}cv.pdf`,
+    download: 'Mahim_Abdullah_Rianto_CV.pdf',
+    title: 'CV',
+    badge: 'PDF',
+    icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+        <polyline points="14 2 14 8 20 8" />
+        <line x1="16" y1="13" x2="8" y2="13" />
+        <line x1="16" y1="17" x2="8" y2="17" />
+      </svg>
+    ),
+  },
 ];
 
-const CvResumeDropdown = () => {
-  const [isOpen, setIsOpen] = useState(false);
+const CvResumeDropdown = ({ isOpen: controlledOpen, onOpenChange }: CvResumeDropdownProps) => {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = controlledOpen !== undefined;
+  const isOpen = isControlled ? controlledOpen : internalOpen;
+
   const [activeIdx, setActiveIdx] = useState<number | null>(null);
   const [sliderPos, setSliderPos] = useState({ top: 0, height: 0 });
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -53,9 +61,14 @@ const CvResumeDropdown = () => {
 
   const showSlider = isOpen && activeIdx !== null;
 
+  const setOpen = (next: boolean) => {
+    if (!isControlled) setInternalOpen(next);
+    onOpenChange?.(next);
+  };
+
   const closeMenu = () => {
     setActiveIdx(null);
-    setIsOpen(false);
+    setOpen(false);
   };
 
   const activateItem = (idx: number) => {
@@ -74,8 +87,8 @@ const CvResumeDropdown = () => {
 
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
-      gsap.set(menuEl, { autoAlpha: 0, y: -8, scale: 0.96 });
-      gsap.set(animItems, { opacity: 0, y: 8 });
+      gsap.set(menuEl, { autoAlpha: 0, y: -6, scale: 0.98 });
+      gsap.set(animItems, { opacity: 0, y: 6 });
       return;
     }
 
@@ -83,8 +96,8 @@ const CvResumeDropdown = () => {
 
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
-      gsap.set(menuEl, isOpen ? { autoAlpha: 1, y: 0, scale: 1 } : { autoAlpha: 0, y: -8, scale: 0.96 });
-      gsap.set(animItems, isOpen ? { opacity: 1, y: 0 } : { opacity: 0, y: 8 });
+      gsap.set(menuEl, isOpen ? { autoAlpha: 1, y: 0, scale: 1 } : { autoAlpha: 0, y: -6, scale: 0.98 });
+      gsap.set(animItems, isOpen ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 });
       return;
     }
 
@@ -93,42 +106,42 @@ const CvResumeDropdown = () => {
 
     if (isOpen) {
       if (Number(gsap.getProperty(menuEl, 'opacity')) < 0.05) {
-        gsap.set(animItems, { opacity: 0, y: 8 });
+        gsap.set(animItems, { opacity: 0, y: 6 });
       }
       tl.to(menuEl, {
         autoAlpha: 1,
         y: 0,
         scale: 1,
-        duration: 0.28,
+        duration: 0.24,
         ease: 'power3.out',
       }).to(
         animItems,
         {
           opacity: 1,
           y: 0,
-          duration: 0.22,
-          stagger: 0.05,
+          duration: 0.18,
+          stagger: 0.04,
           ease: 'power2.out',
         },
-        '-=0.18'
+        '-=0.14'
       );
     } else {
       tl.to(animItems, {
         opacity: 0,
-        y: -4,
-        duration: 0.13,
-        stagger: { each: 0.03, from: 'end' },
+        y: -3,
+        duration: 0.11,
+        stagger: { each: 0.025, from: 'end' },
         ease: 'power2.in',
       }).to(
         menuEl,
         {
           autoAlpha: 0,
-          y: -8,
-          scale: 0.96,
-          duration: 0.18,
+          y: -6,
+          scale: 0.98,
+          duration: 0.15,
           ease: 'power2.in',
         },
-        '-=0.05'
+        '-=0.04'
       );
     }
   }, [isOpen]);
@@ -148,8 +161,15 @@ const CvResumeDropdown = () => {
       }
     };
 
+    const handleFocusIn = (e: FocusEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        closeMenu();
+      }
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         closeMenu();
         triggerRef.current?.focus();
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -166,12 +186,14 @@ const CvResumeDropdown = () => {
     };
 
     document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('focusin', handleFocusIn);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('focusin', handleFocusIn);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen]);
+  });
 
   const handleMenuMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const menuEl = menuRef.current;
@@ -187,15 +209,17 @@ const CvResumeDropdown = () => {
         type="button"
         ref={triggerRef}
         className={`nav-cv-btn ${isOpen ? 'is-open' : ''}`}
-        aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label="Download CV or Resume"
-        onClick={() => (isOpen ? closeMenu() : setIsOpen(true))}
+        aria-controls="nav-documents-sheet"
+        aria-label="CV and Resume downloads"
+        onClick={() => (isOpen ? closeMenu() : setOpen(true))}
       >
-        <svg className="nav-cv-download-icon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M5 20h14v-2H5v2zm14-9h-4V3H9v8H5l7 7 7-7z" />
+        <svg className="nav-cv-download-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" />
         </svg>
-        <span>CV / Resume</span>
+        <span className="nav-cv-label">
+          <span className="nav-cv-long">CV / </span>Resume
+        </span>
         <svg
           className={`nav-cv-chevron ${isOpen ? 'is-open' : ''}`}
           width="13"
@@ -203,7 +227,7 @@ const CvResumeDropdown = () => {
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="2.5"
+          strokeWidth="2.3"
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
@@ -213,10 +237,10 @@ const CvResumeDropdown = () => {
       </button>
 
       <div
+        id="nav-documents-sheet"
         ref={menuRef}
         className={`nav-cv-menu ${isOpen ? 'is-open' : ''}`}
-        role="menu"
-        aria-label="Download CV or Resume"
+        aria-label="Download Resume or CV"
         onMouseMove={handleMenuMouseMove}
         onMouseLeave={() => setActiveIdx(null)}
       >
@@ -239,7 +263,6 @@ const CvResumeDropdown = () => {
             href={option.href}
             download={option.download}
             className={`nav-cv-option ${activeIdx === idx ? 'is-active' : ''}`}
-            role="menuitem"
             tabIndex={isOpen ? 0 : -1}
             onMouseEnter={() => activateItem(idx)}
             onFocus={() => activateItem(idx)}
@@ -249,16 +272,8 @@ const CvResumeDropdown = () => {
             <span className="nav-cv-option-icon" aria-hidden="true">
               {option.icon}
             </span>
-            <span className="nav-cv-option-text">
-              <span className="nav-cv-option-title">{option.title}</span>
-              <span className="nav-cv-option-sub">{option.subtitle}</span>
-            </span>
-            <span className="nav-cv-option-arrow" aria-hidden="true">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 5v14" />
-                <path d="m19 12-7 7-7-7" />
-              </svg>
-            </span>
+            <span className="nav-cv-option-title">{option.title}</span>
+            <span className="nav-cv-option-badge">{option.badge}</span>
           </a>
         ))}
       </div>

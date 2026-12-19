@@ -1,8 +1,9 @@
-import React, { useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import Reveal from '../animations/Reveal';
 import Card from '../ui/Card';
+import LogoLoop, { type LogoItem } from '../ui/LogoLoop';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { SKILL_ICON_URLS } from '../../data/fallbackData';
 import type { SkillItem } from '../../types/portfolio';
@@ -54,41 +55,12 @@ const SkillPill = ({ skill }: { skill: SkillItem }) => {
   );
 };
 
-// ─── Pure CSS Marquee ─────────────────────────────────────────────────────────
-interface CSSMarqueeProps {
-  children: React.ReactNode;
-  speed?: number;
-  direction?: 'left' | 'right';
-  pauseOnHover?: boolean;
-}
-
-const CSSMarquee: React.FC<CSSMarqueeProps> = ({
-  children,
-  speed = 40,
-  direction = 'left',
-  pauseOnHover = true,
-}) => {
-  const duration = `${Math.round(200 / (speed / 20))}s`;
-  const items = React.Children.toArray(children);
-  const allItems = [
-    ...items.map((item, i) => <React.Fragment key={`orig-${i}`}>{item}</React.Fragment>),
-    ...items.map((item, i) => <React.Fragment key={`copy1-${i}`}>{item}</React.Fragment>),
-    ...items.map((item, i) => <React.Fragment key={`copy2-${i}`}>{item}</React.Fragment>),
-  ];
-  return (
-    <div className="css-marquee-wrapper">
-      <div
-        className={`css-marquee-track ${pauseOnHover ? 'pause-on-hover' : ''}`}
-        style={{
-          animationDuration: duration,
-          animationDirection: direction === 'right' ? 'reverse' : 'normal',
-        }}
-      >
-        {allItems}
-      </div>
-    </div>
-  );
-};
+const toSkillLogos = (items: SkillItem[]): LogoItem[] =>
+  items.map((skill) => ({
+    node: <SkillPill skill={skill} />,
+    title: skill.name,
+    ariaLabel: skill.name,
+  }));
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 const education = [
@@ -146,12 +118,17 @@ const education = [
 // ─── Component ────────────────────────────────────────────────────────────────
 const AboutSection = () => {
   const { skills } = usePortfolioData();
-  const { languages, frameworks, databases, tools } = useMemo(() => ({
-    languages: skills.filter((s) => s.category === 'languages'),
-    frameworks: skills.filter((s) => s.category === 'frameworks'),
-    databases: skills.filter((s) => s.category === 'databases'),
-    tools: skills.filter((s) => s.category === 'tools'),
-  }), [skills]);
+  const { languageLogos, frameworkLogos, dbToolLogos } = useMemo(() => {
+    const languages = skills.filter((s) => s.category === 'languages');
+    const frameworks = skills.filter((s) => s.category === 'frameworks');
+    const databases = skills.filter((s) => s.category === 'databases');
+    const tools = skills.filter((s) => s.category === 'tools');
+    return {
+      languageLogos: toSkillLogos(languages),
+      frameworkLogos: toSkillLogos(frameworks),
+      dbToolLogos: toSkillLogos([...databases, ...tools]),
+    };
+  }, [skills]);
 
   const timelineRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -385,25 +362,58 @@ const AboutSection = () => {
           <h3 className="skills-title">Technical Skills</h3>
 
           <p className="skill-category-label">Languages</p>
-          <div className="skills-marquee">
-            <CSSMarquee speed={90} direction="left" pauseOnHover>
-              {languages.map((skill, i) => <SkillPill key={skill.id ?? `lang-${i}`} skill={skill} />)}
-            </CSSMarquee>
-          </div>
+          <LogoLoop
+            logos={languageLogos}
+            speed={54}
+            direction="left"
+            logoHeight={42}
+            gap={18}
+            hoverSpeed={0}
+            fadeOut
+            fadeOutWidth={0.1}
+            magnify={0.12}
+            scrollBoost={0.12}
+            draggable
+            intro
+            ariaLabel="Programming languages"
+            className="skills-logoloop"
+          />
 
           <p className="skill-category-label">Frameworks &amp; Technologies</p>
-          <div className="skills-marquee">
-            <CSSMarquee speed={80} direction="right" pauseOnHover>
-              {frameworks.map((skill, i) => <SkillPill key={skill.id ?? `fw-${i}`} skill={skill} />)}
-            </CSSMarquee>
-          </div>
+          <LogoLoop
+            logos={frameworkLogos}
+            speed={48}
+            direction="right"
+            logoHeight={42}
+            gap={18}
+            hoverSpeed={0}
+            fadeOut
+            fadeOutWidth={0.1}
+            magnify={0.12}
+            scrollBoost={0.12}
+            draggable
+            intro
+            ariaLabel="Frameworks and technologies"
+            className="skills-logoloop"
+          />
 
           <p className="skill-category-label">Databases &amp; Tools</p>
-          <div className="skills-marquee">
-            <CSSMarquee speed={85} direction="left" pauseOnHover>
-              {[...databases, ...tools].map((skill, i) => <SkillPill key={skill.id ?? `db-${i}`} skill={skill} />)}
-            </CSSMarquee>
-          </div>
+          <LogoLoop
+            logos={dbToolLogos}
+            speed={52}
+            direction="left"
+            logoHeight={42}
+            gap={18}
+            hoverSpeed={0}
+            fadeOut
+            fadeOutWidth={0.1}
+            magnify={0.12}
+            scrollBoost={0.12}
+            draggable
+            intro
+            ariaLabel="Databases and tools"
+            className="skills-logoloop"
+          />
         </div>
       </Reveal>
 

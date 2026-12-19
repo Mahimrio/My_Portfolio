@@ -1,9 +1,9 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
 import Reveal from '../animations/Reveal';
 import Card from '../ui/Card';
 import Input from '../ui/Input';
-import Button from '../ui/Button';
+import FoldSend, { type FoldSendHandle } from '../ui/FoldSend';
 
 // ─── Icon Components ──────────────────────────────────────────────────────────
 const EmailIcon = () => (
@@ -44,6 +44,8 @@ const contactInfo = [
 // ─── Component ────────────────────────────────────────────────────────────────
 const ContactSection = () => {
   const formRef = useRef<HTMLFormElement>(null);
+  const foldSendRef = useRef<FoldSendHandle>(null);
+  const statusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [formData, setFormData] = useState({
     user_name: '',
     user_email: '',
@@ -53,12 +55,27 @@ const ContactSection = () => {
   });
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    };
+  }, []);
+
+  const scheduleStatusReset = (ms: number) => {
+    if (statusTimerRef.current) clearTimeout(statusTimerRef.current);
+    statusTimerRef.current = setTimeout(() => setStatus('idle'), ms);
+  };
+
   const handleChange = (field: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setFormData((prev) => ({ ...prev, [field]: e.target.value }));
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formRef.current) return;
+  const validateForm = () => {
+    if (!formRef.current) return false;
+    return formRef.current.reportValidity();
+  };
+
+  const sendEmail = async (): Promise<void> => {
+    if (!formRef.current) throw new Error('Contact form unavailable.');
     setStatus('sending');
 
     const serviceID  = import.meta.env.VITE_EMAILJS_SERVICE_ID  || '';
@@ -67,22 +84,27 @@ const ContactSection = () => {
 
     if (!serviceID || !templateID || !publicKey) {
       if (import.meta.env.DEV) console.warn('EmailJS keys missing. Configure your .env file.');
-      setStatus('error');
-      setTimeout(() => setStatus('idle'), 4000);
-      return;
+      throw new Error('EmailJS configuration missing.');
     }
 
-    emailjs.sendForm(serviceID, templateID, formRef.current, publicKey)
-      .then(() => {
-        setStatus('success');
-        setFormData({ user_name: '', user_email: '', user_phone: '', subject: '', message: '' });
-        setTimeout(() => setStatus('idle'), 5000);
-      })
-      .catch((err) => {
-        if (import.meta.env.DEV) console.error('EmailJS Error:', err);
-        setStatus('error');
-        setTimeout(() => setStatus('idle'), 5000);
-      });
+    await emailjs.sendForm(serviceID, templateID, formRef.current, publicKey);
+  };
+
+  const handleSendSuccess = () => {
+    setStatus('success');
+    setFormData({ user_name: '', user_email: '', user_phone: '', subject: '', message: '' });
+    scheduleStatusReset(5000);
+  };
+
+  const handleSendError = (err: unknown) => {
+    if (import.meta.env.DEV) console.error('EmailJS Error:', err);
+    setStatus('error');
+    scheduleStatusReset(5000);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    foldSendRef.current?.trigger();
   };
 
   return (
@@ -186,15 +208,28 @@ const ContactSection = () => {
               </div>
 
               {/* Submit */}
-              <div aria-live="polite">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  style={{ width: '100%', opacity: status === 'sending' ? 0.7 : 1 }}
-                  disabled={status === 'sending'}
-                >
-                  {status === 'sending' ? 'Sending…' : 'Send Message'}
-                </Button>
+              <div className="contact-submit-row" aria-live="polite">
+                <FoldSend
+                  ref={foldSendRef}
+                  onBeforeSend={validateForm}
+                  onSend={sendEmail}
+                  onSuccess={handleSendSuccess}
+                  onError={handleSendError}
+                  label="Send message"
+                  pendingLabel="Sending"
+                  successLabel="Sent"
+                  retryLabel="Try again"
+                  background="#152238"
+                  color="#fafafa"
+                  successColor="#8cd8b6"
+                  errorColor="#f29b91"
+                  width={184}
+                  height={50}
+                  radius={14}
+                  foldDuration={480}
+                  flightDuration={570}
+                  resetDelay={1700}
+                />
 
                 {status === 'success' && (
                   <p className="form-status-success">

@@ -1,16 +1,77 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Reveal from '../animations/Reveal';
+import FilterSearchBar from '../ui/FilterSearchBar';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { toProjectSlug } from '../../lib/projectSlug';
+import { getProjectCardImage } from '../../lib/projectPreviews';
+import {
+  PROJECT_FILTER_META,
+  getProjectCategories,
+  type ProjectFilterId,
+} from '../../lib/portfolioFilters';
 
-const PINNED_COUNT = 4;
+const PINNED_COUNT = 6;
 
 const ProjectsSection = () => {
   const { projects } = usePortfolioData();
   const [showAll, setShowAll] = useState(false);
   const [isCollapsing, setIsCollapsing] = useState(false);
   const [flippedCards, setFlippedCards] = useState<Record<string, boolean>>({});
+  const [activeFilter, setActiveFilter] = useState<ProjectFilterId>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  const isFiltering = activeFilter !== 'all' || trimmedQuery.length > 0;
+
+  const filterOptions = useMemo(() => {
+    const counts: Record<ProjectFilterId, number> = {
+      all: projects.length,
+      academic: 0,
+      hackathon: 0,
+      'ai-engineering': 0,
+      'best-of-ui-ux': 0,
+      games: 0,
+    };
+    for (const project of projects) {
+      for (const cat of getProjectCategories(project)) {
+        counts[cat] += 1;
+      }
+    }
+    return PROJECT_FILTER_META.map((meta) => ({
+      ...meta,
+      count: counts[meta.id],
+    }));
+  }, [projects]);
+
+  const filteredProjects = useMemo(() => {
+    return projects.filter((project) => {
+      if (activeFilter !== 'all') {
+        const cats = getProjectCategories(project);
+        if (!cats.includes(activeFilter)) return false;
+      }
+      if (trimmedQuery) {
+        const searchable = [
+          project.title,
+          project.subtitle,
+          project.description,
+          project.role,
+          project.tags.join(' '),
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!searchable.includes(trimmedQuery)) return false;
+      }
+      return true;
+    });
+  }, [projects, activeFilter, trimmedQuery]);
+
+  useEffect(() => {
+    const rafId = requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [activeFilter, trimmedQuery]);
 
   const handleToggle = () => {
     if (showAll) {
@@ -35,8 +96,17 @@ const ProjectsSection = () => {
     }));
   };
 
-  const visibleProjects = (showAll || isCollapsing) ? projects : projects.slice(0, PINNED_COUNT);
+  const visibleProjects = isFiltering
+    ? filteredProjects
+    : showAll || isCollapsing
+      ? projects
+      : projects.slice(0, PINNED_COUNT);
   const isExpandedActive = showAll && !isCollapsing;
+
+  const resetFilters = () => {
+    setActiveFilter('all');
+    setSearchQuery('');
+  };
 
   return (
     <section id="projects" className="content-section">
@@ -49,24 +119,47 @@ const ProjectsSection = () => {
         </div>
       </Reveal>
 
-      <div className="projects-grid">
-        {visibleProjects.map((project, index) => {
-          const isExtra = index >= PINNED_COUNT;
-          let animClass = '';
-          if (isExtra) {
-            animClass = isCollapsing ? 'collapse-animate' : 'expand-animate';
-          }
-          const rowStagger = (index % 2) * 0.08;
-          const isFlipped = !!flippedCards[project.title];
+      <FilterSearchBar
+        options={filterOptions}
+        activeFilter={activeFilter}
+        onFilterChange={setActiveFilter}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        searchPlaceholder="Search projects, technologies..."
+        searchAriaLabel="Search projects and technologies"
+        groupAriaLabel="Filter projects by category"
+      />
 
-          return (
-            <Reveal
-              key={project.id ?? project.title}
-              direction="up"
-              delay={rowStagger}
-              disabled={isExtra}
-              fullHeight
-            >
+      {visibleProjects.length === 0 ? (
+        <div className="filter-empty-state">
+          <p className="filter-empty-text">
+            No projects match your current filter{trimmedQuery ? ` for "${searchQuery.trim()}"` : ''}.
+          </p>
+          <button type="button" className="filter-reset-btn" onClick={resetFilters}>
+            Reset Filters
+          </button>
+        </div>
+      ) : (
+        <div className="projects-grid">
+          {visibleProjects.map((project, index) => {
+            const isExtra = !isFiltering && index >= PINNED_COUNT;
+            let animClass = '';
+            if (isExtra) {
+              animClass = isCollapsing ? 'collapse-animate' : 'expand-animate';
+            }
+            const rowStagger = (index % 3) * 0.08;
+            const isFlipped = !!flippedCards[project.title];
+            const slug = toProjectSlug(project.title);
+            const cardImage = getProjectCardImage(slug);
+
+            return (
+              <Reveal
+                key={project.id ?? project.title}
+                direction="up"
+                delay={rowStagger}
+                disabled={isFiltering || isExtra}
+                fullHeight
+              >
               <div
                 className={`project-flip-card ${animClass}`}
                 style={
@@ -113,6 +206,17 @@ const ProjectsSection = () => {
                       </div>
                     </div>
 
+                    {cardImage && (
+                      <div className="project-card-banner">
+                        <img
+                          src={cardImage}
+                          alt={`${project.title} visual illustration`}
+                          className="project-card-banner-img"
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
+
                     <div className="project-header">
                       <h3 className="project-title">{project.title}</h3>
                       <p className="project-subtitle">{project.subtitle}</p>
@@ -131,7 +235,7 @@ const ProjectsSection = () => {
 
                     <div className="project-footer">
                       <a
-                        href={`#/projects/${toProjectSlug(project.title)}`}
+                        href={`#/projects/${slug}`}
                         className="project-overview-cta"
                         data-cursor-label="Open"
                         onClick={(e) => e.stopPropagation()}
@@ -203,7 +307,7 @@ const ProjectsSection = () => {
 
                     <div className="project-footer">
                       <a
-                        href={`#/projects/${toProjectSlug(project.title)}`}
+                        href={`#/projects/${slug}`}
                         className="project-overview-cta"
                         data-cursor-label="Open"
                         onClick={(e) => e.stopPropagation()}
@@ -245,9 +349,10 @@ const ProjectsSection = () => {
             </Reveal>
           );
         })}
-      </div>
+        </div>
+      )}
 
-      {projects.length > PINNED_COUNT && (
+      {!isFiltering && projects.length > PINNED_COUNT && (
         <div className="see-more-container">
           <button
             className="see-more-btn"

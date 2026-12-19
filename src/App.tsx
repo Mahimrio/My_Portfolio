@@ -15,7 +15,6 @@ import SocialsSection from './components/sections/SocialsSection';
 import { getProjectSlugFromHash } from './lib/projectSlug';
 
 const PortfolioBackground = lazy(() => import('./components/canvas/PortfolioBackground'));
-const BackgroundCanvas = lazy(() => import('./components/canvas/BackgroundCanvas'));
 const AdminApp = lazy(() => import('./components/admin/AdminApp'));
 const ProjectCaseStudyPage = lazy(() => import('./components/pages/ProjectCaseStudyPage'));
 
@@ -46,8 +45,24 @@ function App() {
 
   useEffect(() => {
     const onHashChange = () => {
-      setIsAdminRoute(isAdminHash());
-      setProjectSlug(getProjectSlugFromHash());
+      const hash = window.location.hash;
+      const nextIsAdmin = isAdminHash();
+      const nextSlug = getProjectSlugFromHash();
+      setIsAdminRoute(nextIsAdmin);
+      setProjectSlug(nextSlug);
+
+      if (!nextIsAdmin && !nextSlug && hash.startsWith('#') && !hash.startsWith('#/')) {
+        const targetId = hash.slice(1);
+        setLoading(false);
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            if (targetId) {
+              document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+            }
+            ScrollTrigger.refresh();
+          }, 80);
+        });
+      }
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -110,34 +125,33 @@ function App() {
         <Suspense fallback={<div className="admin-loading">Loading Admin Panel...</div>}>
           <AdminApp onExit={exitAdmin} />
         </Suspense>
-      ) : projectSlug ? (
-        <>
-          <Suspense fallback={null}>
-            <BackgroundCanvas />
-          </Suspense>
-          <SmoothScroll>
-            <Suspense fallback={<div className="case-study-loading">Loading Case Study...</div>}>
-              <ProjectCaseStudyPage slug={projectSlug} onBack={exitCaseStudy} />
-            </Suspense>
-          </SmoothScroll>
-        </>
       ) : (
         <>
-          {loading && <Loader onComplete={handleLoaderComplete} />}
           <Suspense fallback={<div className="portfolio-bg-layer" aria-hidden="true" />}>
             <PortfolioBackground paused={motionPaused} />
           </Suspense>
-          <SmoothScroll>
-            <Layout>
-              <HeroSection motionPaused={motionPaused} />
-              <AboutSection />
-              <AchievementsSection />
-              <ProjectsSection />
-              <CertificatesSection />
-              <ContactSection />
-              <SocialsSection />
-            </Layout>
-          </SmoothScroll>
+          {projectSlug ? (
+            <SmoothScroll>
+              <Suspense fallback={<div className="case-study-loading">Loading Case Study...</div>}>
+                <ProjectCaseStudyPage slug={projectSlug} onBack={exitCaseStudy} />
+              </Suspense>
+            </SmoothScroll>
+          ) : (
+            <>
+              {loading && <Loader onComplete={handleLoaderComplete} />}
+              <SmoothScroll>
+                <Layout>
+                  <HeroSection motionPaused={motionPaused} />
+                  <AboutSection />
+                  <AchievementsSection />
+                  <ProjectsSection />
+                  <CertificatesSection />
+                  <ContactSection />
+                  <SocialsSection />
+                </Layout>
+              </SmoothScroll>
+            </>
+          )}
           <button
             type="button"
             className="motion-toggle-btn"

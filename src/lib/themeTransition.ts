@@ -19,9 +19,9 @@ type DocumentWithViewTransition = Document & {
 };
 
 const POINT_COUNT = 220;
-const EXPAND_DURATION = 1.3;
-const RETRACT_DURATION = 1;
-const HOLD_BUFFER = 0.08;
+const EXPAND_DURATION = 2.2;
+const RETRACT_DURATION = 1.9;
+const HOLD_BUFFER = 0.12;
 const TAU = Math.PI * 2;
 
 // Tendrils radiate towards the middle of the page so the ink reaches into
@@ -220,7 +220,7 @@ export const runThemeTransition = ({
       tween = gsap.to(state, {
         progress: expanding ? 1 : 0,
         duration,
-        ease: expanding ? 'power3.inOut' : 'power3.in',
+        ease: 'sine.inOut',
         overwrite: true,
         onUpdate: () => {
           root.style.setProperty(

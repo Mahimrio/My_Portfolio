@@ -13,6 +13,7 @@ import ContactSection from './components/sections/ContactSection';
 import SocialsSection from './components/sections/SocialsSection';
 import { getProjectSlugFromHash } from './lib/projectSlug';
 
+const PortfolioBackground = lazy(() => import('./components/canvas/PortfolioBackground'));
 const BackgroundCanvas = lazy(() => import('./components/canvas/BackgroundCanvas'));
 const AdminApp = lazy(() => import('./components/admin/AdminApp'));
 const ProjectCaseStudyPage = lazy(() => import('./components/pages/ProjectCaseStudyPage'));
@@ -27,6 +28,20 @@ function App() {
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(isAdminHash);
   const [projectSlug, setProjectSlug] = useState<string | null>(() => getProjectSlugFromHash());
   const [loading, setLoading] = useState<boolean>(() => !isAdminHash() && !getProjectSlugFromHash());
+  const [motionPaused, setMotionPaused] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotionPreference = (e: MediaQueryListEvent) => {
+      setMotionPaused(e.matches);
+    };
+    mq.addEventListener('change', onMotionPreference);
+    return () => mq.removeEventListener('change', onMotionPreference);
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -100,12 +115,12 @@ function App() {
       ) : (
         <>
           {loading && <Loader onComplete={handleLoaderComplete} />}
-          <Suspense fallback={null}>
-            <BackgroundCanvas />
+          <Suspense fallback={<div className="portfolio-bg-layer" aria-hidden="true" />}>
+            <PortfolioBackground paused={motionPaused} />
           </Suspense>
           <SmoothScroll>
             <Layout>
-              <HeroSection />
+              <HeroSection motionPaused={motionPaused} />
               <AboutSection />
               <AchievementsSection />
               <ProjectsSection />
@@ -114,6 +129,24 @@ function App() {
               <SocialsSection />
             </Layout>
           </SmoothScroll>
+          <button
+            type="button"
+            className="motion-toggle-btn"
+            onClick={() => setMotionPaused((prev) => !prev)}
+            aria-label={motionPaused ? 'Play motion' : 'Pause motion'}
+            title={motionPaused ? 'Play motion' : 'Pause motion'}
+            aria-pressed={motionPaused}
+          >
+            {motionPaused ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M6 4v16l14-8Z" />
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                <path d="M8 5v14M16 5v14" />
+              </svg>
+            )}
+          </button>
         </>
       )}
     </PortfolioDataProvider>

@@ -1,62 +1,207 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { runThemeTransition } from '../lib/themeTransition';
 import CvResumeDropdown from './CvResumeDropdown';
 import brandLogo from '../assets/logo.png';
 
-const navLinks = [
-  { 
-    href: '#about', 
-    label: 'About', 
-    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> 
+type SectionId =
+  | 'hero'
+  | 'about'
+  | 'education'
+  | 'skills'
+  | 'achievements'
+  | 'projects'
+  | 'certificates'
+  | 'contact';
+
+type OpenMenu = null | 'more' | 'documents' | 'mobile';
+type TopIndicatorKey = 'hero' | 'projects' | 'about' | 'more' | 'contact';
+
+interface NavEntry {
+  id: SectionId;
+  href: `#${SectionId}`;
+  label: string;
+  icon: React.ReactNode;
+}
+
+const iconProps = {
+  width: 18,
+  height: 18,
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1.9,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+};
+
+const NAV_ITEMS: Record<SectionId, NavEntry> = {
+  hero: {
+    id: 'hero',
+    href: '#hero',
+    label: 'Home',
+    icon: (
+      <svg {...iconProps}>
+        <path d="M3 10 12 2l9 8v11h-6v-7H9v7H3z" />
+      </svg>
+    ),
   },
-  { 
-    href: '#education', 
-    label: 'Education', 
-    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> 
+  projects: {
+    id: 'projects',
+    href: '#projects',
+    label: 'Projects',
+    icon: (
+      <svg {...iconProps}>
+        <rect width="18" height="18" x="3" y="3" rx="2" />
+        <path d="M3 9h18M9 21V9" />
+      </svg>
+    ),
   },
-  { 
-    href: '#skills', 
-    label: 'Skills', 
-    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16"/></svg> 
+  about: {
+    id: 'about',
+    href: '#about',
+    label: 'About',
+    icon: (
+      <svg {...iconProps}>
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </svg>
+    ),
   },
-  { 
-    href: '#achievements', 
-    label: 'Achievements', 
-    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg> 
+  education: {
+    id: 'education',
+    href: '#education',
+    label: 'Education',
+    icon: (
+      <svg {...iconProps}>
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+        <path d="M6 12v5c3 3 9 3 12 0v-5" />
+      </svg>
+    ),
   },
-  { 
-    href: '#projects', 
-    label: 'Projects', 
-    icon: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/></svg> 
+  skills: {
+    id: 'skills',
+    href: '#skills',
+    label: 'Skills',
+    icon: (
+      <svg {...iconProps}>
+        <path d="m18 16 4-4-4-4M6 8l-4 4 4 4M14.5 4l-5 16" />
+      </svg>
+    ),
   },
-  { 
-    href: '#certificates', 
-    label: 'Certificates', 
-    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15l-2 5l3-2l3 2l-2-5"/><path d="M15.5 10a3.5 3.5 0 1 0 -7 0a3.5 3.5 0 0 0 7 0z"/><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2z"/></svg> 
+  achievements: {
+    id: 'achievements',
+    href: '#achievements',
+    label: 'Achievements',
+    icon: (
+      <svg {...iconProps}>
+        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+        <path d="M4 22h16" />
+        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20 7 22" />
+        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20 17 22" />
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+      </svg>
+    ),
   },
-  { 
-    href: '#contact', 
-    label: 'Contact', 
-    icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg> 
+  certificates: {
+    id: 'certificates',
+    href: '#certificates',
+    label: 'Certificates',
+    icon: (
+      <svg {...iconProps}>
+        <path d="M12 15l-2 5 3-2 3 2-2-5" />
+        <path d="M15.5 10a3.5 3.5 0 1 0-7 0 3.5 3.5 0 0 0 7 0z" />
+        <path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+      </svg>
+    ),
   },
+  contact: {
+    id: 'contact',
+    href: '#contact',
+    label: 'Contact',
+    icon: (
+      <svg {...iconProps}>
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+      </svg>
+    ),
+  },
+};
+
+// Actual document order on the homepage.
+const TRACKED_ORDER: { domId: string; target: SectionId }[] = [
+  { domId: 'hero', target: 'hero' },
+  { domId: 'about', target: 'about' },
+  { domId: 'education', target: 'education' },
+  { domId: 'skills', target: 'skills' },
+  { domId: 'achievements', target: 'achievements' },
+  { domId: 'projects', target: 'projects' },
+  { domId: 'certificates', target: 'certificates' },
+  { domId: 'contact', target: 'contact' },
+  { domId: 'presence', target: 'contact' },
 ];
 
+const MORE_BASE_IDS: SectionId[] = ['education', 'skills', 'achievements', 'certificates'];
+const MOBILE_ORDER_IDS: SectionId[] = [
+  'hero',
+  'projects',
+  'about',
+  'education',
+  'skills',
+  'achievements',
+  'certificates',
+  'contact',
+];
+
+const NESTED_MORE_SET = new Set<SectionId>(MORE_BASE_IDS);
+
 const Navbar = () => {
-  const [activeSection, setActiveSection] = useState('');
-  const [hoveredHref, setHoveredHref] = useState<string | null>(null);
-  const [indicator, setIndicator] = useState({ left: 0, top: 0, width: 0, height: 0, opacity: 0 });
-  const navContainerRef = useRef<HTMLElement>(null);
-  const linkRefs = useRef<Map<string, HTMLAnchorElement>>(new Map());
+  const [activeId, setActiveId] = useState<SectionId>('hero');
+  const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
+  const [isScrolled, setIsScrolled] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.scrollY > 30 : false
+  );
+  const [isTabletCompact, setIsTabletCompact] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 760px)').matches : false
+  );
+  const [isMobileNav, setIsMobileNav] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 680px)').matches : false
+  );
+  const [tracker, setTracker] = useState<{ left: number; width: number; visible: boolean; ready: boolean }>({
+    left: 0,
+    width: 0,
+    visible: false,
+    ready: false,
+  });
 
   const [theme, setTheme] = useState<'dark' | 'light'>(() =>
     document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
   );
-  const menuRef = useRef<HTMLDivElement>(null);
+
+  const headerRef = useRef<HTMLElement>(null);
+  const mainLinksRef = useRef<HTMLElement>(null);
+  const moreWrapRef = useRef<HTMLDivElement>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const compactWrapRef = useRef<HTMLDivElement>(null);
+  const compactTriggerRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Partial<Record<TopIndicatorKey, HTMLElement | null>>>({});
   const progressBarRef = useRef<HTMLDivElement>(null);
   const themeToggleRef = useRef<HTMLButtonElement>(null);
   const isTransitioningRef = useRef(false);
+  const trackerReadyRef = useRef(false);
+
+  const activeTopKey: TopIndicatorKey =
+    activeId === 'hero' || activeId === 'projects' || activeId === 'about'
+      ? activeId
+      : activeId === 'contact'
+        ? isTabletCompact
+          ? 'more'
+          : 'contact'
+        : 'more';
+
+  const isMoreActive = NESTED_MORE_SET.has(activeId) || (isTabletCompact && activeId === 'contact');
+  const moreIds: SectionId[] = isTabletCompact ? [...MORE_BASE_IDS, 'contact'] : MORE_BASE_IDS;
 
   const applyTheme = (next: 'dark' | 'light') => {
     document.documentElement.setAttribute('data-theme', next);
@@ -71,10 +216,8 @@ const Navbar = () => {
 
   const toggleTheme = () => {
     if (isTransitioningRef.current) return;
-
     const next = theme === 'dark' ? 'light' : 'dark';
     isTransitioningRef.current = true;
-
     runThemeTransition({
       nextTheme: next,
       originElement: themeToggleRef.current,
@@ -84,229 +227,428 @@ const Navbar = () => {
     });
   };
 
-  const targetHref = hoveredHref || activeSection;
+  const measureTracker = useCallback((key: TopIndicatorKey) => {
+    const container = mainLinksRef.current;
+    const target = itemRefs.current[key];
+    if (!container || !target || container.offsetWidth === 0 || target.offsetWidth === 0) {
+      setTracker((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+
+    const containerRect = container.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const left = targetRect.left - containerRect.left;
+    const width = targetRect.width;
+
+    setTracker({
+      left,
+      width,
+      visible: true,
+      ready: trackerReadyRef.current,
+    });
+
+    if (!trackerReadyRef.current) {
+      requestAnimationFrame(() => {
+        trackerReadyRef.current = true;
+        setTracker((prev) => (prev.ready ? prev : { ...prev, ready: true }));
+      });
+    }
+  }, []);
 
   useEffect(() => {
-    const updatePosition = () => {
-      if (!targetHref) {
-        setIndicator((prev) => ({ ...prev, opacity: 0 }));
+    const frame = requestAnimationFrame(() => measureTracker(activeTopKey));
+    return () => cancelAnimationFrame(frame);
+  }, [activeTopKey, isTabletCompact, isMobileNav, measureTracker]);
+
+  useEffect(() => {
+    const onResize = () => {
+      measureTracker(activeTopKey);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    document.fonts?.ready.then(() => {
+      requestAnimationFrame(() => measureTracker(activeTopKey));
+    });
+    return () => {
+      window.removeEventListener('resize', onResize);
+    };
+  }, [activeTopKey, measureTracker]);
+
+  // Breakpoint listeners close open menus when switching layout modes.
+  useEffect(() => {
+    const tabletMq = window.matchMedia('(max-width: 760px)');
+    const mobileMq = window.matchMedia('(max-width: 680px)');
+
+    const onTabletChange = (e: MediaQueryListEvent) => {
+      setIsTabletCompact(e.matches);
+      setOpenMenu(null);
+    };
+    const onMobileChange = (e: MediaQueryListEvent) => {
+      setIsMobileNav(e.matches);
+      setOpenMenu(null);
+    };
+
+    tabletMq.addEventListener('change', onTabletChange);
+    mobileMq.addEventListener('change', onMobileChange);
+    return () => {
+      tabletMq.removeEventListener('change', onTabletChange);
+      mobileMq.removeEventListener('change', onMobileChange);
+    };
+  }, []);
+
+  // Outside click, focusout, and Escape handling for More and Mobile menus.
+  useEffect(() => {
+    if (openMenu !== 'more' && openMenu !== 'mobile') return;
+
+    const container = openMenu === 'more' ? moreWrapRef.current : compactWrapRef.current;
+    const trigger = openMenu === 'more' ? moreTriggerRef.current : compactTriggerRef.current;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (container && !container.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onFocusIn = (e: FocusEvent) => {
+      if (container && !container.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpenMenu(null);
+        trigger?.focus();
+      }
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [openMenu]);
+
+  // Document-order RAF-coalesced active section tracking + scrolled header state.
+  useEffect(() => {
+    let rafId: number | null = null;
+
+    const computeActive = () => {
+      rafId = null;
+      const scrollY = window.scrollY;
+      setIsScrolled(scrollY > 30);
+
+      if (scrollY <= 24) {
+        setActiveId((prev) => (prev === 'hero' ? prev : 'hero'));
         return;
       }
 
-      const targetEl = linkRefs.current.get(targetHref);
-      const container = navContainerRef.current;
-      if (targetEl && container) {
-        setIndicator({
-          left: targetEl.offsetLeft,
-          top: targetEl.offsetTop,
-          width: targetEl.offsetWidth,
-          height: targetEl.offsetHeight,
-          opacity: 1,
-        });
-      } else {
-        setIndicator((prev) => ({ ...prev, opacity: 0 }));
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      if (maxScroll > 0 && scrollY >= maxScroll - 24) {
+        setActiveId((prev) => (prev === 'contact' ? prev : 'contact'));
+        return;
       }
+
+      const headerBottom = headerRef.current?.getBoundingClientRect().bottom ?? 84;
+      const readingLine = Math.max(headerBottom + 16, window.innerHeight * 0.25);
+
+      let current: SectionId = 'hero';
+      for (const entry of TRACKED_ORDER) {
+        const el = document.getElementById(entry.domId);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= readingLine) {
+          current = entry.target;
+        }
+      }
+
+      setActiveId((prev) => (prev === current ? prev : current));
     };
 
-    const frame = requestAnimationFrame(updatePosition);
-    return () => cancelAnimationFrame(frame);
-  }, [targetHref, activeSection]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      if (!targetHref) return;
-      const targetEl = linkRefs.current.get(targetHref);
-      if (targetEl) {
-        setIndicator({
-          left: targetEl.offsetLeft,
-          top: targetEl.offsetTop,
-          width: targetEl.offsetWidth,
-          height: targetEl.offsetHeight,
-          opacity: 1,
-        });
-      }
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(computeActive);
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, [targetHref]);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
-    const container = navContainerRef.current;
-    if (!container) return;
-    const rect = container.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    container.style.setProperty('--mouse-x', `${x}px`);
-    container.style.setProperty('--mouse-y', `${y}px`);
-  };
+    schedule();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    window.addEventListener('hashchange', schedule);
+    window.addEventListener('popstate', schedule);
+    document.fonts?.ready.then(schedule);
 
-  const handleMouseLeave = () => {
-    setHoveredHref(null);
-  };
-
-  useGSAP(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    // Entrance animation for the bottom bar on mobile
-    if (window.innerWidth <= 768) {
-      gsap.from(menuRef.current, {
-        y: 100,
-        opacity: 0,
-        duration: 0.8,
-        ease: 'power4.out',
-        delay: 0.5
-      });
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+    if (resizeObserver && document.body) {
+      resizeObserver.observe(document.body);
     }
 
-    // Scroll Progress Bar: Animate scaleX on GPU compositor thread (0 layout reflows)
-    gsap.to(progressBarRef.current, {
-      scaleX: 1,
-      ease: 'none',
-      scrollTrigger: {
-        trigger: 'body',
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.05,
-      },
-    });
-  }, { dependencies: [], scope: menuRef });
-
-  useEffect(() => {
-    const ratios = new Map<string, number>();
-    const navHrefs = new Set(navLinks.map((l) => l.href));
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          ratios.set(entry.target.id, entry.isIntersecting ? entry.intersectionRatio : 0);
-        });
-
-        // Pick the most-visible section on screen
-        let bestId = '';
-        let bestRatio = 0;
-        ratios.forEach((ratio, id) => {
-          if (ratio > bestRatio) {
-            bestRatio = ratio;
-            bestId = id;
-          }
-        });
-
-        const href = `#${bestId}`;
-        setActiveSection(navHrefs.has(href) ? href : '');
-      },
-      { threshold: [0.2, 0.5] }
-    );
-
-    const sectionIds = ['hero', 'presence', ...navLinks.map((l) => l.href.split('#')[1])];
-    sectionIds.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('hashchange', schedule);
+      window.removeEventListener('popstate', schedule);
+      resizeObserver?.disconnect();
+    };
   }, []);
+
+  // Scroll Progress Bar (GPU-composited scaleX, zero layout reflows).
+  useGSAP(
+    () => {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      gsap.to(progressBarRef.current, {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: 'body',
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.05,
+        },
+      });
+    },
+    { dependencies: [], scope: headerRef }
+  );
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, id: SectionId) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+
+    e.preventDefault();
+    setOpenMenu(null);
+    setActiveId(id);
+
+    const targetHref = `#${id}`;
+    if (window.location.hash !== targetHref) {
+      window.history.pushState(null, '', targetHref);
+    }
+
+    if (id === 'hero') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      const offset = isMobileNav ? 80 : 92;
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+
+    const hadTabIndex = target.hasAttribute('tabindex');
+    if (!hadTabIndex) target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+    if (!hadTabIndex) {
+      target.addEventListener(
+        'blur',
+        () => {
+          target.removeAttribute('tabindex');
+        },
+        { once: true }
+      );
+    }
+  };
 
   return (
     <>
-      <div className="scroll-progress-container">
+      <div className="scroll-progress-container" aria-hidden="true">
         <div className="scroll-progress-bar" ref={progressBarRef} />
       </div>
 
-      <header className="navbar">
-        {/* Logo */}
-        <button
-          type="button"
-          className="nav-logo"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          title="Back to top"
-          aria-label="Back to top"
-        >
-          <img src={brandLogo} alt="" className="brand-logo-mark brand-logo-mark--nav" aria-hidden="true" />
-          <span className="brand-logo-text">
-            Rianto<span className="brand-logo-accent">.dev</span>
-          </span>
-        </button>
-
-        {/* Desktop Nav Links */}
-        <nav
-          ref={navContainerRef}
-          className="nav-links desktop-only"
-          onMouseMove={handleMouseMove}
-          onMouseLeave={handleMouseLeave}
-        >
-          {/* Spotlight cursor glow */}
-          <div className="nav-spotlight" aria-hidden="true" />
-
-          {/* Sliding glowing pill indicator */}
-          <div
-            className={`nav-slider-pill ${indicator.opacity > 0 ? 'is-visible' : ''} ${
-              hoveredHref ? 'is-hovering' : activeSection ? 'is-active-resting' : ''
-            }`}
-            style={{
-              transform: `translate3d(${indicator.left}px, ${indicator.top}px, 0)`,
-              width: `${indicator.width}px`,
-              height: `${indicator.height}px`,
-            }}
-            aria-hidden="true"
-          />
-
-          {navLinks.map((link) => {
-            const isHighlighted = targetHref === link.href;
-            const isCurrentSection = activeSection === link.href;
-
-            return (
-              <a
-                key={link.href}
-                href={link.href}
-                ref={(el) => {
-                  if (el) linkRefs.current.set(link.href, el);
-                  else linkRefs.current.delete(link.href);
-                }}
-                onMouseEnter={() => setHoveredHref(link.href)}
-                onFocus={() => setHoveredHref(link.href)}
-                onBlur={() => setHoveredHref(null)}
-                onClick={() => setActiveSection(link.href)}
-                className={`nav-link-item ${isHighlighted ? 'is-highlighted' : ''} ${
-                  isCurrentSection ? 'nav-active' : ''
-                }`}
-              >
-                <span>{link.label}</span>
-              </a>
-            );
-          })}
-        </nav>
-
-        <div className="nav-right">
-          <button
-            type="button"
-            ref={themeToggleRef}
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      <header
+        ref={headerRef}
+        className={`navbar ${isScrolled ? 'is-scrolled' : ''}`}
+      >
+        <div className="navbar-inner">
+          <a
+            href="#hero"
+            className="nav-logo"
+            onClick={(e) => handleNavClick(e, 'hero')}
+            aria-label="Rianto.dev — Home"
           >
-            {theme === 'dark' ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+            <img src={brandLogo} alt="" className="brand-logo-mark brand-logo-mark--nav" aria-hidden="true" />
+            <span className="brand-logo-text">
+              Rianto<span className="brand-logo-accent">.dev</span>
+            </span>
+          </a>
+
+          <nav
+            ref={mainLinksRef}
+            className="nav-mainlinks"
+            aria-label="Portfolio"
+          >
+            <span
+              className={`nav-tracker ${tracker.visible ? 'is-visible' : ''} ${tracker.ready ? 'is-ready' : ''}`}
+              style={{
+                width: `${tracker.width}px`,
+                transform: `translate3d(${tracker.left}px, 0, 0)`,
+              }}
+              aria-hidden="true"
+            />
+
+            {(['hero', 'projects', 'about'] as const).map((id) => {
+              const item = NAV_ITEMS[id];
+              const isCurrent = activeId === id;
+              return (
+                <a
+                  key={id}
+                  href={item.href}
+                  ref={(el) => {
+                    itemRefs.current[id] = el;
+                  }}
+                  aria-current={isCurrent ? 'location' : undefined}
+                  className={`nav-link-item ${isCurrent ? 'is-current' : ''}`}
+                  onClick={(e) => handleNavClick(e, id)}
+                >
+                  <span className="nav-link-dot" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </a>
+              );
+            })}
+
+            <div className="nav-disclosure" ref={moreWrapRef}>
+              <button
+                type="button"
+                ref={(el) => {
+                  moreTriggerRef.current = el;
+                  itemRefs.current.more = el;
+                }}
+                className={`nav-more-trigger ${isMoreActive ? 'is-current' : ''} ${openMenu === 'more' ? 'is-open' : ''}`}
+                aria-expanded={openMenu === 'more'}
+                aria-controls="nav-more-sheet"
+                onClick={() => setOpenMenu((prev) => (prev === 'more' ? null : 'more'))}
+              >
+                <span className="nav-link-dot" aria-hidden="true" />
+                <span>More</span>
+                <svg
+                  className="nav-chevron"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+
+              {openMenu === 'more' && (
+                <div
+                  id="nav-more-sheet"
+                  className="nav-sheet nav-sheet--more"
+                  aria-label="More sections"
+                >
+                  {moreIds.map((id) => {
+                    const item = NAV_ITEMS[id];
+                    const isCurrent = activeId === id;
+                    return (
+                      <a
+                        key={id}
+                        href={item.href}
+                        aria-current={isCurrent ? 'location' : undefined}
+                        className={`nav-sheet-link ${isCurrent ? 'is-current' : ''}`}
+                        onClick={(e) => handleNavClick(e, id)}
+                      >
+                        <span className="nav-sheet-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span>{item.label}</span>
+                      </a>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {!isTabletCompact && (
+              <a
+                href="#contact"
+                ref={(el) => {
+                  itemRefs.current.contact = el;
+                }}
+                aria-current={activeId === 'contact' ? 'location' : undefined}
+                className={`nav-link-item ${activeId === 'contact' ? 'is-current' : ''}`}
+                onClick={(e) => handleNavClick(e, 'contact')}
+              >
+                <span className="nav-link-dot" aria-hidden="true" />
+                <span>Contact</span>
+              </a>
             )}
-          </button>
-          <CvResumeDropdown />
+          </nav>
+
+          <div className="nav-right">
+            <button
+              type="button"
+              ref={themeToggleRef}
+              className="theme-toggle"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            >
+              {theme === 'dark' ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" /></svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+              )}
+            </button>
+
+            <CvResumeDropdown
+              isOpen={openMenu === 'documents'}
+              onOpenChange={(next) => setOpenMenu(next ? 'documents' : null)}
+            />
+
+            <div className="nav-compact" ref={compactWrapRef}>
+              <button
+                type="button"
+                ref={compactTriggerRef}
+                className={`nav-compact-btn ${openMenu === 'mobile' ? 'is-open' : ''}`}
+                aria-expanded={openMenu === 'mobile'}
+                aria-controls="nav-mobile-sheet"
+                aria-label={openMenu === 'mobile' ? 'Close navigation menu' : 'Open navigation menu'}
+                onClick={() => setOpenMenu((prev) => (prev === 'mobile' ? null : 'mobile'))}
+              >
+                {openMenu === 'mobile' ? (
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 5l14 14M19 5 5 19" />
+                  </svg>
+                ) : (
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 6h18M3 12h18M3 18h18" />
+                  </svg>
+                )}
+              </button>
+
+              {openMenu === 'mobile' && (
+                <nav
+                  id="nav-mobile-sheet"
+                  className="nav-sheet nav-sheet--mobile"
+                  aria-label="Mobile navigation"
+                >
+                  {MOBILE_ORDER_IDS.map((id) => {
+                    const item = NAV_ITEMS[id];
+                    const isCurrent = activeId === id;
+                    return (
+                      <a
+                        key={id}
+                        href={item.href}
+                        aria-current={isCurrent ? 'location' : undefined}
+                        className={`nav-sheet-link ${isCurrent ? 'is-current' : ''}`}
+                        onClick={(e) => handleNavClick(e, id)}
+                      >
+                        <span className="nav-sheet-icon" aria-hidden="true">
+                          {item.icon}
+                        </span>
+                        <span>{item.label}</span>
+                      </a>
+                    );
+                  })}
+                </nav>
+              )}
+            </div>
+          </div>
         </div>
       </header>
-
-      <nav className="mobile-tab-bar" ref={menuRef}>
-        {navLinks.map((link) => (
-          <a
-            key={link.href}
-            href={link.href}
-            className={`tab-item ${activeSection === link.href ? 'tab-active' : ''}`}
-          >
-            <span className="tab-icon">{link.icon}</span>
-            <span className="tab-label">{link.label}</span>
-          </a>
-        ))}
-      </nav>
     </>
   );
 };

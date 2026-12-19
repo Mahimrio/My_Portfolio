@@ -151,8 +151,8 @@ const drawCloud = (
   isLight: boolean
 ) => {
   const { w, h, scrollY, cloud, pointer: m } = state;
-  const ax = -t / 15 + (m.y / h - 0.5) * 0.6 * m.energy;
-  const ay = -t / 20 + (m.x / w - 0.5) * 0.6 * m.energy;
+  const ax = -t / 15;
+  const ay = -t / 20;
   const cx = Math.cos(ax);
   const sx = Math.sin(ax);
   const cy = Math.cos(ay);
@@ -167,6 +167,12 @@ const drawCloud = (
     ? ['#2260ba', '#2190c9', '#0369a1']
     : ['#d0dcff', '#7cdaff', '#74f4cc'];
   const count = Math.min(CLOUD_TOTAL, Math.round(900 + w * 0.73));
+  const connectRadius = w < 681 ? 120 : 165;
+  const connectRadiusSq = connectRadius * connectRadius;
+  const linkRgb = isLight ? '27,99,190' : '86,200,255';
+  const linkScale = isLight ? 0.38 : 0.48;
+  const canLink = m.energy > 0.01;
+  ctx.lineWidth = 1;
 
   for (let i = 0; i < count; i++) {
     const pt = cloud[i];
@@ -190,6 +196,24 @@ const drawCloud = (
     const radius = Math.min(3.5, 0.3 + (0.0035 + 0.004 * pt.k) * scale) * smallFactor;
     const alpha = (0.28 + 0.3 * pt.k + 0.13 * Math.sin(pt.phase + t * 1.1)) * strength * lightFade;
     if (alpha <= 0.005) continue;
+
+    if (canLink && alpha > 0.04) {
+      const ldx = x - m.x;
+      const ldy = y - m.y;
+      const d2 = ldx * ldx + ldy * ldy;
+      if (d2 < connectRadiusSq) {
+        const prox = 1 - Math.sqrt(d2) / connectRadius;
+        const lineAlpha = m.energy * prox * Math.min(1, alpha * 2.2) * linkScale;
+        if (lineAlpha > 0.01) {
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = `rgba(${linkRgb},${lineAlpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(m.x, m.y);
+          ctx.stroke();
+        }
+      }
+    }
 
     ctx.globalAlpha = alpha;
     ctx.fillStyle = tones[pt.k < 0.54 ? 0 : pt.k < 0.86 ? 1 : 2];
@@ -262,6 +286,8 @@ export const paintPortfolioBackground = (
   ctx.lineWidth = 1;
   const starRgb = isLight ? '27,99,190' : '86,200,255';
   const lightStarMul = isLight ? 0.75 : 1;
+  const connectRadius = small ? 120 : 165;
+  const connectRadiusSq = connectRadius * connectRadius;
 
   for (let i = 0; i < stars.length; i++) {
     const s = stars[i];
@@ -275,13 +301,20 @@ export const paintPortfolioBackground = (
     x += push * dx * 0.5;
     y += push * dy * 0.5;
 
-    if (push > 0.23) {
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = `rgba(${starRgb},${(push * 0.47).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(m.x, m.y);
-      ctx.stroke();
+    const sdx = x - m.x;
+    const sdy = y - m.y;
+    const sd2 = sdx * sdx + sdy * sdy;
+    if (m.energy > 0.01 && sd2 < connectRadiusSq) {
+      const prox = 1 - Math.sqrt(sd2) / connectRadius;
+      const lineAlpha = m.energy * prox * (isLight ? 0.38 : 0.48);
+      if (lineAlpha > 0.01) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = `rgba(${starRgb},${lineAlpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(m.x, m.y);
+        ctx.stroke();
+      }
     }
 
     ctx.globalAlpha = (0.24 + 0.32 * s.z + 0.13 * Math.sin(s.phase + 1.3 * t)) * lightStarMul;

@@ -89,6 +89,7 @@ const ProjectsSection = () => {
                   }}
                   tabIndex={0}
                   role="button"
+                  data-cursor-label={isFlipped ? 'Flip Back' : 'Flip'}
                   aria-label={`${project.title} card, click to ${isFlipped ? 'flip back to summary' : 'flip and read full overview'}`}
                 >
                   {/* ─── FRONT FACE ─── */}
@@ -132,6 +133,7 @@ const ProjectsSection = () => {
                       <a
                         href={`#/projects/${toProjectSlug(project.title)}`}
                         className="project-overview-cta"
+                        data-cursor-label="Open"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <span>Case Study</span>
@@ -203,6 +205,7 @@ const ProjectsSection = () => {
                       <a
                         href={`#/projects/${toProjectSlug(project.title)}`}
                         className="project-overview-cta"
+                        data-cursor-label="Open"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <span>Case Study</span>

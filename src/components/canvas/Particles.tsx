@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Points, PointMaterial } from '@react-three/drei';
-import type { Points as ThreePoints, Group } from 'three';
+import type { Group } from 'three';
 
 const Particles = ({ color = '#00ff88', opacity = 0.4, size = 0.025 }: { color?: string; opacity?: number; size?: number }) => {
-  const ref = useRef<ThreePoints>(null!);
-  
   const [sphere] = useState(() => {
     // 1800 particles maintains dense cosmic atmosphere while cutting vertex overhead by 40%
     const count = 1800;
@@ -24,26 +22,17 @@ const Particles = ({ color = '#00ff88', opacity = 0.4, size = 0.025 }: { color?:
 
   const groupRef = useRef<Group>(null!);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (groupRef.current) {
       // Automatic slow continuous rotation
       groupRef.current.rotation.x -= delta / 15;
       groupRef.current.rotation.y -= delta / 20;
     }
-
-    if (ref.current) {
-      // Interactive mouse-tilt effect
-      const targetX = state.pointer.x * 0.3;
-      const targetY = state.pointer.y * 0.3;
-      
-      ref.current.rotation.y += (targetX - ref.current.rotation.y) * 0.05;
-      ref.current.rotation.x += (-targetY - ref.current.rotation.x) * 0.05;
-    }
   });
 
   return (
     <group ref={groupRef}>
-      <Points ref={ref} positions={sphere} stride={3} frustumCulled={false}>
+      <Points positions={sphere} stride={3} frustumCulled={false}>
         <PointMaterial
           transparent
           color={color}

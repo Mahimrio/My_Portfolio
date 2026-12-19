@@ -4,6 +4,7 @@ import { PortfolioDataProvider } from './context/PortfolioDataContext';
 import Layout from './components/Layout';
 import SmoothScroll from './components/SmoothScroll';
 import Loader from './components/Loader';
+import TargetCursor from './components/TargetCursor';
 import HeroSection from './components/sections/HeroSection';
 import AboutSection from './components/sections/AboutSection';
 import AchievementsSection from './components/sections/AchievementsSection';
@@ -97,6 +98,14 @@ function App() {
 
   return (
     <PortfolioDataProvider>
+      {!isAdminRoute && (
+        <TargetCursor
+          targetSelector='.cursor-target, a, button, [role="button"]'
+          spinDuration={motionPaused ? 0 : 2}
+          hideDefaultCursor
+          parallaxOn
+        />
+      )}
       {isAdminRoute ? (
         <Suspense fallback={<div className="admin-loading">Loading Admin Panel...</div>}>
           <AdminApp onExit={exitAdmin} />

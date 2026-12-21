@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
+import { handleFileDownloadClick } from '../lib/downloadFile';
 
 interface DownloadOption {
   href: string;
@@ -61,15 +62,15 @@ const CvResumeDropdown = ({ isOpen: controlledOpen, onOpenChange }: CvResumeDrop
 
   const showSlider = isOpen && activeIdx !== null;
 
-  const setOpen = (next: boolean) => {
+  const setOpen = useCallback((next: boolean) => {
     if (!isControlled) setInternalOpen(next);
     onOpenChange?.(next);
-  };
+  }, [isControlled, onOpenChange]);
 
-  const closeMenu = () => {
+  const closeMenu = useCallback(() => {
     setActiveIdx(null);
     setOpen(false);
-  };
+  }, [setOpen]);
 
   const activateItem = (idx: number) => {
     setActiveIdx(idx);
@@ -193,7 +194,7 @@ const CvResumeDropdown = ({ isOpen: controlledOpen, onOpenChange }: CvResumeDrop
       document.removeEventListener('focusin', handleFocusIn);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  });
+  }, [isOpen, closeMenu]);
 
   const handleMenuMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const menuEl = menuRef.current;
@@ -267,7 +268,7 @@ const CvResumeDropdown = ({ isOpen: controlledOpen, onOpenChange }: CvResumeDrop
             onMouseEnter={() => activateItem(idx)}
             onFocus={() => activateItem(idx)}
             onBlur={() => setActiveIdx(null)}
-            onClick={closeMenu}
+            onClick={(e) => handleFileDownloadClick(e, option.href, option.download, closeMenu)}
           >
             <span className="nav-cv-option-icon" aria-hidden="true">
               {option.icon}

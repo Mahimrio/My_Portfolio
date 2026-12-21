@@ -144,7 +144,7 @@ const HeroSection = ({ motionPaused = false }: HeroSectionProps) => {
                 </svg>
               </a>
               <a
-                href="https://www.linkedin.com/in/mahim-abdullah-55a4053b2"
+                href="https://www.linkedin.com/in/mahimrio"
                 target="_blank"
                 rel="noopener noreferrer"
                 title="LinkedIn"

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import brandLogo from '../assets/logo.png';
+import { handleFileDownloadClick } from '../lib/downloadFile';
 
 const footerNavLinks = [
   { label: 'About', href: '#about' },
@@ -95,7 +96,7 @@ const Footer = () => {
                   </svg>
                 </a>
                 <a
-                  href="https://www.linkedin.com/in/mahim-abdullah-55a4053b2"
+                  href="https://www.linkedin.com/in/mahimrio"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="footer-social-btn"
@@ -134,16 +135,16 @@ const Footer = () => {
               <div className="footer-docs-row">
                 <a
                   href={`${baseUrl}cv.pdf`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  download="Mahim_Abdullah_Rianto_CV.pdf"
+                  onClick={(e) => handleFileDownloadClick(e, `${baseUrl}cv.pdf`, 'Mahim_Abdullah_Rianto_CV.pdf')}
                   className="footer-doc-link"
                 >
                   CV (PDF)
                 </a>
                 <a
                   href={`${baseUrl}resume.pdf`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  download="Mahim_Abdullah_Rianto_Resume.pdf"
+                  onClick={(e) => handleFileDownloadClick(e, `${baseUrl}resume.pdf`, 'Mahim_Abdullah_Rianto_Resume.pdf')}
                   className="footer-doc-link"
                 >
                   Resume (PDF)

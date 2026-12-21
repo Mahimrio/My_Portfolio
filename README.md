@@ -181,5 +181,5 @@ Pushes to `main` (or manual `workflow_dispatch` triggers) run [`.github/workflow
 
 - **Portfolio:** [mahimrio.github.io/My_Portfolio](https://mahimrio.github.io/My_Portfolio/)
 - **GitHub:** [@Mahimrio](https://github.com/Mahimrio)
-- **LinkedIn:** [Mahim Abdullah](https://www.linkedin.com/in/mahim-abdullah-55a4053b2)
+- **LinkedIn:** [Mahim Abdullah](https://www.linkedin.com/in/mahimrio)
 - **Email:** [rockrianto231@gmail.com](mailto:rockrianto231@gmail.com)

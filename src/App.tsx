@@ -5,6 +5,7 @@ import Layout from './components/Layout';
 import SmoothScroll from './components/SmoothScroll';
 import Loader from './components/Loader';
 import TargetCursor from './components/TargetCursor';
+import ChatButton from './components/ui/ChatButton';
 import Overlays from './components/overlays/Overlays';
 import HeroSection from './components/sections/HeroSection';
 import AboutSection from './components/sections/AboutSection';
@@ -137,6 +138,7 @@ function App() {
               </svg>
             )}
           </button>
+          <ChatButton />
           <Overlays motionPaused={motionPaused} onToggleMotion={toggleMotion} />
         </>
       )}

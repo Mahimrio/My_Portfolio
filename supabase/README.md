@@ -40,3 +40,20 @@ VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
 2. Sign in with your Supabase admin email & password.
 3. Click **Seed Initial Data to Supabase** to import your existing 9 achievements, 14 projects, 10 certificates, and 21 skills in one click.
 4. Use the **AI Agent** tab to add or update entries with natural language or by dropping a certificate image/PDF!
+
+## 6. Turn On "Ask my portfolio"
+The public chat uses its own function, `portfolio-chat`, and the same `GEMINI_API_KEY` secret as the admin agent. Until these steps are done, the chat answers with a plain search of the portfolio.
+
+1. In the **SQL Editor**, run the entire contents of [`migrations/002_portfolio_chat_limits.sql`](./migrations/002_portfolio_chat_limits.sql).
+2. Deploy the function:
+   ```bash
+   npx supabase functions deploy portfolio-chat --no-verify-jwt
+   ```
+
+Default limits are 10 questions per visitor per hour, 25 per visitor per day, and 200 per day for the whole site. To change them:
+```bash
+npx supabase secrets set CHAT_VISITOR_HOURLY=10 CHAT_VISITOR_DAILY=25 CHAT_SITE_DAILY=200
+```
+The function only answers pages on `https://mahimrio.github.io` and local previews. For another domain, set `CHAT_ALLOWED_ORIGINS` to a comma-separated list.
+
+When the CV changes, update `functions/portfolio-chat/profile.ts` and deploy the function again.

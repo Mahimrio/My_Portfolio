@@ -33,6 +33,12 @@
   - **See More / Show Less** uses `useExpandGrid.ts`: images decode first, the grid height animates, and `ScrollTrigger.refresh()` runs only once nothing moves.
   - **New certificate image in `public/certificates/`:** also add a WebP copy (longest side 1000px) to `thumbs/` and its name to `certificateImages.ts`. Admin uploads are used as they are.
   - Skills are clickable only when a project uses them. New entrances and loops must respect `isMotionPaused()`.
+- **Project pages, chat and live banners (2026-12-26):**
+  - **Project addresses are real paths:** `/My_Portfolio/projects/<slug>/`. Build links with `getProjectPath()` and change page with `navigate()` (`src/lib/projectRoutes.ts`). Old `#/projects/<slug>` links are rewritten to the new address. Mentions of `#/projects/<slug>` elsewhere in this file mean this page.
+  - **`build/projectPages.ts`** (Vite plugin) writes one HTML file per project with its own title, description, share image and JSON-LD, plus `sitemap.xml` and `404.html`. It reads projects from Supabase and falls back to `fallbackData.ts`. A project added in the admin panel works at once through `404.html`, but needs a new deploy for its own preview.
+  - **New project share image:** add a 1200x630 JPG at `public/projects/share/<slug>.jpg`. Without one, `og-card.jpg` is used.
+  - **Live banners:** `ProjectBanner.tsx` puts a canvas over the card picture. `bannerScenes.ts` holds one scene per slug, drawn in the picture's 960x450 coordinates; if a picture changes, its points must change too. `bannerStage.ts` keeps only one banner moving at a time and stops with the motion toggle.
+  - **Ask my portfolio:** `PortfolioChat.tsx` calls the public `portfolio-chat` Edge Function. Usage limits are counted in the database before Gemini is called. If the AI cannot answer, `portfolioSearch.ts` answers from the site's own data and says so. CV facts for the AI are in `supabase/functions/portfolio-chat/profile.ts`: update them with the CV.
 - **Strict Git workflow:** Never commit, push, open a PR, or deploy without the owner's explicit command.
 
 ## Project Structure

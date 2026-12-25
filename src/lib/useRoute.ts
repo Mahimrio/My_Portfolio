@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import { loadCaseStudyPage } from './caseStudies';
 import { settleEntrances } from './motion';
-import { getProjectSlugFromHash } from './projectSlug';
+import { getProjectSlugFromPath, navigate, NAVIGATE_EVENT, tidyAddress } from './projectRoutes';
 import { findProjectCard, runRouteTransition, waitFor, waitForImages } from './routeTransition';
 import { getSectionTop, jumpTo, markHomeEntry } from './scrollControl';
 
@@ -18,11 +18,12 @@ export interface Route {
 const LOAD_PATIENCE = 400;
 
 function readRoute(isFirst: boolean): Route {
-  const { hash } = window.location;
+  tidyAddress();
+  const { hash, pathname } = window.location;
   if (hash === '#/admin' || hash.startsWith('#/admin?')) {
     return { page: 'admin', slug: null, isFirst };
   }
-  const slug = getProjectSlugFromHash();
+  const slug = getProjectSlugFromPath(pathname);
   return { page: slug ? 'project' : 'home', slug, isFirst };
 }
 
@@ -137,10 +138,26 @@ export function useRoute() {
       const to = readRoute(false);
       if (to.page === routeRef.current.page && to.slug === routeRef.current.slug) return;
       leavingScroll = window.scrollY;
-      requestAnimationFrame(stayInPlace);
+      // The browser reports a changed path only through popstate, so this cannot wait for hashchange.
+      requestAnimationFrame(() => {
+        stayInPlace();
+        const now = readRoute(false);
+        if (now.page !== routeRef.current.page || now.slug !== routeRef.current.slug) onAddressChange();
+      });
     };
 
-    const onHashChange = () => {
+    /** Project links have real addresses. A plain click changes the page here instead of loading it again. */
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
+      if (!link || link.target || link.origin !== window.location.origin) return;
+      // On a project page, `#about` and `#/admin` have the project's path too, but lead elsewhere.
+      if (link.hash || !getProjectSlugFromPath(link.pathname)) return;
+      e.preventDefault();
+      if (link.pathname !== window.location.pathname) navigate(link.pathname);
+    };
+
+    const onAddressChange = () => {
       stayInPlace();
       const from = routeRef.current;
       const to = readRoute(false);
@@ -166,11 +183,16 @@ export function useRoute() {
     };
 
     if (routeRef.current.page === 'home') markHomeEntry();
-    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onAddressChange);
+    window.addEventListener(NAVIGATE_EVENT, onAddressChange);
     window.addEventListener('popstate', onPopState);
+    // Cards stop their links' clicks from bubbling, so this has to listen on the way down.
+    document.addEventListener('click', onClick, true);
     return () => {
-      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('hashchange', onAddressChange);
+      window.removeEventListener(NAVIGATE_EVENT, onAddressChange);
       window.removeEventListener('popstate', onPopState);
+      document.removeEventListener('click', onClick, true);
     };
   }, []);
 

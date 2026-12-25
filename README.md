@@ -38,8 +38,10 @@
 - **Clickable Skills:** Picking a skill shows the projects that use it.
 - **Swipeable Phone Rows:** Projects, certificates and achievements become swipe rows on small screens.
 - **Animated Case Study Navigation:** Project cards grow into their case study and shrink back on return.
+- **Live Project Banners:** Every project banner has its own animation that follows the mouse, such as a bus on the DhakaPath route or water aimed by the Fire Fighting Bot.
+- **Ask My Portfolio:** A small chat that answers questions from the projects, CV and certificates with Gemini, with usage limits. Setup is in `supabase/README.md`.
 - **Projects Showcase & 3D Flip Cards:** 14 projects in a full-width 3-column grid (6 pinned by default + expandable) featuring bespoke `960×450` midnight-navy vector banner art (`public/projects/cards/*.webp`), click/keyboard 3D flip overviews with nested mouse-wheel scrolling (`allowNestedScroll`), and unified frosted glass styling.
-- **Dedicated Case Study Pages (`#/projects/<slug>`):** Lazy-loaded deep-dive pages with a matching floating capsule navbar, real `1440×900` landing-page screenshots paired with an on-demand interactive live `<iframe>` toggle, Challenge/Solution narratives, 2×2 Key Capabilities, a 4-step System Flow timeline, Engineering Highlights, Delivery Snapshot, an Architecture & Delivery breakdown, Previous/Next pagination, and the shared site footer.
+- **Dedicated Case Study Pages (`/projects/<slug>/`):** Each project has its own address, search result and share preview. Lazy-loaded deep-dive pages with a matching floating capsule navbar, real `1440×900` landing-page screenshots paired with an on-demand interactive live `<iframe>` toggle, Challenge/Solution narratives, 2×2 Key Capabilities, a 4-step System Flow timeline, Engineering Highlights, Delivery Snapshot, an Architecture & Delivery breakdown, Previous/Next pagination, and the shared site footer.
 - **Filter & Search Bars:** Reusable pill category filters with live counts and inline search across both **Projects** (`All`, `Academic`, `Hackathon`, `AI Engineering`, `Best of UI/UX`, `Games`) and **Certifications** (`All`, `Honors`, `Courses`, `Participation`, `Podium Finish`).
 - **Certifications & Achievements:** 10 certificates (4 pinned featured + expandable) framed in A4 landscape `1.414 / 1` containers with softly blurred ambient backdrops so both landscape and portrait certificates fill cleanly with zero cropping, alongside 9 competition/hackathon/panelist awards.
 - **Contact & Documents:** EmailJS contact form with an explicit `'idle' | 'sending' | 'success' | 'error'` state machine, direct social links, and downloadable Resume & full CV PDFs.
@@ -84,8 +86,8 @@ My_Portfolio/
 │   │   ├── admin/                    # Lazy-loaded #/admin CMS & Gemini agent UI
 │   │   ├── animations/               # Scroll-triggered Reveal & RevealHeading
 │   │   ├── canvas/                   # PortfolioBackground (Canvas 2D) & legacy R3F files
-│   │   ├── overlays/                 # Quick search & certificate viewer
-│   │   ├── pages/                    # ProjectCaseStudyPage (#/projects/<slug>)
+│   │   ├── overlays/                 # Quick search, certificate viewer & portfolio chat
+│   │   ├── pages/                    # ProjectCaseStudyPage (/projects/<slug>/)
 │   │   ├── sections/                 # Hero, HeroPortrait, About, Achievements, Projects, Certificates, Contact, Socials
 │   │   ├── ui/                       # Button, Card, FilterSearchBar, FoldSend, Input, LogoLoop, SwipeRow, CountUp, SearchButton
 │   │   ├── CvResumeDropdown.tsx      # GSAP-animated Resume / CV menu

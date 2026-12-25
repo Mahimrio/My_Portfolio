@@ -5,16 +5,19 @@ import { resolveAssetUrl } from './supabase';
 
 export type Overlay =
   | { kind: 'search' }
+  | { kind: 'chat' }
   | { kind: 'certificate'; certificateKey: string; origin: HTMLElement | null };
 
 /** The overlay on top of the page. Only one can be open at a time. */
 export const overlay = createStore<Overlay | null>(null);
 
 export const loadQuickSearch = () => import('../components/overlays/QuickSearch');
+export const loadChat = () => import('../components/overlays/PortfolioChat');
 export const loadCertificateViewer = () => import('../components/overlays/CertificateViewer');
 
 /** Fetches an overlay early, so that opening it feels instant. */
 export const preloadQuickSearch = (): void => void loadQuickSearch().catch(() => undefined);
+export const preloadChat = (): void => void loadChat().catch(() => undefined);
 export const preloadCertificateViewer = (): void => void loadCertificateViewer().catch(() => undefined);
 
 /** Opens an overlay once its code is here. A failed download leaves the page as it is. */
@@ -29,6 +32,8 @@ async function openWhenLoaded(load: () => Promise<unknown>, next: Overlay): Prom
 }
 
 export const openQuickSearch = (): void => void openWhenLoaded(loadQuickSearch, { kind: 'search' });
+
+export const openChat = (): void => void openWhenLoaded(loadChat, { kind: 'chat' });
 
 /** `origin` is the image the viewer grows out of, when there is one. */
 export async function openCertificate(

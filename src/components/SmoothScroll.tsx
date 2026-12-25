@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
+import { registerLenis } from '../lib/scrollControl';
 
 interface SmoothScrollProps {
   children: React.ReactNode;
@@ -27,6 +28,7 @@ const SmoothScroll: React.FC<SmoothScrollProps> = ({ children }) => {
         allowNestedScroll: true, // Allow native mouse-wheel scrolling inside overflow containers
       });
 
+      registerLenis(lenis);
       lenis.on('scroll', ScrollTrigger.update);
 
       tickerCallback = (time) => {
@@ -49,7 +51,10 @@ const SmoothScroll: React.FC<SmoothScrollProps> = ({ children }) => {
       cancelAnimationFrame(raf);
       window.removeEventListener('load', handleLoad);
       if (tickerCallback) gsap.ticker.remove(tickerCallback);
-      if (lenis) lenis.destroy();
+      if (lenis) {
+        registerLenis(null);
+        lenis.destroy();
+      }
     };
   }, []);
 

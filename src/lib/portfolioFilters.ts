@@ -124,3 +124,30 @@ export function getCertificateCategories(
 
   return Array.from(matched);
 }
+
+/** Skills that projects list under another name. */
+const SKILL_ALIASES: Record<string, string[]> = {
+  'php laravel': ['laravel', 'php'],
+  mssql: ['sql server', 'microsoft sql server'],
+};
+
+/** "React.js" and "React 18+" both start with "react". */
+const toTechName = (value: string): string =>
+  value.toLowerCase().replace(/\.js\b/g, '').replace(/\s+/g, ' ').trim();
+
+/** Whether a technology tag such as "Next.js 15" names the skill. */
+export function tagNamesSkill(tag: string, skill: string): boolean {
+  const names = [toTechName(skill), ...(SKILL_ALIASES[skill.toLowerCase()] ?? [])];
+  const tech = toTechName(tag);
+  return names.some((name) => tech === name || tech.startsWith(`${name} `));
+}
+
+/** Whether a project's tags, title or subtitle name the skill. */
+export function projectUsesSkill(project: ProjectItem, skill: string): boolean {
+  if (project.tags.some((tag) => tagNamesSkill(tag, skill))) return true;
+
+  // Very short names such as "C" would match by accident in ordinary text.
+  if (skill.length < 3) return false;
+  const words = `${project.title} ${project.subtitle}`.toLowerCase().split(/[^a-z0-9.+#]+/);
+  return words.includes(skill.toLowerCase());
+}

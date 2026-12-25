@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
+import { preloadCaseStudy } from '../../lib/caseStudies';
 import { toProjectSlug } from '../../lib/projectSlug';
+import { jumpTo } from '../../lib/scrollControl';
 import { getProjectPreviewImage } from '../../lib/projectPreviews';
 import { getProjectCaseStudyDetail } from '../../data/projectCaseStudies';
-import { runThemeTransition } from '../../lib/themeTransition';
+import { toggleTheme, useTheme } from '../../lib/theme';
 import CvResumeDropdown from '../CvResumeDropdown';
 import Footer from '../Footer';
+import SearchButton from '../ui/SearchButton';
 import brandLogo from '../../assets/logo.png';
 
 type CaseStudySectionId = 'cs-preview' | 'cs-overview' | 'cs-breakdown';
@@ -22,9 +25,7 @@ const formatHost = (url: string) =>
 
 const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) => {
   const { projects, isLoading } = usePortfolioData();
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
-  );
+  const theme = useTheme();
   const [scrollProgress, setScrollProgress] = useState(0);
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<CaseStudySectionId>('cs-preview');
@@ -36,7 +37,6 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
   const themeToggleRef = useRef<HTMLButtonElement>(null);
   const mainLinksRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Partial<Record<CaseStudySectionId, HTMLButtonElement | null>>>({});
-  const isTransitioningRef = useRef(false);
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const normalizedSlug = slug.toLowerCase();
@@ -70,7 +70,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
       : null;
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    jumpTo(0);
   }, [slug]);
 
   useEffect(() => {
@@ -141,14 +141,6 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
   }, [measureTracker]);
 
   useEffect(() => {
-    const onThemeChange = (e: Event) => {
-      setTheme((e as CustomEvent).detail === 'light' ? 'light' : 'dark');
-    };
-    window.addEventListener('themechange', onThemeChange);
-    return () => window.removeEventListener('themechange', onThemeChange);
-  }, []);
-
-  useEffect(() => {
     if (project) {
       document.title = `${project.title} — Case Study | Mahim Abdullah Rianto`;
     } else {
@@ -164,30 +156,6 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
     };
   }, []);
-
-  const applyTheme = (next: 'dark' | 'light') => {
-    document.documentElement.setAttribute('data-theme', next);
-    try {
-      localStorage.setItem('theme', next);
-    } catch {
-      // localStorage unavailable — ignore
-    }
-    window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
-    setTheme(next);
-  };
-
-  const toggleTheme = () => {
-    if (isTransitioningRef.current) return;
-    const next = theme === 'dark' ? 'light' : 'dark';
-    isTransitioningRef.current = true;
-    runThemeTransition({
-      nextTheme: next,
-      originElement: themeToggleRef.current,
-      applyTheme: () => applyTheme(next),
-    }).finally(() => {
-      isTransitioningRef.current = false;
-    });
-  };
 
   const scrollToSection = (sectionId: CaseStudySectionId) => {
     const target = document.getElementById(sectionId);
@@ -281,11 +249,13 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
           )}
 
           <div className="nav-right">
+            <SearchButton />
+
             <button
               type="button"
               ref={themeToggleRef}
               className="theme-toggle"
-              onClick={toggleTheme}
+              onClick={() => toggleTheme(themeToggleRef.current)}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
@@ -355,7 +325,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                     </span>
                   </div>
 
-                  <h1 className="case-study-title">{project.title}</h1>
+                  <h1 className="case-study-title" tabIndex={-1}>{project.title}</h1>
                   <p className="case-study-subtitle">{project.subtitle}</p>
 
                   <div className="case-study-actions">
@@ -791,6 +761,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                   href={`#/projects/${toProjectSlug(prevProject.title)}`}
                   className="case-study-nav-card"
                   data-cursor-label="Previous"
+                  onPointerEnter={() => preloadCaseStudy(toProjectSlug(prevProject.title))}
                 >
                   <span className="case-study-nav-dir">&larr; Previous Project</span>
                   <span className="case-study-nav-title">{prevProject.title}</span>
@@ -807,6 +778,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                   href={`#/projects/${toProjectSlug(nextProject.title)}`}
                   className="case-study-nav-card case-study-nav-card--next"
                   data-cursor-label="Next"
+                  onPointerEnter={() => preloadCaseStudy(toProjectSlug(nextProject.title))}
                 >
                   <span className="case-study-nav-dir">Next Project &rarr;</span>
                   <span className="case-study-nav-title">{nextProject.title}</span>

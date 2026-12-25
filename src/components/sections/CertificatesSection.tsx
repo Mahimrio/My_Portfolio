@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Reveal from '../animations/Reveal';
+import RevealHeading from '../animations/RevealHeading';
 import FilterSearchBar from '../ui/FilterSearchBar';
+import SwipeRow from '../ui/SwipeRow';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
+import { getCertificateKey, getCertificateThumb } from '../../lib/certificateImages';
+import { openCertificate, preloadCertificateViewer } from '../../lib/overlays';
 import { resolveAssetUrl } from '../../lib/supabase';
+import { useExpandGrid } from '../../lib/useExpandGrid';
+import { SWIPE_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 import {
   CERTIFICATE_FILTER_META,
   getCertificateCategories,
@@ -50,8 +56,8 @@ const RibbonMedalIcon = () => (
 
 const CertificatesSection = () => {
   const { certificates } = usePortfolioData();
+  const isRow = useMediaQuery(SWIPE_QUERY);
   const [showAll, setShowAll] = useState(false);
-  const [isCollapsing, setIsCollapsing] = useState(false);
   const [activeFilter, setActiveFilter] = useState<CertificateFilterId>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -100,28 +106,19 @@ const CertificatesSection = () => {
     return () => cancelAnimationFrame(rafId);
   }, [activeFilter, trimmedQuery]);
 
-  const handleToggle = () => {
-    if (showAll) {
-      setIsCollapsing(true);
-      setTimeout(() => {
-        setShowAll(false);
-        setIsCollapsing(false);
-        ScrollTrigger.refresh();
-      }, 350);
-    } else {
-      setShowAll(true);
-      setTimeout(() => {
-        ScrollTrigger.refresh();
-      }, 60);
-    }
-  };
+  const { toggle, preload, isExpanded } = useExpandGrid({
+    gridSelector: '.certificates-photo-grid',
+    pinnedCount: PINNED_CERT_COUNT,
+    showAll,
+    setShowAll,
+    images: certificates.slice(PINNED_CERT_COUNT).map((cert) => getCertificateThumb(cert.image)),
+  });
 
   const visibleCertificates = isFiltering
     ? filteredCertificates
-    : showAll || isCollapsing
+    : isRow || showAll
       ? certificates
       : certificates.slice(0, PINNED_CERT_COUNT);
-  const isExpandedActive = showAll && !isCollapsing;
 
   const resetFilters = () => {
     setActiveFilter('all');
@@ -130,9 +127,7 @@ const CertificatesSection = () => {
 
   return (
     <section id="certificates" className="content-section">
-      <Reveal direction="down">
-        <h2 className="section-title">Certifications</h2>
-      </Reveal>
+      <RevealHeading className="section-title">Certifications</RevealHeading>
 
       <FilterSearchBar
         options={filterOptions}
@@ -155,28 +150,32 @@ const CertificatesSection = () => {
           </button>
         </div>
       ) : (
-        <div className="certificates-photo-grid">
+        <SwipeRow
+          className="certificates-photo-grid"
+          label="certificates"
+          count={visibleCertificates.length}
+          resetKey={`${activeFilter}|${trimmedQuery}`}
+        >
           {visibleCertificates.map((item, index) => {
-            const isExtra = !isFiltering && index >= PINNED_CERT_COUNT;
-            let animClass = '';
-            if (isExtra) {
-              animClass = isCollapsing ? 'collapse-animate' : 'expand-animate';
-            }
+            const isExtra = !isFiltering && !isRow && index >= PINNED_CERT_COUNT;
             const rowStagger = (index % 4) * 0.06;
-            const imageUrl = resolveAssetUrl(item.image);
+            const key = getCertificateKey(item);
+            const imageUrl = getCertificateThumb(item.image);
             const linkUrl = resolveAssetUrl(item.link);
 
             return (
               <Reveal
-                key={item.id ?? item.title}
+                key={key}
                 direction="up"
                 delay={rowStagger}
+                detail="unroll"
                 disabled={isFiltering || isExtra}
                 fullHeight
               >
               <div
-                className={`cert-photo-card ${item.featured ? 'is-featured' : ''} ${animClass}`}
-                style={isExtra ? { animationDelay: `${(index - PINNED_CERT_COUNT) * 0.04}s` } : undefined}
+                className={`cert-photo-card ${item.featured ? 'is-featured' : ''}`}
+                data-certificate={key}
+                data-glow
               >
                 {item.featured && (
                   <span className="cert-featured-badge">
@@ -188,7 +187,16 @@ const CertificatesSection = () => {
                 )}
 
                 {/* 1. Image Preview / Document Box */}
-                <div className="cert-photo-wrapper">
+                <div
+                  className={`cert-photo-wrapper ${imageUrl ? 'cert-photo-wrapper--open cursor-target' : ''}`}
+                  data-cursor-label={imageUrl ? 'View' : undefined}
+                  onPointerEnter={preloadCertificateViewer}
+                  onClick={
+                    imageUrl
+                      ? (e) => void openCertificate(item, e.currentTarget.querySelector<HTMLElement>('.cert-photo-img'))
+                      : undefined
+                  }
+                >
                   {imageUrl ? (
                     <>
                       <img
@@ -217,7 +225,24 @@ const CertificatesSection = () => {
                     <p className="cert-photo-date">Issued: {item.date}</p>
                     <p className="cert-photo-desc">{item.description}</p>
 
-                    {linkUrl ? (
+                    {imageUrl ? (
+                      <button
+                        type="button"
+                        className="cert-photo-action"
+                        aria-haspopup="dialog"
+                        aria-label={`View certificate: ${item.title}`}
+                        onPointerEnter={preloadCertificateViewer}
+                        onFocus={preloadCertificateViewer}
+                        onClick={(e) =>
+                          void openCertificate(
+                            item,
+                            e.currentTarget.closest('.cert-photo-card')?.querySelector<HTMLElement>('.cert-photo-img')
+                          )
+                        }
+                      >
+                        <span>View Certificate</span>
+                      </button>
+                    ) : linkUrl ? (
                       <a
                         href={linkUrl}
                         target="_blank"
@@ -235,19 +260,21 @@ const CertificatesSection = () => {
             </Reveal>
           );
         })}
-        </div>
+        </SwipeRow>
       )}
 
-      {!isFiltering && certificates.length > PINNED_CERT_COUNT && (
+      {!isFiltering && !isRow && certificates.length > PINNED_CERT_COUNT && (
         <div className="see-more-container">
           <button
             className="see-more-btn"
-            onClick={handleToggle}
-            aria-expanded={isExpandedActive}
+            onClick={toggle}
+            onPointerEnter={() => void preload()}
+            onFocus={() => void preload()}
+            aria-expanded={isExpanded}
           >
-            <span>{isExpandedActive ? 'Show Less' : `See More Certifications (${certificates.length - PINNED_CERT_COUNT})`}</span>
+            <span>{isExpanded ? 'Show Less' : `See More Certifications (${certificates.length - PINNED_CERT_COUNT})`}</span>
             <svg
-              className={`see-more-chevron ${isExpandedActive ? 'chevron-up' : ''}`}
+              className={`see-more-chevron ${isExpanded ? 'chevron-up' : ''}`}
               width="18"
               height="18"
               viewBox="0 0 24 24"

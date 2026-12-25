@@ -1,28 +1,80 @@
 import { useEffect, useMemo, useState } from 'react';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Reveal from '../animations/Reveal';
+import RevealHeading from '../animations/RevealHeading';
 import FilterSearchBar from '../ui/FilterSearchBar';
+import SwipeRow from '../ui/SwipeRow';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
+import { preloadCaseStudy } from '../../lib/caseStudies';
 import { toProjectSlug } from '../../lib/projectSlug';
 import { getProjectCardImage } from '../../lib/projectPreviews';
 import {
   PROJECT_FILTER_META,
   getProjectCategories,
+  projectUsesSkill,
+  tagNamesSkill,
   type ProjectFilterId,
 } from '../../lib/portfolioFilters';
+import { projectsView, updateProjectsView } from '../../lib/projectsView';
+import { useExpandGrid } from '../../lib/useExpandGrid';
+import { SWIPE_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
 
 const PINNED_COUNT = 6;
+/** Phone cards name this many technologies and count the rest, so that a card fits on one screen. */
+const PHONE_TAG_COUNT = 4;
+
+interface TagListProps {
+  tags: string[];
+  /** The skill the projects are filtered by. Its tag comes first and stands out. */
+  skill: string | null;
+  limit?: number;
+}
+
+const TagList = ({ tags, skill, limit = Infinity }: TagListProps) => {
+  const isMatch = (tag: string) => skill !== null && tagNamesSkill(tag, skill);
+  const sorted = [...tags.filter(isMatch), ...tags.filter((tag) => !isMatch(tag))];
+  // Counting a single leftover would take as much room as showing it.
+  const shown = sorted.length > limit + 1 ? sorted.slice(0, limit) : sorted;
+  const hiddenCount = sorted.length - shown.length;
+
+  return (
+    <div className="project-tags">
+      {shown.map((tag) => (
+        <span key={tag} className={`tag ${isMatch(tag) ? 'tag--match' : ''}`}>
+          {tag}
+        </span>
+      ))}
+      {hiddenCount > 0 && (
+        <span className="tag" aria-label={`and ${hiddenCount} more`}>
+          +{hiddenCount}
+        </span>
+      )}
+    </div>
+  );
+};
+
+const CaseStudyLink = ({ slug }: { slug: string }) => (
+  <a
+    href={`#/projects/${slug}`}
+    className="project-overview-cta"
+    data-cursor-label="Open"
+    onPointerEnter={() => preloadCaseStudy(slug)}
+    onFocus={() => preloadCaseStudy(slug)}
+    onClick={(e) => e.stopPropagation()}
+  >
+    <span>Case Study</span>
+    <span className="project-overview-arrow" aria-hidden="true">&rarr;</span>
+  </a>
+);
 
 const ProjectsSection = () => {
   const { projects } = usePortfolioData();
-  const [showAll, setShowAll] = useState(false);
-  const [isCollapsing, setIsCollapsing] = useState(false);
+  const { filter: activeFilter, query: searchQuery, skill, showAll } = projectsView.use();
+  const isRow = useMediaQuery(SWIPE_QUERY);
   const [flippedCards, setFlippedCards] = useState<Record<string, boolean>>({});
-  const [activeFilter, setActiveFilter] = useState<ProjectFilterId>('all');
-  const [searchQuery, setSearchQuery] = useState('');
 
   const trimmedQuery = searchQuery.trim().toLowerCase();
-  const isFiltering = activeFilter !== 'all' || trimmedQuery.length > 0;
+  const isFiltering = activeFilter !== 'all' || trimmedQuery.length > 0 || skill !== null;
 
   const filterOptions = useMemo(() => {
     const counts: Record<ProjectFilterId, number> = {
@@ -50,6 +102,7 @@ const ProjectsSection = () => {
         const cats = getProjectCategories(project);
         if (!cats.includes(activeFilter)) return false;
       }
+      if (skill && !projectUsesSkill(project, skill)) return false;
       if (trimmedQuery) {
         const searchable = [
           project.title,
@@ -64,30 +117,22 @@ const ProjectsSection = () => {
       }
       return true;
     });
-  }, [projects, activeFilter, trimmedQuery]);
+  }, [projects, activeFilter, skill, trimmedQuery]);
 
   useEffect(() => {
     const rafId = requestAnimationFrame(() => {
       ScrollTrigger.refresh();
     });
     return () => cancelAnimationFrame(rafId);
-  }, [activeFilter, trimmedQuery]);
+  }, [activeFilter, skill, trimmedQuery]);
 
-  const handleToggle = () => {
-    if (showAll) {
-      setIsCollapsing(true);
-      setTimeout(() => {
-        setShowAll(false);
-        setIsCollapsing(false);
-        ScrollTrigger.refresh();
-      }, 350);
-    } else {
-      setShowAll(true);
-      setTimeout(() => {
-        ScrollTrigger.refresh();
-      }, 60);
-    }
-  };
+  const { toggle, preload, isExpanded } = useExpandGrid({
+    gridSelector: '.projects-grid',
+    pinnedCount: PINNED_COUNT,
+    showAll,
+    setShowAll: (next) => updateProjectsView({ showAll: next }),
+    images: projects.slice(PINNED_COUNT).map((project) => getProjectCardImage(toProjectSlug(project.title))),
+  });
 
   const toggleFlip = (title: string) => {
     setFlippedCards((prev) => ({
@@ -98,33 +143,38 @@ const ProjectsSection = () => {
 
   const visibleProjects = isFiltering
     ? filteredProjects
-    : showAll || isCollapsing
+    : isRow || showAll
       ? projects
       : projects.slice(0, PINNED_COUNT);
-  const isExpandedActive = showAll && !isCollapsing;
 
-  const resetFilters = () => {
-    setActiveFilter('all');
-    setSearchQuery('');
-  };
+  const resetFilters = () => updateProjectsView({ filter: 'all', query: '', skill: null });
 
   return (
     <section id="projects" className="content-section">
-      <Reveal direction="down">
-        <div className="projects-section-header">
-          <h2 className="section-title">My Projects</h2>
+      <div className="projects-section-header">
+        <RevealHeading className="section-title">My Projects</RevealHeading>
+        <Reveal delay={0.25}>
           <p className="projects-flip-hint-text">
             Click anywhere on a card to flip, or open Case Study for full details
           </p>
-        </div>
-      </Reveal>
+        </Reveal>
+      </div>
 
       <FilterSearchBar
+        extraFilter={
+          skill
+            ? {
+                label: skill,
+                count: projects.filter((project) => projectUsesSkill(project, skill)).length,
+                onClear: () => updateProjectsView({ skill: null }),
+              }
+            : undefined
+        }
         options={filterOptions}
         activeFilter={activeFilter}
-        onFilterChange={setActiveFilter}
+        onFilterChange={(filter) => updateProjectsView({ filter })}
         searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
+        onSearchChange={(query) => updateProjectsView({ query })}
         searchPlaceholder="Search projects, technologies..."
         searchAriaLabel="Search projects and technologies"
         groupAriaLabel="Filter projects by category"
@@ -140,13 +190,14 @@ const ProjectsSection = () => {
           </button>
         </div>
       ) : (
-        <div className="projects-grid">
+        <SwipeRow
+          className="projects-grid"
+          label="projects"
+          count={visibleProjects.length}
+          resetKey={`${activeFilter}|${skill ?? ''}|${trimmedQuery}`}
+        >
           {visibleProjects.map((project, index) => {
-            const isExtra = !isFiltering && index >= PINNED_COUNT;
-            let animClass = '';
-            if (isExtra) {
-              animClass = isCollapsing ? 'collapse-animate' : 'expand-animate';
-            }
+            const isExtra = !isFiltering && !isRow && index >= PINNED_COUNT;
             const rowStagger = (index % 3) * 0.08;
             const isFlipped = !!flippedCards[project.title];
             const slug = toProjectSlug(project.title);
@@ -157,16 +208,14 @@ const ProjectsSection = () => {
                 key={project.id ?? project.title}
                 direction="up"
                 delay={rowStagger}
+                detail="wipe"
                 disabled={isFiltering || isExtra}
                 fullHeight
               >
               <div
-                className={`project-flip-card ${animClass}`}
-                style={
-                  isExtra
-                    ? { animationDelay: `${(index - PINNED_COUNT) * 0.04}s` }
-                    : undefined
-                }
+                className="project-flip-card"
+                data-project-card={slug}
+                data-glow
               >
                 <div
                   className={`project-flip-inner ${isFlipped ? 'is-flipped' : ''}`}
@@ -226,23 +275,15 @@ const ProjectsSection = () => {
 
                     <div className="project-stack-panel">
                       <span className="project-stack-label">Tech Stack</span>
-                      <div className="project-tags">
-                        {project.tags.map((tag) => (
-                          <span key={tag} className="tag">{tag}</span>
-                        ))}
-                      </div>
+                      <TagList
+                        tags={project.tags}
+                        skill={skill}
+                        limit={isRow ? PHONE_TAG_COUNT : undefined}
+                      />
                     </div>
 
                     <div className="project-footer">
-                      <a
-                        href={`#/projects/${slug}`}
-                        className="project-overview-cta"
-                        data-cursor-label="Open"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span>Case Study</span>
-                        <span className="project-overview-arrow" aria-hidden="true">&rarr;</span>
-                      </a>
+                      <CaseStudyLink slug={slug} />
 
                       <div className="project-links-group">
                         {project.live && (
@@ -306,15 +347,7 @@ const ProjectsSection = () => {
                     </div>
 
                     <div className="project-footer">
-                      <a
-                        href={`#/projects/${slug}`}
-                        className="project-overview-cta"
-                        data-cursor-label="Open"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <span>Case Study</span>
-                        <span className="project-overview-arrow" aria-hidden="true">&rarr;</span>
-                      </a>
+                      <CaseStudyLink slug={slug} />
 
                       <div className="project-links-group">
                         {project.live && (
@@ -349,19 +382,21 @@ const ProjectsSection = () => {
             </Reveal>
           );
         })}
-        </div>
+        </SwipeRow>
       )}
 
-      {!isFiltering && projects.length > PINNED_COUNT && (
+      {!isFiltering && !isRow && projects.length > PINNED_COUNT && (
         <div className="see-more-container">
           <button
             className="see-more-btn"
-            onClick={handleToggle}
-            aria-expanded={isExpandedActive}
+            onClick={toggle}
+            onPointerEnter={() => void preload()}
+            onFocus={() => void preload()}
+            aria-expanded={isExpanded}
           >
-            <span>{isExpandedActive ? 'Show Less' : `See More Projects (${projects.length - PINNED_COUNT})`}</span>
+            <span>{isExpanded ? 'Show Less' : `See More Projects (${projects.length - PINNED_COUNT})`}</span>
             <svg
-              className={`see-more-chevron ${isExpandedActive ? 'chevron-up' : ''}`}
+              className={`see-more-chevron ${isExpanded ? 'chevron-up' : ''}`}
               width="18"
               height="18"
               viewBox="0 0 24 24"

@@ -5,6 +5,8 @@ export interface FilterOption<T extends string = string> {
 }
 
 interface FilterSearchBarProps<T extends string> {
+  /** An extra filter that was set somewhere else on the page, with a button to remove it. */
+  extraFilter?: { label: string; count: number; onClear: () => void };
   options: FilterOption<T>[];
   activeFilter: T;
   onFilterChange: (next: T) => void;
@@ -16,6 +18,7 @@ interface FilterSearchBarProps<T extends string> {
 }
 
 function FilterSearchBar<T extends string>({
+  extraFilter,
   options,
   activeFilter,
   onFilterChange,
@@ -27,6 +30,21 @@ function FilterSearchBar<T extends string>({
 }: FilterSearchBarProps<T>) {
   return (
     <div className="filter-bar">
+      {extraFilter && (
+        <button
+          type="button"
+          className="filter-pill filter-pill--extra"
+          onClick={extraFilter.onClear}
+          aria-label={`Stop filtering by ${extraFilter.label}`}
+          title={`Stop filtering by ${extraFilter.label}`}
+        >
+          <span>{extraFilter.label}</span>
+          <span className="filter-pill-count">({extraFilter.count})</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      )}
       <div className="filter-pills" role="group" aria-label={groupAriaLabel}>
         {options.map((opt) => {
           const isActive = opt.id === activeFilter;

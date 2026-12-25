@@ -29,6 +29,8 @@ export interface LogoNodeItem {
   ariaLabel?: string;
   title?: string;
   href?: string;
+  /** Makes the item a button. Ignored when it has an `href`. */
+  onSelect?: () => void;
   hoverColor?: string;
 }
 
@@ -41,6 +43,8 @@ export interface LogoImageItem {
   height?: number;
   title?: string;
   href?: string;
+  /** Makes the item a button. Ignored when it has an `href`. */
+  onSelect?: () => void;
   hoverColor?: string;
 }
 
@@ -470,10 +474,11 @@ const createEngine = (
       }
       pad = reach - hc / 2;
     }
-    const extra = cfg.links ? 2 : 0;
-    geo.lead = (Math.max(0, Math.ceil((-geo.uMin - L / 2) / P)) + extra) * P;
-    const copies = Math.max(2, Math.ceil((geo.uMax + L / 2 + geo.lead) / P) + 2 + (extra ? 1 : 0));
-    const primary = Math.min(copies - 1, Math.floor((geo.lead + L / 2) / P));
+    geo.lead = Math.max(0, Math.ceil((-geo.uMin - L / 2) / P)) * P;
+    const copies = Math.max(2, Math.ceil((geo.uMax + L / 2 + geo.lead) / P) + 2);
+    // Focusing an item slides the row to the primary copy. With links that copy sits one period further along, so the
+    // slide always ends between 0 and 2 periods, which the copies above already cover without a gap.
+    const primary = Math.min(copies - 1, Math.floor((geo.lead + L / 2) / P) + (cfg.links ? 1 : 0));
     st.geo = geo;
     root.style.setProperty('--logoloop-pad', `${Math.ceil(pad)}px`);
     root.style.perspective = geo.tilted ? `${geo.persp}px` : '';
@@ -1146,7 +1151,7 @@ export const LogoLoop = memo<LogoLoopProps>(
     const [introPending] = useState(intro);
 
     const vertical = direction === 'up' || direction === 'down';
-    const hasLinks = useMemo(() => logos.some((item) => Boolean(item.href)), [logos]);
+    const hasLinks = useMemo(() => logos.some((item) => Boolean(item.href || item.onSelect)), [logos]);
     const dirSign: 1 | -1 = (vertical ? direction === 'up' : direction !== 'right') ? 1 : -1;
     const hoverValue = hoverSpeed !== undefined ? hoverSpeed : pauseOnHover === false ? undefined : 0;
 
@@ -1300,6 +1305,16 @@ export const LogoLoop = memo<LogoLoopProps>(
                       >
                         {inner}
                       </a>
+                    ) : item.onSelect ? (
+                      <button
+                        type="button"
+                        className="logoloop__content logoloop__content--button"
+                        aria-label={name}
+                        onClick={item.onSelect}
+                        tabIndex={isPrimary ? undefined : -1}
+                      >
+                        {inner}
+                      </button>
                     ) : (
                       <div className="logoloop__content">{inner}</div>
                     )}

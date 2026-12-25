@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
 import Reveal from '../animations/Reveal';
+import RevealHeading from '../animations/RevealHeading';
 import Card from '../ui/Card';
 import Input from '../ui/Input';
 import FoldSend, { type FoldSendHandle } from '../ui/FoldSend';
@@ -109,17 +110,15 @@ const ContactSection = () => {
 
   return (
     <section id="contact" className="content-section">
-      <Reveal direction="down">
-        <h2 className="section-title" style={{ textAlign: 'center' }}>
-          Get In Touch
-        </h2>
-      </Reveal>
+      <RevealHeading className="section-title" align="center">
+        Get In Touch
+      </RevealHeading>
 
-      <Reveal direction="up" delay={0.08}>
-        <div className="contact-layout">
+      <div className="contact-layout">
 
-          {/* ── Left panel: Contact Info ── */}
-          <div className="contact-left-panel">
+        {/* ── Left panel: Contact Info ── */}
+        <Reveal direction="right" fullHeight>
+          <div className="contact-left-panel" data-glow>
             <h3 className="contact-left-heading">Contact Information</h3>
             <p className="contact-left-sub">
               Fill up the form and I'll get back to you within 24 hours. Or reach me directly below.
@@ -143,9 +142,11 @@ const ContactSection = () => {
               ))}
             </div>
           </div>
+        </Reveal>
 
-          {/* ── Right panel: Form ── */}
-          <Card>
+        {/* ── Right panel: Form ── */}
+        <Reveal direction="left" delay={0.1} fullHeight>
+          <Card className="contact-form-card">
             <h3 style={{ marginBottom: '1.25rem', color: 'var(--primary-accent)', fontSize: '1.1rem' }}>
               Send me a message
             </h3>
@@ -244,9 +245,9 @@ const ContactSection = () => {
               </div>
             </form>
           </Card>
+        </Reveal>
 
-        </div>
-      </Reveal>
+      </div>
     </section>
   );
 };

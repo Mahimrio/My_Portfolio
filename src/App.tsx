@@ -1,10 +1,11 @@
-import { useEffect, useState, Suspense, lazy } from 'react';
+import { useEffect, useState, Suspense, lazy, type ComponentProps } from 'react';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import { PortfolioDataProvider } from './context/PortfolioDataContext';
 import Layout from './components/Layout';
 import SmoothScroll from './components/SmoothScroll';
 import Loader from './components/Loader';
 import TargetCursor from './components/TargetCursor';
+import Overlays from './components/overlays/Overlays';
 import HeroSection from './components/sections/HeroSection';
 import AboutSection from './components/sections/AboutSection';
 import AchievementsSection from './components/sections/AchievementsSection';
@@ -12,27 +13,33 @@ import ProjectsSection from './components/sections/ProjectsSection';
 import CertificatesSection from './components/sections/CertificatesSection';
 import ContactSection from './components/sections/ContactSection';
 import SocialsSection from './components/sections/SocialsSection';
-import { getProjectSlugFromHash } from './lib/projectSlug';
+import { getLoadedCaseStudyPage, loadCaseStudyPage } from './lib/caseStudies';
+import { useCardGlow } from './lib/useCardGlow';
+import { useRoute } from './lib/useRoute';
 
 const PortfolioBackground = lazy(() => import('./components/canvas/PortfolioBackground'));
 const AdminApp = lazy(() => import('./components/admin/AdminApp'));
-const ProjectCaseStudyPage = lazy(() => import('./components/pages/ProjectCaseStudyPage'));
+const LazyCaseStudyPage = lazy(loadCaseStudyPage);
 
-function isAdminHash(): boolean {
-  if (typeof window === 'undefined') return false;
-  const hash = window.location.hash;
-  return hash === '#/admin' || hash.startsWith('#/admin?');
-}
+/** Shows a case study at once when its code is already here. Otherwise the placeholder shows until it arrives. */
+const CaseStudyRoute = (props: ComponentProps<typeof LazyCaseStudyPage>) => {
+  const [Page] = useState(() => getLoadedCaseStudyPage() ?? LazyCaseStudyPage);
+  return <Page {...props} />;
+};
 
 function App() {
-  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(isAdminHash);
-  const [projectSlug, setProjectSlug] = useState<string | null>(() => getProjectSlugFromHash());
-  const [loading, setLoading] = useState<boolean>(() => !isAdminHash() && !getProjectSlugFromHash());
+  const { route, backToProjects } = useRoute();
+  const [loaderDone, setLoaderDone] = useState(false);
   const [motionPaused, setMotionPaused] = useState<boolean>(() =>
     typeof window !== 'undefined'
       ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
       : false
   );
+  useCardGlow(motionPaused);
+
+  const isAdminRoute = route.page === 'admin';
+  const loading = route.page === 'home' && route.isFirst && !loaderDone;
+  const toggleMotion = () => setMotionPaused((prev) => !prev);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -49,68 +56,23 @@ function App() {
   }, [motionPaused]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      const hash = window.location.hash;
-      const nextIsAdmin = isAdminHash();
-      const nextSlug = getProjectSlugFromHash();
-      setIsAdminRoute(nextIsAdmin);
-      setProjectSlug(nextSlug);
-
-      if (!nextIsAdmin && !nextSlug && hash.startsWith('#') && !hash.startsWith('#/')) {
-        const targetId = hash.slice(1);
-        setLoading(false);
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            if (targetId) {
-              document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
-            }
-            ScrollTrigger.refresh();
-          }, 80);
-        });
-      }
-    };
-
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
-        if (isAdminHash()) {
-          window.location.hash = '#/';
-        } else {
-          window.location.hash = '#/admin';
-        }
+        window.location.hash = isAdminRoute ? '#/' : '#/admin';
       }
     };
 
-    window.addEventListener('hashchange', onHashChange);
     window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('hashchange', onHashChange);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, []);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAdminRoute]);
 
   const exitAdmin = () => {
     window.location.hash = '#/';
-    setIsAdminRoute(false);
-    requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
-    });
-  };
-
-  const exitCaseStudy = () => {
-    setLoading(false);
-    setProjectSlug(null);
-    window.location.hash = '#projects';
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
-        ScrollTrigger.refresh();
-      }, 80);
-    });
   };
 
   const handleLoaderComplete = () => {
-    setLoading(false);
+    setLoaderDone(true);
     requestAnimationFrame(() => {
       ScrollTrigger.refresh();
     });
@@ -135,10 +97,10 @@ function App() {
           <Suspense fallback={<div className="portfolio-bg-layer" aria-hidden="true" />}>
             <PortfolioBackground paused={motionPaused} />
           </Suspense>
-          {projectSlug ? (
+          {route.slug ? (
             <SmoothScroll>
               <Suspense fallback={<div className="case-study-loading">Loading Case Study...</div>}>
-                <ProjectCaseStudyPage slug={projectSlug} onBack={exitCaseStudy} />
+                <CaseStudyRoute slug={route.slug} onBack={backToProjects} />
               </Suspense>
             </SmoothScroll>
           ) : (
@@ -160,7 +122,7 @@ function App() {
           <button
             type="button"
             className="motion-toggle-btn"
-            onClick={() => setMotionPaused((prev) => !prev)}
+            onClick={toggleMotion}
             aria-label={motionPaused ? 'Play motion' : 'Pause motion'}
             title={motionPaused ? 'Play motion' : 'Pause motion'}
             aria-pressed={motionPaused}
@@ -175,6 +137,7 @@ function App() {
               </svg>
             )}
           </button>
+          <Overlays motionPaused={motionPaused} onToggleMotion={toggleMotion} />
         </>
       )}
     </PortfolioDataProvider>

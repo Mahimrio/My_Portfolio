@@ -25,6 +25,14 @@
 - **Certification grid, framing & filters (2026-12-19):** `#certificates` keeps **4 pinned featured cards** in a 4-column desktop grid with A4 landscape `aspect-ratio: 1.414 / 1` frames and a softly blurred ambient backdrop (`.cert-photo-backdrop`) behind `object-fit: contain` so landscape and portrait certificates fill cleanly with zero white sidebars or cropped text. Filter pills are `All`, `Honors`, `Courses`, `Participation`, and `Podium Finish`. The `Featured` badge sits on the top edge of the card so it never covers a certificate (2026-12-25).
 - **Interactive Canvas 2D background & motion pause (2026-12-19):** Both the homepage and `#/projects/<slug>` Case Study pages share a single lazy-loaded `PortfolioBackground` (tilt-free rotating 3D cloud, all visible nearby cloud & star particles connected to the cursor, click ripples, folded cyan/blue wave ribbon, capped at 30 fps) plus a fixed bottom-left Pause/Play motion toggle synced with `prefers-reduced-motion` and tab visibility. The toggle must stop everything that loops: the background, hero typing and orbit, the skills rows (`LogoLoop` `paused` prop), and the button shimmer and footer dot (through the `is-motion-paused` class on `<html>`). Any new looping animation has to respect it. Neither background mounts on `#/admin`. Legacy `BackgroundCanvas.tsx` and `Particles.tsx` remain in the repo (cursor tilt also removed from `Particles.tsx`) but are no longer imported by `App.tsx`.
 - **Custom `<TargetCursor />` (2026-12-19):** React Bits `<TargetCursor />` (`src/components/TargetCursor.tsx`) is mounted on all public views (`/` and `#/projects/<slug>`), disabled in `#/admin` and on touch devices, and respects `motionPaused` (`spinDuration={motionPaused ? 0 : 2}`).
+- **Interactive upgrade (2026-12-26):**
+  - **No Dhaka clock in About:** the owner did not like it. Do not bring it back. The navbar search button shows only the icon, but `Ctrl/Cmd + K` still opens quick search.
+  - **Page changes** go through `useRoute.ts` and `routeTransition.ts`. Never let a loading placeholder appear inside a view transition: it crashes Safari's engine.
+  - **Overlays** (quick search, certificate viewer) render outside `#root`, which is `inert` while one is open. Open them only through `lib/overlays.ts`.
+  - **Phones (`<= 768px`)** show About texts, achievements, projects and certificates as `SwipeRow`s with every item and no See More button. Project cards list four technologies and `+N`.
+  - **See More / Show Less** uses `useExpandGrid.ts`: images decode first, the grid height animates, and `ScrollTrigger.refresh()` runs only once nothing moves.
+  - **New certificate image in `public/certificates/`:** also add a WebP copy (longest side 1000px) to `thumbs/` and its name to `certificateImages.ts`. Admin uploads are used as they are.
+  - Skills are clickable only when a project uses them. New entrances and loops must respect `isMotionPaused()`.
 - **Strict Git workflow:** Never commit, push, open a PR, or deploy without the owner's explicit command.
 
 ## Project Structure
@@ -32,7 +40,7 @@
 src/
 ├── main.tsx                        Entry point, ErrorBoundary, registers ScrollTrigger (no StrictMode)
 ├── App.tsx                         Root: PortfolioDataProvider, TargetCursor, shared PortfolioBackground + motion toggle, #/admin & #/projects/<slug> lazy routes, SmoothScroll, Layout
-├── index.css                       All global styles + scoped .admin-* & .case-study-* & .filter-* & .target-cursor* styles (~7060 lines, dark/light CSS custom properties)
+├── index.css                       All global styles + scoped .admin-* & .case-study-* & .filter-* & .target-cursor* styles (~8150 lines, dark/light CSS custom properties)
 ├── types/
 │   └── portfolio.ts                Shared TypeScript types for achievements, projects, certificates, skills, and AgentProposal
 ├── data/
@@ -41,6 +49,11 @@ src/
 ├── context/
 │   └── PortfolioDataContext.tsx    Stale-while-revalidate Supabase provider with static fallback & ScrollTrigger refresh
 ├── lib/
+│   ├── caseStudies.ts, routeTransition.ts, useRoute.ts   Hash routes, case study loading and the card-to-page animation
+│   ├── overlays.ts, createStore.ts, projectsView.ts      Shared state for overlays and the Projects filters
+│   ├── scrollControl.ts, motion.ts, theme.ts             Scroll jumps and locks, pause checks, theme switch
+│   ├── useExpandGrid.ts, useCardGlow.ts, useMediaQuery.ts  See More animation, pointer glow, breakpoints
+│   ├── certificateImages.ts, githubActivity.ts           Certificate thumbnails and award matching, latest GitHub repos (cached 1 hour)
 │   ├── colorUtils.ts               Accent/color helper utilities (used by admin panel)
 │   ├── downloadFile.ts             CV/Resume PDF download helper (fetches the file, falls back to a plain link)
 │   ├── portfolioApi.ts             Supabase CRUD, Storage asset upload, initial seeding, and portfolio-agent invoker
@@ -67,13 +80,16 @@ src/
 │   ├── sections/
 │   │   ├── HeroPortrait.tsx        Inline SVG portrait (`hero-portrait.webp`), disk grain/grid, true 3D orbital depth occlusion (rear/front split dot), spinning star, `Caveat` "Dhaka, BD" label, React/chip glass tiles
 │   │   ├── HeroSection.tsx         2-column left-aligned editorial hero, pause-aware typing (3 roles), bio, CTAs, socials, scroll cue
+│   │   ├── AboutGrid.tsx           About texts, count-up numbers, Building Now, Latest on GitHub
 │   │   ├── AboutSection.tsx        About cards, scroll-driven Education timeline, draggable `LogoLoop` skill rows, Strengths
 │   │   ├── AchievementsSection.tsx 9 competition, hackathon & panelist awards in responsive card grid
 │   │   ├── ProjectsSection.tsx     14 project cards (6 pinned in 3-col grid + 8 expandable), FilterSearchBar, AI banner art, 3D flip overview, Case Study CTA, Live Demo & View Code links
 │   │   ├── CertificatesSection.tsx 10 certificates (4 pinned featured + 6 expandable), FilterSearchBar, A4 `1.414/1` blurred-backdrop frames, frosted glass styling
 │   │   ├── ContactSection.tsx      2-column layout + EmailJS form (state machine) with the `FoldSend` submit button
 │   │   └── SocialsSection.tsx      5 social media link cards (LinkedIn, GitHub, WhatsApp, FB, IG)
+│   ├── overlays/                   QuickSearch, CertificateViewer, Overlays (portal) and useModal
 │   ├── ui/
+│   │   ├── CountUp.tsx, SearchButton.tsx, SwipeRow.tsx   Counting numbers, navbar search icon, phone swipe rows
 │   │   ├── Button.tsx              Variants: primary, outline, ghost
 │   │   ├── Card.tsx                Glassmorphism card wrapper
 │   │   ├── FilterSearchBar.tsx     Reusable pill category filter + live count + inline search bar with clear button
@@ -99,7 +115,7 @@ public/
 ├── cv.pdf                          Downloadable updated full CV (linked from CvResumeDropdown & Footer)
 ├── favicon.png                     Site favicon (linked from `index.html`)
 ├── favicon.svg                     SVG version of the favicon (not linked)
-├── hero.png                        OpenGraph / Twitter card image
+├── og-card.jpg                     OpenGraph / Twitter card image (1200×630)
 ├── icons.svg                       SVG icon sprite
 ├── logo.png                        Apple touch icon (linked from `index.html`)
 └── resume.pdf                      Downloadable 1-page resume (linked from CvResumeDropdown & Footer)
@@ -118,7 +134,7 @@ public/
 - Refreshes `ScrollTrigger` once Lenis initializes, on `window` `load`, and when filter/search state changes
 
 ### CSS Architecture & Typography / Theming
-- All styles live in `src/index.css` (`~7060 lines`) — no CSS modules or co-located CSS files
+- All styles live in `src/index.css` (`~8150 lines`) — no CSS modules or co-located CSS files
 - Full theming via `:root` custom properties and `data-theme="dark" | "light"`
 - `index.html` initializes `data-theme` pre-paint from `localStorage` or `prefers-color-scheme`
 - Theme switching dispatches a `'themechange'` `CustomEvent` (consumed by `PortfolioBackground` and `ProjectCaseStudyPage`) and uses `runThemeTransition` in `src/lib/themeTransition.ts`: slowed smooth View Transition API + GSAP polygon-clip ("venom") reveal (`EXPAND_DURATION = 2.2s`, `RETRACT_DURATION = 1.9s`, `HOLD_BUFFER = 0.12s`, ease `'sine.inOut'`), with instant fallback when unsupported or under reduced motion
@@ -127,8 +143,8 @@ public/
 
 ### Navigation (Homepage & Case Study)
 - **Homepage `Navbar.tsx`:** Single floating glass capsule (`min(92%, 1320px)`, `top: 18px` → `9px` when scrolled) in **strict top-to-bottom continuation order** so the sliding `.nav-tracker` pill never jumps backward:
-  - Desktop (`> 900px`): `Home → About → More ▾ (Education, Skills, Achievements) → Projects → Certificates → Contact`
-  - Medium (`761px–900px`): `Certificates` folds into `More ▾`
+  - Desktop (`> 1000px`): `Home → About → More ▾ (Education, Skills, Achievements) → Projects → Certificates → Contact`
+  - Medium (`761px–1000px`): `Certificates` folds into `More ▾`
   - Tablet (`681px–760px`): `Certificates` and `Contact` fold into `More ▾`
   - Mobile (`<= 680px`): compact dropdown sheet listing all 8 sections in document order (no legacy bottom tab bar)
 - Right cluster: theme toggle + `CvResumeDropdown` (Resume first, CV second; mutually exclusive `openMenu: null | 'more' | 'documents' | 'mobile'`).
@@ -293,7 +309,8 @@ See `.env.example`. Also configured as GitHub repository secrets for CI/CD build
 
 ## Git Branches
 - `main` — production
-- Recent merged PRs (`#56`–`#70`):
+- Recent merged PRs (`#56`–`#71`):
+  - `#71` `fix/visual-polish-and-remove-id-card` — glass blur fix, visual polish, AUST ID card removed
   - `#70` `fix/cv-resume-downloads-and-linkedin` — repaired CV/Resume PDF downloads (`.gitattributes`, `downloadFile.ts`) and updated LinkedIn links
   - `#69` `feature/logo-loop-skills` — React Bits `LogoLoop` rows for Technical Skills
   - `#68` `feature/fold-send-contact-button` — React Bits `FoldSend` submit button on the contact form

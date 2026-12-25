@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { runThemeTransition } from '../lib/themeTransition';
+import { openQuickSearch } from '../lib/overlays';
+import { goToSection } from '../lib/scrollControl';
+import { toggleTheme, useTheme } from '../lib/theme';
 import CvResumeDropdown from './CvResumeDropdown';
+import SearchButton from './ui/SearchButton';
 import brandLogo from '../assets/logo.png';
 
 type SectionId =
@@ -156,6 +159,9 @@ const MOBILE_ORDER_IDS: SectionId[] = [
 
 const NESTED_MORE_SET = new Set<SectionId>(MORE_BASE_IDS);
 
+/** Below this width Certificates moves into the More menu. Matches the navbar rules in index.css. */
+const MEDIUM_QUERY = '(max-width: 1000px)';
+
 const Navbar = () => {
   const [activeId, setActiveId] = useState<SectionId>('hero');
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
@@ -163,7 +169,7 @@ const Navbar = () => {
     typeof window !== 'undefined' ? window.scrollY > 30 : false
   );
   const [isMediumCompact, setIsMediumCompact] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(max-width: 900px)').matches : false
+    typeof window !== 'undefined' ? window.matchMedia(MEDIUM_QUERY).matches : false
   );
   const [isTabletCompact, setIsTabletCompact] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 760px)').matches : false
@@ -178,9 +184,7 @@ const Navbar = () => {
     ready: false,
   });
 
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
-  );
+  const theme = useTheme();
 
   const headerRef = useRef<HTMLElement>(null);
   const mainLinksRef = useRef<HTMLElement>(null);
@@ -191,7 +195,6 @@ const Navbar = () => {
   const itemRefs = useRef<Partial<Record<TopIndicatorKey, HTMLElement | null>>>({});
   const progressBarRef = useRef<HTMLDivElement>(null);
   const themeToggleRef = useRef<HTMLButtonElement>(null);
-  const isTransitioningRef = useRef(false);
   const trackerReadyRef = useRef(false);
 
   const activeTopKey: TopIndicatorKey =
@@ -217,30 +220,6 @@ const Navbar = () => {
     ...(isMediumCompact ? (['certificates'] as SectionId[]) : []),
     ...(isTabletCompact ? (['contact'] as SectionId[]) : []),
   ];
-
-  const applyTheme = (next: 'dark' | 'light') => {
-    document.documentElement.setAttribute('data-theme', next);
-    try {
-      localStorage.setItem('theme', next);
-    } catch {
-      // localStorage unavailable — ignore
-    }
-    window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
-    setTheme(next);
-  };
-
-  const toggleTheme = () => {
-    if (isTransitioningRef.current) return;
-    const next = theme === 'dark' ? 'light' : 'dark';
-    isTransitioningRef.current = true;
-    runThemeTransition({
-      nextTheme: next,
-      originElement: themeToggleRef.current,
-      applyTheme: () => applyTheme(next),
-    }).finally(() => {
-      isTransitioningRef.current = false;
-    });
-  };
 
   const measureTracker = useCallback((key: TopIndicatorKey) => {
     const container = mainLinksRef.current;
@@ -290,7 +269,7 @@ const Navbar = () => {
 
   // Breakpoint listeners close open menus when switching layout modes.
   useEffect(() => {
-    const mediumMq = window.matchMedia('(max-width: 900px)');
+    const mediumMq = window.matchMedia(MEDIUM_QUERY);
     const tabletMq = window.matchMedia('(max-width: 760px)');
     const mobileMq = window.matchMedia('(max-width: 680px)');
 
@@ -434,38 +413,11 @@ const Navbar = () => {
   );
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, id: SectionId) => {
-    const target = document.getElementById(id);
-    if (!target) return;
-
+    if (!document.getElementById(id)) return;
     e.preventDefault();
     setOpenMenu(null);
     setActiveId(id);
-
-    const targetHref = `#${id}`;
-    if (window.location.hash !== targetHref) {
-      window.history.pushState(null, '', targetHref);
-    }
-
-    if (id === 'hero') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      const offset = isMobileNav ? 80 : 92;
-      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
-      window.scrollTo({ top, behavior: 'smooth' });
-    }
-
-    const hadTabIndex = target.hasAttribute('tabindex');
-    if (!hadTabIndex) target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
-    if (!hadTabIndex) {
-      target.addEventListener(
-        'blur',
-        () => {
-          target.removeAttribute('tabindex');
-        },
-        { once: true }
-      );
-    }
+    goToSection(id);
   };
 
   return (
@@ -628,11 +580,13 @@ const Navbar = () => {
           </nav>
 
           <div className="nav-right">
+            <SearchButton />
+
             <button
               type="button"
               ref={themeToggleRef}
               className="theme-toggle"
-              onClick={toggleTheme}
+              onClick={() => toggleTheme(themeToggleRef.current)}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
@@ -675,6 +629,22 @@ const Navbar = () => {
                   className="nav-sheet nav-sheet--mobile"
                   aria-label="Mobile navigation"
                 >
+                  <button
+                    type="button"
+                    className="nav-sheet-link nav-sheet-search"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      openQuickSearch();
+                    }}
+                  >
+                    <span className="nav-sheet-icon" aria-hidden="true">
+                      <svg {...iconProps}>
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-4-4" />
+                      </svg>
+                    </span>
+                    <span>Search</span>
+                  </button>
                   {MOBILE_ORDER_IDS.map((id) => {
                     const item = NAV_ITEMS[id];
                     const isCurrent = activeId === id;

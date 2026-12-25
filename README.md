@@ -33,6 +33,11 @@
 - **Floating Glass Capsule Navigation:** Strict top-to-bottom continuation order (`Home → About → More ▾ → Projects → Certificates → Contact`) with a sliding active tracker pill, responsive folding across tablet/mobile breakpoints, and a GSAP-animated **Resume / CV** dropdown.
 
 ### Content & Discovery
+- **Quick Search (`Ctrl/Cmd + K`):** Jump to any project, section or certificate, download the CV, copy the email or switch theme from the keyboard.
+- **Certificate Viewer:** Certificates zoom open on the page with next/previous, zoom and swipe. Matching awards open theirs too.
+- **Clickable Skills:** Picking a skill shows the projects that use it.
+- **Swipeable Phone Rows:** Projects, certificates and achievements become swipe rows on small screens.
+- **Animated Case Study Navigation:** Project cards grow into their case study and shrink back on return.
 - **Projects Showcase & 3D Flip Cards:** 14 projects in a full-width 3-column grid (6 pinned by default + expandable) featuring bespoke `960×450` midnight-navy vector banner art (`public/projects/cards/*.webp`), click/keyboard 3D flip overviews with nested mouse-wheel scrolling (`allowNestedScroll`), and unified frosted glass styling.
 - **Dedicated Case Study Pages (`#/projects/<slug>`):** Lazy-loaded deep-dive pages with a matching floating capsule navbar, real `1440×900` landing-page screenshots paired with an on-demand interactive live `<iframe>` toggle, Challenge/Solution narratives, 2×2 Key Capabilities, a 4-step System Flow timeline, Engineering Highlights, Delivery Snapshot, an Architecture & Delivery breakdown, Previous/Next pagination, and the shared site footer.
 - **Filter & Search Bars:** Reusable pill category filters with live counts and inline search across both **Projects** (`All`, `Academic`, `Hackathon`, `AI Engineering`, `Best of UI/UX`, `Games`) and **Certifications** (`All`, `Honors`, `Courses`, `Participation`, `Podium Finish`).
@@ -72,16 +77,17 @@ My_Portfolio/
 │   ├── cv.pdf                        # Full CV download
 │   ├── resume.pdf                    # 1-page resume download
 │   ├── favicon.svg
-│   └── hero.png                      # OpenGraph / Twitter preview image
+│   └── og-card.jpg                   # OpenGraph / Twitter preview image
 ├── src/
 │   ├── assets/                       # hero-portrait.webp, logo.png, my-photo.jpg
 │   ├── components/
 │   │   ├── admin/                    # Lazy-loaded #/admin CMS & Gemini agent UI
-│   │   ├── animations/               # Scroll-triggered Reveal component
+│   │   ├── animations/               # Scroll-triggered Reveal & RevealHeading
 │   │   ├── canvas/                   # PortfolioBackground (Canvas 2D) & legacy R3F files
+│   │   ├── overlays/                 # Quick search & certificate viewer
 │   │   ├── pages/                    # ProjectCaseStudyPage (#/projects/<slug>)
 │   │   ├── sections/                 # Hero, HeroPortrait, About, Achievements, Projects, Certificates, Contact, Socials
-│   │   ├── ui/                       # Button, Card, FilterSearchBar, FoldSend, Input, LogoLoop
+│   │   ├── ui/                       # Button, Card, FilterSearchBar, FoldSend, Input, LogoLoop, SwipeRow, CountUp, SearchButton
 │   │   ├── CvResumeDropdown.tsx      # GSAP-animated Resume / CV menu
 │   │   ├── Footer.tsx                # Shared footer across homepage & Case Studies
 │   │   ├── Layout.tsx                # Navbar + main + Footer shell

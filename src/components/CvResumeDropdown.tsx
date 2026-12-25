@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
+import { DOCUMENTS } from '../data/siteLinks';
 import { handleFileDownloadClick } from '../lib/downloadFile';
 
 interface DownloadOption {
@@ -17,9 +18,9 @@ interface CvResumeDropdownProps {
 
 const downloadOptions: DownloadOption[] = [
   {
-    href: `${import.meta.env.BASE_URL}resume.pdf`,
-    download: 'Mahim_Abdullah_Rianto_Resume.pdf',
-    title: 'Resume',
+    href: DOCUMENTS.resume.href,
+    download: DOCUMENTS.resume.filename,
+    title: DOCUMENTS.resume.title,
     badge: 'PDF',
     icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -31,9 +32,9 @@ const downloadOptions: DownloadOption[] = [
     ),
   },
   {
-    href: `${import.meta.env.BASE_URL}cv.pdf`,
-    download: 'Mahim_Abdullah_Rianto_CV.pdf',
-    title: 'CV',
+    href: DOCUMENTS.cv.href,
+    download: DOCUMENTS.cv.filename,
+    title: DOCUMENTS.cv.title,
     badge: 'PDF',
     icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import HeroPortrait from './HeroPortrait';
+import { goToSection } from '../../lib/scrollControl';
 
 interface HeroSectionProps {
   motionPaused?: boolean;
@@ -68,15 +69,8 @@ const TypingEffect = ({ paused }: { paused: boolean }) => {
 
 const HeroSection = ({ motionPaused = false }: HeroSectionProps) => {
   const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    const target = document.getElementById(id);
-    if (!target) return;
     e.preventDefault();
-    const offset = window.matchMedia('(max-width: 680px)').matches ? 80 : 92;
-    const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
-    if (window.location.hash !== `#${id}`) {
-      window.history.pushState(null, '', `#${id}`);
-    }
-    window.scrollTo({ top, behavior: 'smooth' });
+    goToSection(id);
   };
 
   return (

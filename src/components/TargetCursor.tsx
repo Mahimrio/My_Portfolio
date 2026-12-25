@@ -47,6 +47,10 @@ interface TargetCursorSettings {
 
 const CORNER_ANGLES = [0, 90, 180, 270] as const;
 const QUARTER = Math.PI / 2;
+/** How far, in pixels, the brackets may lean towards the pointer. */
+const MAX_LEAN = 18;
+/** While scrolling, how often to check what is under the pointer. Every frame would slow the scroll down. */
+const SCROLL_CHECK_MS = 60;
 
 const spring = (state: SpringState, goal: number, stiffness: number, damping: number, dt: number): void => {
   const steps = 2;
@@ -270,8 +274,9 @@ const TargetCursor = ({
         const cx = rect.left + rect.width / 2;
         const cy = rect.top + rect.height / 2;
         const lean = s.parallaxOn ? 0.08 : 0;
-        goalX = cx + (pointer.x - cx) * lean;
-        goalY = cy + (pointer.y - cy) * lean;
+        // Limited, so the brackets never leave a very large target.
+        goalX = cx + Math.max(-MAX_LEAN, Math.min(MAX_LEAN, (pointer.x - cx) * lean));
+        goalY = cy + Math.max(-MAX_LEAN, Math.min(MAX_LEAN, (pointer.y - cy) * lean));
         const odd = Math.abs(quarter) % 2 === 1;
         const w = rect.width / 2 + s.padding;
         const h = rect.height / 2 + s.padding;
@@ -424,10 +429,15 @@ const TargetCursor = ({
       wake();
     };
 
-    const onScroll = () => {
+    let scrollCheck = 0;
+    const checkAfterScroll = () => {
+      scrollCheck = 0;
       if (!pointer.inside) return;
       lockOn(findTarget(pointer.x, pointer.y));
       wake();
+    };
+    const onScroll = () => {
+      if (pointer.inside && !scrollCheck) scrollCheck = window.setTimeout(checkAfterScroll, SCROLL_CHECK_MS);
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -439,6 +449,7 @@ const TargetCursor = ({
 
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(scrollCheck);
       wakeRef.current = null;
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);

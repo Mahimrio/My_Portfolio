@@ -1,12 +1,16 @@
 import { useMemo, useRef } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import AboutGrid from './AboutGrid';
 import Reveal from '../animations/Reveal';
+import RevealHeading from '../animations/RevealHeading';
 import Card from '../ui/Card';
 import LogoLoop, { type LogoItem } from '../ui/LogoLoop';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { SKILL_ICON_URLS } from '../../data/fallbackData';
-import type { SkillItem } from '../../types/portfolio';
+import { projectUsesSkill } from '../../lib/portfolioFilters';
+import { showProjectsWithSkill } from '../../lib/projectsView';
+import type { ProjectItem, SkillItem } from '../../types/portfolio';
 
 // ─── Inline icons ─────────────────────────────────────────────────────────────
 const iconProps = {
@@ -40,27 +44,36 @@ const BrainIcon = () => (
 );
 
 // ─── Skill Pill ───────────────────────────────────────────────────────────────
-const SkillPill = ({ skill }: { skill: SkillItem }) => {
+const SkillPill = ({ skill, projectCount }: { skill: SkillItem; projectCount: number }) => {
   const icon = skill.iconUrl || SKILL_ICON_URLS[skill.name];
   const fallback = skill.name.replace(/[^a-zA-Z]/g, '').substring(0, 3).toUpperCase();
   return (
-    <span className="skill-pill">
+    <span className={`skill-pill ${projectCount > 0 ? 'skill-pill--used' : ''}`}>
       {icon ? (
         <img src={icon} alt="" className="skill-pill-icon" aria-hidden="true" loading="lazy" />
       ) : (
         <span className="skill-pill-icon-fallback" aria-hidden="true">{fallback}</span>
       )}
       <span>{skill.name}</span>
+      {projectCount > 0 && <span className="skill-pill-count">{projectCount}</span>}
     </span>
   );
 };
 
-const toSkillLogos = (items: SkillItem[]): LogoItem[] =>
-  items.map((skill) => ({
-    node: <SkillPill skill={skill} />,
-    title: skill.name,
-    ariaLabel: skill.name,
-  }));
+/** Skills that appear in at least one project become buttons that show those projects. */
+const toSkillLogos = (items: SkillItem[], projects: ProjectItem[]): LogoItem[] =>
+  items.map((skill) => {
+    const projectCount = projects.filter((project) => projectUsesSkill(project, skill.name)).length;
+    const isUsed = projectCount > 0;
+    return {
+      node: <SkillPill skill={skill} projectCount={projectCount} />,
+      title: skill.name,
+      ariaLabel: isUsed
+        ? `${skill.name}: show ${projectCount} ${projectCount === 1 ? 'project' : 'projects'}`
+        : skill.name,
+      onSelect: isUsed ? () => showProjectsWithSkill(skill.name) : undefined,
+    };
+  });
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 const education = [
@@ -121,18 +134,18 @@ interface AboutSectionProps {
 }
 
 const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
-  const { skills } = usePortfolioData();
+  const { skills, projects } = usePortfolioData();
   const { languageLogos, frameworkLogos, dbToolLogos } = useMemo(() => {
     const languages = skills.filter((s) => s.category === 'languages');
     const frameworks = skills.filter((s) => s.category === 'frameworks');
     const databases = skills.filter((s) => s.category === 'databases');
     const tools = skills.filter((s) => s.category === 'tools');
     return {
-      languageLogos: toSkillLogos(languages),
-      frameworkLogos: toSkillLogos(frameworks),
-      dbToolLogos: toSkillLogos([...databases, ...tools]),
+      languageLogos: toSkillLogos(languages, projects),
+      frameworkLogos: toSkillLogos(frameworks, projects),
+      dbToolLogos: toSkillLogos([...databases, ...tools], projects),
     };
-  }, [skills]);
+  }, [skills, projects]);
 
   const timelineRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -239,50 +252,13 @@ const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
 
   return (
     <section id="about" className="content-section">
-      <Reveal direction="up">
-        <h2 className="section-title">About Me</h2>
-      </Reveal>
+      <RevealHeading className="section-title">About Me</RevealHeading>
 
-      <div className="about-grid">
-        <Reveal direction="right" delay={0.06} fullHeight>
-          <Card className="about-card">
-            <h3>Who I Am</h3>
-            <p>
-              I am a motivated Computer Science &amp; Engineering student at AUST with
-              hands-on experience in full-stack web development and embedded systems.
-              I'm passionate about building innovative solutions that solve real-world problems.
-            </p>
-          </Card>
-        </Reveal>
-
-        <Reveal direction="left" delay={0.12} fullHeight>
-          <Card className="about-card">
-            <h3>What I Do</h3>
-            <p>
-              From building event management platforms to designing autonomous fire-fighting
-              robots, I love working across the full technology stack — from the browser to the
-              bare-metal microcontroller.
-            </p>
-          </Card>
-        </Reveal>
-
-        <Reveal direction="up" delay={0.18} fullHeight>
-          <Card className="about-card">
-            <h3>My Interests</h3>
-            <p>
-              I enjoy competitive programming, open-source contributions, and exploring the
-              intersection of AI and embedded systems. Outside of code, I'm a cricket enthusiast
-              and enjoy tutoring fellow students.
-            </p>
-          </Card>
-        </Reveal>
-      </div>
+      <AboutGrid />
 
       {/* Education Section */}
       <div id="education" className="education-container">
-        <Reveal direction="up" delay={0.05}>
-          <h3 className="skills-title">Education</h3>
-        </Reveal>
+        <RevealHeading as="h3" className="skills-title">Education</RevealHeading>
         <div className="education-timeline" ref={timelineRef}>
           <div className="education-timeline-track" ref={trackRef} aria-hidden="true">
             <div className="education-timeline-fill" ref={fillRef} />
@@ -361,9 +337,10 @@ const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
       </div>
 
       {/* Skills Section */}
-      <Reveal direction="up" delay={0.05}>
-        <div id="skills" className="skills-container">
-          <h3 className="skills-title">Technical Skills</h3>
+      <div id="skills" className="skills-container">
+        <RevealHeading as="h3" className="skills-title">Technical Skills</RevealHeading>
+        <Reveal direction="up" delay={0.05}>
+          <p className="skills-hint">Pick a skill with a number to see the projects that use it</p>
 
           <p className="skill-category-label">Languages</p>
           <LogoLoop
@@ -421,13 +398,13 @@ const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
             ariaLabel="Databases and tools"
             className="skills-logoloop"
           />
-        </div>
-      </Reveal>
+        </Reveal>
+      </div>
 
       {/* Soft Skills */}
-      <Reveal direction="up" delay={0.05}>
-        <div className="soft-skills-container">
-          <h3 className="skills-title">Strengths</h3>
+      <div className="soft-skills-container">
+        <RevealHeading as="h3" className="skills-title">Strengths</RevealHeading>
+        <Reveal direction="up" delay={0.05}>
           <div className="soft-skills-grid">
             {[
               { icon: <HandshakeIcon />, label: 'Teamwork & Collaboration' },
@@ -441,8 +418,8 @@ const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
               </div>
             ))}
           </div>
-        </div>
-      </Reveal>
+        </Reveal>
+      </div>
     </section>
   );
 };

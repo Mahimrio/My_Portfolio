@@ -8,7 +8,7 @@ interface CardProps {
 
 const Card: React.FC<CardProps> = ({ children, className = '', style }) => {
   return (
-    <div className={`ui-card ${className}`} style={style}>
+    <div className={`ui-card ${className}`} style={style} data-glow>
       <div style={{ display: 'contents' }}>{children}</div>
     </div>
   );

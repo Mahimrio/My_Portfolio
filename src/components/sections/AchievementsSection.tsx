@@ -1,7 +1,11 @@
 import type { CSSProperties } from 'react';
 import Reveal from '../animations/Reveal';
+import RevealHeading from '../animations/RevealHeading';
 import Card from '../ui/Card';
+import SwipeRow from '../ui/SwipeRow';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
+import { findAwardCertificate } from '../../lib/certificateImages';
+import { openCertificate, preloadCertificateViewer } from '../../lib/overlays';
 
 const TrophyIcon = ({ color }: { color: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -38,20 +42,25 @@ const iconMap = {
 };
 
 const AchievementsSection = () => {
-  const { achievements } = usePortfolioData();
+  const { achievements, certificates } = usePortfolioData();
 
   return (
     <section id="achievements" className="content-section">
-      <Reveal direction="down">
-        <h2 className="section-title">Achievements</h2>
-      </Reveal>
+      <RevealHeading className="section-title">Achievements</RevealHeading>
 
-      <div className="achievements-grid">
+      <SwipeRow className="achievements-grid" label="achievements" count={achievements.length} perColumn={3}>
         {achievements.map((item, index) => {
           const IconComponent = iconMap[item.icon] ?? StarIcon;
-          const rowStagger = (index % 2) * 0.07;
+          const rowStagger = (index % 3) * 0.08;
+          const certificate = findAwardCertificate(item, certificates);
           return (
-            <Reveal key={item.id ?? `${item.event}-${item.category}`} direction="up" delay={rowStagger}>
+            <Reveal
+              key={item.id ?? `${item.event}-${item.category}`}
+              direction="up"
+              delay={rowStagger}
+              detail="pop"
+              fullHeight
+            >
               <Card
                 className="achievement-card"
                 style={{ '--achievement-accent': item.accent } as CSSProperties}
@@ -69,12 +78,30 @@ const AchievementsSection = () => {
                   <p className="achievement-event">{item.event}</p>
                 </div>
 
-                <span className="achievement-scope-tag">{item.scope}</span>
+                <div className="achievement-footer">
+                  <span className="achievement-scope-tag">{item.scope}</span>
+                  {certificate && (
+                    <button
+                      type="button"
+                      className="achievement-cert-btn"
+                      aria-haspopup="dialog"
+                      aria-label={`View certificate: ${certificate.title}`}
+                      onPointerEnter={preloadCertificateViewer}
+                      onFocus={preloadCertificateViewer}
+                      onClick={() => void openCertificate(certificate)}
+                    >
+                      Certificate
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12h14m-6-6 6 6-6 6" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
               </Card>
             </Reveal>
           );
         })}
-      </div>
+      </SwipeRow>
     </section>
   );
 };

@@ -8,6 +8,7 @@ import { SOCIAL_LINKS } from '../../data/siteLinks';
 import { preloadCaseStudy } from '../../lib/caseStudies';
 import { fetchRecentRepos, type RepoActivity } from '../../lib/githubActivity';
 import { getProjectCardImage } from '../../lib/projectPreviews';
+import { getProjectPath } from '../../lib/projectRoutes';
 import { toProjectSlug } from '../../lib/projectSlug';
 import { goToSection } from '../../lib/scrollControl';
 import { SWIPE_QUERY, useMediaQuery } from '../../lib/useMediaQuery';
@@ -72,7 +73,7 @@ const BuildingNow = () => {
           return (
             <li key={project.title}>
               <a
-                href={`#/projects/${slug}`}
+                href={getProjectPath(slug)}
                 className="about-row"
                 data-cursor-label="Open"
                 onPointerEnter={() => preloadCaseStudy(slug)}

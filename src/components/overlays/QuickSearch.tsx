@@ -4,7 +4,8 @@ import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { CONTACT_EMAIL, DOCUMENTS, SOCIAL_LINKS } from '../../data/siteLinks';
 import { getCertificateKey } from '../../lib/certificateImages';
 import { triggerFileDownload } from '../../lib/downloadFile';
-import { closeOverlay, openCertificate } from '../../lib/overlays';
+import { closeOverlay, openCertificate, openChat } from '../../lib/overlays';
+import { getProjectPath, navigate } from '../../lib/projectRoutes';
 import { toProjectSlug } from '../../lib/projectSlug';
 import { goToSection } from '../../lib/scrollControl';
 import { toggleTheme, useTheme } from '../../lib/theme';
@@ -12,6 +13,7 @@ import { useModal } from './useModal';
 
 const ICON_PATHS = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
+  chat: 'M20 11.5a8 8 0 0 1-8 8c-1.4 0-2.7-.3-3.8-.9L4 20l1.4-4A8 8 0 1 1 20 11.5Z',
   download: 'M12 3v12m-5-5 5 5 5-5M4 20h16',
   mail: 'M4 5h16v14H4zM4 7l8 6 8-6',
   theme: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18',
@@ -117,6 +119,14 @@ const QuickSearch = ({ motionPaused, onToggleMotion }: QuickSearchProps) => {
       title: 'Quick actions',
       commands: [
         {
+          id: 'chat',
+          label: 'Ask my portfolio a question',
+          icon: 'chat',
+          hint: 'AI',
+          keywords: ['chat', 'assistant', 'help'],
+          run: openChat,
+        },
+        {
           id: 'resume',
           label: 'Download resume',
           icon: 'download',
@@ -167,7 +177,7 @@ const QuickSearch = ({ motionPaused, onToggleMotion }: QuickSearchProps) => {
           hint: project.subtitle,
           keywords: [...project.tags, project.subtitle, project.role],
           run: () => {
-            window.location.hash = `#/projects/${slug}`;
+            navigate(getProjectPath(slug));
           },
         };
       }),

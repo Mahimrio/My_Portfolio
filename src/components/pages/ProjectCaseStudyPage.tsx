@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { preloadCaseStudy } from '../../lib/caseStudies';
+import { getProjectPath, getProjectUrl } from '../../lib/projectRoutes';
 import { toProjectSlug } from '../../lib/projectSlug';
 import { jumpTo } from '../../lib/scrollControl';
 import { getProjectPreviewImage } from '../../lib/projectPreviews';
@@ -168,7 +169,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(getProjectUrl(slug));
       setCopiedLink(true);
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current);
       copyTimeoutRef.current = setTimeout(() => setCopiedLink(false), 2000);
@@ -758,7 +759,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
             <nav className="case-study-nav" aria-label="Case study pagination">
               {prevProject && (
                 <a
-                  href={`#/projects/${toProjectSlug(prevProject.title)}`}
+                  href={getProjectPath(toProjectSlug(prevProject.title))}
                   className="case-study-nav-card"
                   data-cursor-label="Previous"
                   onPointerEnter={() => preloadCaseStudy(toProjectSlug(prevProject.title))}
@@ -775,7 +776,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
 
               {nextProject && (
                 <a
-                  href={`#/projects/${toProjectSlug(nextProject.title)}`}
+                  href={getProjectPath(toProjectSlug(nextProject.title))}
                   className="case-study-nav-card case-study-nav-card--next"
                   data-cursor-label="Next"
                   onPointerEnter={() => preloadCaseStudy(toProjectSlug(nextProject.title))}

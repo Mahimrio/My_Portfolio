@@ -3,9 +3,11 @@ import ScrollTrigger from 'gsap/ScrollTrigger';
 import Reveal from '../animations/Reveal';
 import RevealHeading from '../animations/RevealHeading';
 import FilterSearchBar from '../ui/FilterSearchBar';
+import ProjectBanner from '../ui/ProjectBanner';
 import SwipeRow from '../ui/SwipeRow';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { preloadCaseStudy } from '../../lib/caseStudies';
+import { getProjectPath } from '../../lib/projectRoutes';
 import { toProjectSlug } from '../../lib/projectSlug';
 import { getProjectCardImage } from '../../lib/projectPreviews';
 import {
@@ -55,7 +57,7 @@ const TagList = ({ tags, skill, limit = Infinity }: TagListProps) => {
 
 const CaseStudyLink = ({ slug }: { slug: string }) => (
   <a
-    href={`#/projects/${slug}`}
+    href={getProjectPath(slug)}
     className="project-overview-cta"
     data-cursor-label="Open"
     onPointerEnter={() => preloadCaseStudy(slug)}
@@ -256,14 +258,7 @@ const ProjectsSection = () => {
                     </div>
 
                     {cardImage && (
-                      <div className="project-card-banner">
-                        <img
-                          src={cardImage}
-                          alt={`${project.title} visual illustration`}
-                          className="project-card-banner-img"
-                          loading="lazy"
-                        />
-                      </div>
+                      <ProjectBanner slug={slug} image={cardImage} title={project.title} />
                     )}
 
                     <div className="project-header">

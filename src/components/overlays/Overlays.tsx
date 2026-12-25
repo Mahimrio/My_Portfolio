@@ -3,12 +3,15 @@ import { createPortal } from 'react-dom';
 import {
   closeOverlay,
   loadCertificateViewer,
+  loadChat,
   loadQuickSearch,
   openQuickSearch,
   overlay,
 } from '../../lib/overlays';
+import { NAVIGATE_EVENT } from '../../lib/projectRoutes';
 
 const QuickSearch = lazy(loadQuickSearch);
+const PortfolioChat = lazy(loadChat);
 const CertificateViewer = lazy(loadCertificateViewer);
 
 interface OverlaysProps {
@@ -33,9 +36,11 @@ const Overlays = ({ motionPaused, onToggleMotion }: OverlaysProps) => {
     window.addEventListener('keydown', onKeyDown);
     // Back or Forward can change the page while an overlay is open.
     window.addEventListener('hashchange', closeOverlay);
+    window.addEventListener(NAVIGATE_EVENT, closeOverlay);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('hashchange', closeOverlay);
+      window.removeEventListener(NAVIGATE_EVENT, closeOverlay);
     };
   }, []);
 
@@ -47,6 +52,7 @@ const Overlays = ({ motionPaused, onToggleMotion }: OverlaysProps) => {
       {current?.kind === 'search' && (
         <QuickSearch motionPaused={motionPaused} onToggleMotion={onToggleMotion} />
       )}
+      {current?.kind === 'chat' && <PortfolioChat />}
       {current?.kind === 'certificate' && (
         <CertificateViewer certificateKey={current.certificateKey} origin={current.origin} />
       )}

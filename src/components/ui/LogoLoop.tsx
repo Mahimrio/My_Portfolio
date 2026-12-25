@@ -70,6 +70,8 @@ export interface LogoLoopProps {
   draggable?: boolean;
   scrollBoost?: number;
   intro?: boolean;
+  /** Stops the automatic movement. Dragging and hovering still work. */
+  paused?: boolean;
   renderItem?: (item: LogoItem, key: Key) => ReactNode;
   ariaLabel?: string;
   className?: string;
@@ -91,6 +93,7 @@ interface LogoLoopConfig {
   draggable: boolean;
   scrollBoost: number;
   intro: boolean;
+  paused: boolean;
   scaleOnHover: boolean;
   labels: LogoLoopLabels;
   links: boolean;
@@ -742,9 +745,10 @@ const createEngine = (
     const dt = st.last ? clamp((now - st.last) / 1000, 0, 0.1) : 0;
     st.last = now;
     const P = st.period;
+    const still = st.reduced || cfg.paused;
     let busy = false;
     if (st.introStart === -1 && !st.introDone && st.visible) {
-      if (cfg.intro && !st.reduced) {
+      if (cfg.intro && !still) {
         st.introStart = now;
       } else {
         st.introDone = true;
@@ -762,8 +766,8 @@ const createEngine = (
     const travel = Math.sign(cfg.speed) || 1;
     const paused = st.focused || (st.hovered && cfg.hoverValue !== undefined);
     const pausedSpeed = st.focused ? 0 : (cfg.hoverValue ?? 0);
-    let target = st.reduced ? 0 : paused ? pausedSpeed * travel * cfg.dirSign : cfg.speed * cfg.dirSign;
-    if (cfg.scrollBoost > 0 && !st.reduced) {
+    let target = still ? 0 : paused ? pausedSpeed * travel * cfg.dirSign : cfg.speed * cfg.dirSign;
+    if (cfg.scrollBoost > 0 && !still) {
       st.scrollVel *= Math.exp(-dt / 0.18);
       if (Math.abs(st.scrollVel) > 1) busy = true;
       target += clamp(st.scrollVel * cfg.scrollBoost, -3000, 3000) * travel * cfg.dirSign;
@@ -785,7 +789,7 @@ const createEngine = (
         st.move = null;
         st.hold = stepTiming(paused ? pausedSpeed : cfg.speed).hold;
       }
-    } else if (cfg.step && !st.reduced) {
+    } else if (cfg.step && !still) {
       const speed = paused ? pausedSpeed : cfg.speed;
       st.velocity = 0;
       if (speed) {
@@ -1129,6 +1133,7 @@ export const LogoLoop = memo<LogoLoopProps>(
     draggable = true,
     scrollBoost = 0,
     intro = true,
+    paused = false,
     renderItem,
     ariaLabel = 'Partner logos',
     className,
@@ -1161,6 +1166,7 @@ export const LogoLoop = memo<LogoLoopProps>(
         draggable,
         scrollBoost,
         intro,
+        paused,
         scaleOnHover,
         labels,
         links: hasLinks,
@@ -1180,6 +1186,7 @@ export const LogoLoop = memo<LogoLoopProps>(
         draggable,
         scrollBoost,
         intro,
+        paused,
         scaleOnHover,
         labels,
         hasLinks,

@@ -38,7 +38,7 @@ const contactInfo = [
   { icon: <EmailIcon />, label: 'Email', value: 'rockrianto231@gmail.com', href: 'mailto:rockrianto231@gmail.com' },
   { icon: <PhoneIcon />, label: 'Phone', value: '+880 1609302952', href: 'tel:+8801609302952' },
   { icon: <LocationIcon />, label: 'Location', value: 'Dhaka, Bangladesh', href: null },
-  { icon: <UniversityIcon />, label: 'University Email', value: 'mahim.cse.20230104015@aust.edu', href: 'mailto:mahim.cse.20230104015@aust.edu' },
+  { icon: <UniversityIcon />, label: 'University Email', value: <>mahim.cse.20230104015@<wbr />aust.edu</>, href: 'mailto:mahim.cse.20230104015@aust.edu' },
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────

@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import IdCardDrop from '../IdCardDrop';
 import HeroPortrait from './HeroPortrait';
 
 interface HeroSectionProps {
@@ -160,11 +159,6 @@ const HeroSection = ({ motionPaused = false }: HeroSectionProps) => {
         </div>
 
         <HeroPortrait paused={motionPaused} />
-      </div>
-
-      {/* Interactive Hanging AUST Student ID Card in the Right Corner Empty Space (Hidden via CSS rule per owner requirements) */}
-      <div className="hero-corner-card">
-        <IdCardDrop />
       </div>
 
       <a

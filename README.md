@@ -26,7 +26,7 @@
 ## Key Features
 
 ### Visual & Interactive Experience
-- **Interactive Canvas 2D Background (`PortfolioBackground`):** Tilt-free rotating 3D 1,800-point starfield with a quiet mask behind hero copy, unified proximity cursor links across both cloud and star particles, click ripples, and a folded cyan/blue wave ribbon — capped at 30 fps with a persistent bottom-left **Pause / Play motion** toggle synced to `prefers-reduced-motion` and tab visibility.
+- **Interactive Canvas 2D Background (`PortfolioBackground`):** Tilt-free rotating 3D 1,800-point starfield with a quiet mask behind hero copy, unified proximity cursor links across both cloud and star particles, click ripples, and a folded cyan/blue wave ribbon — capped at 30 fps with a persistent bottom-left **Pause / Play motion** toggle that stops every looping animation, synced to `prefers-reduced-motion` and tab visibility.
 - **Editorial Hero & 3D Portrait (`HeroPortrait`):** Left-aligned editorial typography with pause-aware role typing and an inline SVG portrait featuring disk grain/grid clipping, floating tech tiles, and true 3D orbital depth occlusion (the orbiting cyan dot travels behind the portrait on the rear arc and in front on the front arc).
 - **Custom `<TargetCursor />`:** Zero-dependency TypeScript/React 19 spring-physics reticle with corner-radius matching, click squeeze, `data-cursor-label` hints, and `mix-blend-mode: difference` — active on fine-pointer devices across public routes and disabled in `#/admin`.
 - **Smooth Venom Theme Switch:** Full dark/light CSS custom-property theming with pre-paint initialization (no flash of wrong theme) and a View Transition API + GSAP polygon-clip reveal originating from the toggle button.
@@ -34,7 +34,7 @@
 
 ### Content & Discovery
 - **Projects Showcase & 3D Flip Cards:** 14 projects in a full-width 3-column grid (6 pinned by default + expandable) featuring bespoke `960×450` midnight-navy vector banner art (`public/projects/cards/*.webp`), click/keyboard 3D flip overviews with nested mouse-wheel scrolling (`allowNestedScroll`), and unified frosted glass styling.
-- **Dedicated Case Study Pages (`#/projects/<slug>`):** Lazy-loaded deep-dive pages with a matching floating capsule navbar, real `1440×900` landing-page screenshots paired with an on-demand interactive live `<iframe>` toggle, Challenge/Solution narratives, 2×2 Key Capabilities, Architecture Notes, a 4-step System Flow timeline, Engineering Highlights, Delivery Snapshot, Previous/Next pagination, and the shared site footer.
+- **Dedicated Case Study Pages (`#/projects/<slug>`):** Lazy-loaded deep-dive pages with a matching floating capsule navbar, real `1440×900` landing-page screenshots paired with an on-demand interactive live `<iframe>` toggle, Challenge/Solution narratives, 2×2 Key Capabilities, a 4-step System Flow timeline, Engineering Highlights, Delivery Snapshot, an Architecture & Delivery breakdown, Previous/Next pagination, and the shared site footer.
 - **Filter & Search Bars:** Reusable pill category filters with live counts and inline search across both **Projects** (`All`, `Academic`, `Hackathon`, `AI Engineering`, `Best of UI/UX`, `Games`) and **Certifications** (`All`, `Honors`, `Courses`, `Participation`, `Podium Finish`).
 - **Certifications & Achievements:** 10 certificates (4 pinned featured + expandable) framed in A4 landscape `1.414 / 1` containers with softly blurred ambient backdrops so both landscape and portrait certificates fill cleanly with zero cropping, alongside 9 competition/hackathon/panelist awards.
 - **Contact & Documents:** EmailJS contact form with an explicit `'idle' | 'sending' | 'success' | 'error'` state machine, direct social links, and downloadable Resume & full CV PDFs.
@@ -51,7 +51,7 @@
 | Layer | Technologies |
 |---|---|
 | **Frontend Core** | React 19, TypeScript ~6.0, Vite 8 |
-| **Motion & Graphics** | HTML5 Canvas 2D, GSAP 3 + `@gsap/react` (ScrollTrigger, Draggable), Lenis Smooth Scroll, View Transition API |
+| **Motion & Graphics** | HTML5 Canvas 2D, GSAP 3 + `@gsap/react` (ScrollTrigger), Motion, Lenis Smooth Scroll, View Transition API |
 | **Styling & Typography** | Global CSS Custom Properties (Dark/Light glassmorphism), Bricolage Grotesque, Plus Jakarta Sans, Instrument Serif, Space Grotesk, JetBrains Mono, Caveat |
 | **Backend & CMS (Optional)** | Supabase (PostgreSQL, Auth, Storage, RLS, Edge Functions), Gemini AI (`portfolio-agent`) |
 | **Integrations** | EmailJS (`@emailjs/browser`) |
@@ -65,7 +65,6 @@
 My_Portfolio/
 ├── .github/workflows/deploy.yml      # GitHub Actions build & Pages deploy (Node 22, OIDC)
 ├── public/
-│   ├── assets/                       # ID card textures (retained in repo)
 │   ├── certificates/                 # Certificate images & PDFs
 │   ├── projects/
 │   │   ├── *.webp                    # 11 captured 1440×900 Case Study landing screenshots
@@ -82,7 +81,7 @@ My_Portfolio/
 │   │   ├── canvas/                   # PortfolioBackground (Canvas 2D) & legacy R3F files
 │   │   ├── pages/                    # ProjectCaseStudyPage (#/projects/<slug>)
 │   │   ├── sections/                 # Hero, HeroPortrait, About, Achievements, Projects, Certificates, Contact, Socials
-│   │   ├── ui/                       # Button, Card, FilterSearchBar, Input
+│   │   ├── ui/                       # Button, Card, FilterSearchBar, FoldSend, Input, LogoLoop
 │   │   ├── CvResumeDropdown.tsx      # GSAP-animated Resume / CV menu
 │   │   ├── Footer.tsx                # Shared footer across homepage & Case Studies
 │   │   ├── Layout.tsx                # Navbar + main + Footer shell
@@ -95,7 +94,7 @@ My_Portfolio/
 │   ├── data/
 │   │   ├── fallbackData.ts           # Typed static portfolio dataset
 │   │   └── projectCaseStudies.ts     # README-grounded technical case studies for all 14 projects
-│   ├── lib/                          # portfolioApi, portfolioFilters, projectPreviews, projectSlug, supabase, themeTransition, colorUtils
+│   ├── lib/                          # portfolioApi, portfolioFilters, projectPreviews, projectSlug, supabase, themeTransition, colorUtils, downloadFile
 │   ├── types/portfolio.ts            # Shared TypeScript interfaces
 │   ├── App.tsx                       # Routing, shared background, TargetCursor & motion toggle
 │   ├── index.css                     # Centralized design tokens, glassmorphism & responsive rules

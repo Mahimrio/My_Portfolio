@@ -699,14 +699,6 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
 
                   {caseStudy && (
                     <>
-                      <div className="case-study-arch-note">
-                        <span className="case-study-sub-label">Architecture Notes</span>
-                        <p className="case-study-arch-text">{caseStudy.architecture}</p>
-                        <span className="case-study-arch-role">
-                          Role: <strong>{project.role}</strong>
-                        </span>
-                      </div>
-
                       <div className="case-study-flow">
                         <span className="case-study-sub-label">System Flow</span>
                         <ol className="case-study-flow-list">
@@ -766,7 +758,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
               <div className="case-study-breakdown-head">
                 <div>
                   <span className="case-study-eyebrow">03 / Case Study Breakdown</span>
-                  <h2 className="case-study-heading">Architecture, Scope &amp; Delivery</h2>
+                  <h2 className="case-study-heading">Architecture &amp; Delivery</h2>
                 </div>
                 <span className="case-study-breakdown-badge">
                   {caseStudy?.isCustom ? 'Full Technical Breakdown' : 'Project Summary'}
@@ -776,14 +768,6 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
               <div className="case-study-bento-grid">
                 <article className="case-study-bento-card">
                   <span className="case-study-bento-num">01</span>
-                  <h3 className="case-study-bento-title">Problem &amp; Context</h3>
-                  <p className="case-study-bento-body">
-                    {caseStudy?.challenge ?? project.description}
-                  </p>
-                </article>
-
-                <article className="case-study-bento-card">
-                  <span className="case-study-bento-num">02</span>
                   <h3 className="case-study-bento-title">System Architecture</h3>
                   <p className="case-study-bento-body">
                     {caseStudy?.architecture ?? `Built as ${project.role} using ${coreStackPreview}.`}
@@ -791,7 +775,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                 </article>
 
                 <article className="case-study-bento-card">
-                  <span className="case-study-bento-num">03</span>
+                  <span className="case-study-bento-num">02</span>
                   <h3 className="case-study-bento-title">Delivery &amp; Outcome</h3>
                   <p className="case-study-bento-body">
                     {caseStudy?.outcome}

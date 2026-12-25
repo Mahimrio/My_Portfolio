@@ -178,16 +178,17 @@ const CertificatesSection = () => {
                 className={`cert-photo-card ${item.featured ? 'is-featured' : ''} ${animClass}`}
                 style={isExtra ? { animationDelay: `${(index - PINNED_CERT_COUNT) * 0.04}s` } : undefined}
               >
+                {item.featured && (
+                  <span className="cert-featured-badge">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                    </svg>
+                    <span>Featured</span>
+                  </span>
+                )}
+
                 {/* 1. Image Preview / Document Box */}
                 <div className="cert-photo-wrapper">
-                  {item.featured && (
-                    <span className="cert-featured-badge">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                      </svg>
-                      <span>Featured</span>
-                    </span>
-                  )}
                   {imageUrl ? (
                     <>
                       <img
@@ -244,7 +245,7 @@ const CertificatesSection = () => {
             onClick={handleToggle}
             aria-expanded={isExpandedActive}
           >
-            <span>{isExpandedActive ? 'Show Less' : `See More Certifications (${certificates.length - PINNED_CERT_COUNT}+)`}</span>
+            <span>{isExpandedActive ? 'Show Less' : `See More Certifications (${certificates.length - PINNED_CERT_COUNT})`}</span>
             <svg
               className={`see-more-chevron ${isExpandedActive ? 'chevron-up' : ''}`}
               width="18"

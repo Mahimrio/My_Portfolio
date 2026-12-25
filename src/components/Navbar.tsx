@@ -423,7 +423,7 @@ const Navbar = () => {
         scaleX: 1,
         ease: 'none',
         scrollTrigger: {
-          trigger: 'body',
+          trigger: document.body,
           start: 'top top',
           end: 'bottom bottom',
           scrub: 0.05,

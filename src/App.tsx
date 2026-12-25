@@ -43,6 +43,11 @@ function App() {
     return () => mq.removeEventListener('change', onMotionPreference);
   }, []);
 
+  // CSS animations outside the hero (button shimmer, footer dot) pause through this root class.
+  useEffect(() => {
+    document.documentElement.classList.toggle('is-motion-paused', motionPaused);
+  }, [motionPaused]);
+
   useEffect(() => {
     const onHashChange = () => {
       const hash = window.location.hash;
@@ -142,7 +147,7 @@ function App() {
               <SmoothScroll>
                 <Layout>
                   <HeroSection motionPaused={motionPaused} />
-                  <AboutSection />
+                  <AboutSection motionPaused={motionPaused} />
                   <AchievementsSection />
                   <ProjectsSection />
                   <CertificatesSection />

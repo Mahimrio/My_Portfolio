@@ -116,7 +116,11 @@ const education = [
 ];
 
 // ─── Component ────────────────────────────────────────────────────────────────
-const AboutSection = () => {
+interface AboutSectionProps {
+  motionPaused?: boolean;
+}
+
+const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
   const { skills } = usePortfolioData();
   const { languageLogos, frameworkLogos, dbToolLogos } = useMemo(() => {
     const languages = skills.filter((s) => s.category === 'languages');
@@ -375,6 +379,7 @@ const AboutSection = () => {
             scrollBoost={0.12}
             draggable
             intro
+            paused={motionPaused}
             ariaLabel="Programming languages"
             className="skills-logoloop"
           />
@@ -393,6 +398,7 @@ const AboutSection = () => {
             scrollBoost={0.12}
             draggable
             intro
+            paused={motionPaused}
             ariaLabel="Frameworks and technologies"
             className="skills-logoloop"
           />
@@ -411,6 +417,7 @@ const AboutSection = () => {
             scrollBoost={0.12}
             draggable
             intro
+            paused={motionPaused}
             ariaLabel="Databases and tools"
             className="skills-logoloop"
           />

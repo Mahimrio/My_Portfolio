@@ -359,7 +359,7 @@ const ProjectsSection = () => {
             onClick={handleToggle}
             aria-expanded={isExpandedActive}
           >
-            <span>{isExpandedActive ? 'Show Less' : `See More Projects (${projects.length - PINNED_COUNT}+)`}</span>
+            <span>{isExpandedActive ? 'Show Less' : `See More Projects (${projects.length - PINNED_COUNT})`}</span>
             <svg
               className={`see-more-chevron ${isExpandedActive ? 'chevron-up' : ''}`}
               width="18"

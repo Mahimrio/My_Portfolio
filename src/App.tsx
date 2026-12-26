@@ -1,5 +1,4 @@
 import { useEffect, useState, Suspense, lazy, type ComponentProps } from 'react';
-import ScrollTrigger from 'gsap/ScrollTrigger';
 import { PortfolioDataProvider } from './context/PortfolioDataContext';
 import Layout from './components/Layout';
 import SmoothScroll from './components/SmoothScroll';
@@ -72,12 +71,7 @@ function App() {
     window.location.hash = '#/';
   };
 
-  const handleLoaderComplete = () => {
-    setLoaderDone(true);
-    requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
-    });
-  };
+  const handleLoaderComplete = () => setLoaderDone(true);
 
   return (
     <PortfolioDataProvider>

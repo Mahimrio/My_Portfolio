@@ -6,4 +6,7 @@ import { projectPages } from './build/projectPages.ts'
 export default defineConfig({
   base: '/My_Portfolio/',
   plugins: [react(), projectPages()],
+  optimizeDeps: {
+    include: ['three'],
+  },
 })

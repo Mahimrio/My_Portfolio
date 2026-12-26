@@ -9,13 +9,13 @@ interface PlayerState {
 }
 
 /** How far below or above the screen a model starts to load. */
-const START_DISTANCE = '900px 0px';
+const START_DISTANCE = '1200px 0px';
 
 /**
  * Keeps one 3D model. It is made once and then stays, so filtering the projects or opening a project page
  * and coming back shows it at once, just as the visitor left it.
  */
-function createPlayer({ load, start }: Showcase) {
+function createPlayer({ slug, load, start }: Showcase) {
   const store = createStore<PlayerState>({ phase: 'loading', report: start });
   const update = (change: Partial<PlayerState>) => store.set({ ...store.get(), ...change });
   const canvas = document.createElement('canvas');
@@ -37,7 +37,10 @@ function createPlayer({ load, start }: Showcase) {
         onReport: (report) => update({ report }),
         onPhase: (phase) => update({ phase }),
       });
-    } catch {
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.error(`[showcase] Failed to load ${slug}:`, error);
+      }
       update({ phase: 'failed' });
     }
   };

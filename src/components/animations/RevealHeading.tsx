@@ -2,7 +2,7 @@ import { Fragment, useRef } from 'react';
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { playEntrance } from '../../lib/motion';
+import { ENTRANCE_START, playEntrance } from '../../lib/motion';
 
 interface RevealHeadingProps {
   children: string;
@@ -36,9 +36,9 @@ const RevealHeading = ({ children, as: Tag = 'h2', className, align }: RevealHea
       );
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 88%',
+        start: ENTRANCE_START,
         once: true,
-        onEnter: () => playEntrance(entrance),
+        onEnter: (self) => playEntrance(entrance, self.getVelocity()),
       });
     },
     { dependencies: [children], scope: ref }

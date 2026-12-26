@@ -47,7 +47,22 @@ const SmoothScroll: React.FC<SmoothScrollProps> = ({ children }) => {
     };
     window.addEventListener('load', handleLoad);
 
+    // Entrances start at measured positions. Anything that changes the page height moves those,
+    // so they are measured again once the height is steady and nobody is scrolling.
+    let timer = 0;
+    let measured = 0;
+    const heightWatcher = new ResizeObserver(([entry]) => {
+      const height = Math.round(entry.contentRect.height);
+      if (height === measured) return;
+      measured = height;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => ScrollTrigger.refresh(true), 200);
+    });
+    heightWatcher.observe(document.body);
+
     return () => {
+      heightWatcher.disconnect();
+      window.clearTimeout(timer);
       cancelAnimationFrame(raf);
       window.removeEventListener('load', handleLoad);
       if (tickerCallback) gsap.ticker.remove(tickerCallback);

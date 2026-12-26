@@ -1,27 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import brandLogo from '../assets/logo.png';
 
+/** How long the bar takes when nothing holds the browser up, in milliseconds. */
+const LOAD_TIME = 1450;
+/** While the browser is busy the bar waits, instead of jumping ahead afterwards. */
+const LONGEST_FRAME = 34;
+const FADE_TIME = 800;
+
 const Loader = ({ onComplete }: { onComplete: () => void }) => {
-  const [progress, setProgress] = useState(0);
+  const barRef = useRef<HTMLDivElement>(null);
+  const percentRef = useRef<HTMLSpanElement>(null);
   const [fadeOut, setFadeOut] = useState(false);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setFadeOut(true);
-          setTimeout(onComplete, 800);
-          return 100;
-        }
-        // Accelerate towards the end
-        const increment = prev < 70 ? Math.random() * 8 + 2 : Math.random() * 3 + 1;
-        return Math.min(prev + increment, 100);
-      });
-    }, 60);
+    let elapsed = 0;
+    let last = performance.now();
+    let frame = 0;
 
-    return () => clearInterval(interval);
-  }, [onComplete]);
+    const tick = (now: number) => {
+      elapsed = Math.min(LOAD_TIME, elapsed + Math.min(now - last, LONGEST_FRAME));
+      last = now;
+      // Fast at first, and slower toward the end.
+      const progress = 1 - (1 - elapsed / LOAD_TIME) ** 2;
+      if (barRef.current) barRef.current.style.transform = `scaleX(${progress})`;
+      if (percentRef.current) percentRef.current.textContent = `${Math.round(progress * 100)}%`;
+      if (elapsed < LOAD_TIME) frame = requestAnimationFrame(tick);
+      else setFadeOut(true);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (!fadeOut) return;
+    const timer = setTimeout(onComplete, FADE_TIME);
+    return () => clearTimeout(timer);
+  }, [fadeOut, onComplete]);
 
   return (
     <div className={`loader-overlay ${fadeOut ? 'loader-fade-out' : ''}`}>
@@ -33,9 +47,11 @@ const Loader = ({ onComplete }: { onComplete: () => void }) => {
           </h1>
         </div>
         <div className="loader-bar-track">
-          <div className="loader-bar-fill" style={{ width: `${progress}%` }} />
+          <div ref={barRef} className="loader-bar-fill" />
         </div>
-        <span className="loader-percent">{Math.round(progress)}%</span>
+        <span ref={percentRef} className="loader-percent">
+          0%
+        </span>
       </div>
     </div>
   );

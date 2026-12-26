@@ -21,7 +21,14 @@
 - **Text on light blue buttons is navy (2026-12-25):** `Live Demo`, `See More` and the dark-mode `View Projects` button (`--hero-btn-text`) use `#06162f` text so they stay readable. Keep the blue shimmer gradients as they are.
 - **Unified frosted glassmorphism cards (2026-12-19):** Per-project multi-color accents were removed from `ProjectsSection.tsx` at the owner's request (the `accent` field stays in `types/portfolio.ts`, `fallbackData.ts`, and Supabase CMS for compatibility). Both `.project-card-face` and `.cert-photo-card` share the same translucent frosted glass gradient, diagonal sheen (`::before`), subtle top-right blue radial highlight (`::after`), restrained icy hover rim, and monochrome `Featured` pill (`#f8fafc` dark mode / `#0f172a` light mode).
 - **3D flip project cards, banners & Case Study pages (2026-12-19):** Clicking (or pressing `Enter`/`Space` on) a project card flips it to `.project-card-back` showing the full project description in `.project-back-content`. Keep `allowNestedScroll: true` enabled in `SmoothScroll.tsx` so mouse-wheel scrolling works inside overflowing card descriptions without dragging the scrollbar. Every project card displays bespoke `960×450` midnight-navy vector banner art (`public/projects/cards/<slug>.webp`), and clicking `Case Study →` opens the lazy-loaded dedicated page at `#/projects/<slug>`.
-- **Project grid & filters (2026-12-19):** `#projects` fills the section width with a **3-column** grid (`2` cols at `<= 1180px`, `1` col at `<= 720px`) and **6 pinned projects** by default (two balanced rows). Filter pills are `All`, `Academic`, `Hackathon`, `AI Engineering` (intentionally **`0`** until the owner adds projects for it later), `Best of UI/UX`, and `Games` (`Zenith Protocol` is tagged `['best-of-ui-ux', 'games']`, not `academic`).
+- **3D featured projects (2026-12-26):** `#projects` shows only **3 featured projects** outside `See More`: DhakaPath, HydroSense-SWOT and OfficeVolt, each with a 3D model visitors can play with. The other 11 are in the grid behind `See More`.
+  - The list, texts and controls are in `src/showcase/showcases.ts`. Each model is one scene file (`cityScene.ts`, `floodScene.ts`, `officeScene.ts`) built with `kit.ts` and run by `stage.ts` (camera, dragging, clicks, labels, quality). They use plain `three` and load only when the visitor comes close.
+  - A model draws only while it is on screen and follows the motion toggle. While paused it still answers clicks.
+  - `players.ts` keeps each model alive after its first start, so filtering or coming back from a project page never loads it twice.
+  - Keep the `await breathe()` calls in the scene files and the steps in `startStage()` apart (`breathe()`, `compileAsync()`): done in one go they freeze the page. `reflections.ts` replaces three's `PMREMGenerator` for the same reason.
+  - `public/projects/showcase/<slug>-dark.webp` and `-light.webp` show only where 3D is not available. Make new ones when a model changes.
+  - The Fire Fighting Bot does not get a 3D model (owner's choice).
+- **Project grid & filters (2026-12-19, grid changed 2026-12-26):** the grid behind `See More`, and the one shown while filtering or searching (all 14 projects), has **3 columns** (`2` at `<= 1180px`, `1` at `<= 720px`). Filter pills are `All`, `Academic`, `Hackathon`, `AI Engineering` (intentionally **`0`** until the owner adds projects for it later), `Best of UI/UX`, and `Games` (`Zenith Protocol` is tagged `['best-of-ui-ux', 'games']`, not `academic`).
 - **Certification grid, framing & filters (2026-12-19):** `#certificates` keeps **4 pinned featured cards** in a 4-column desktop grid with A4 landscape `aspect-ratio: 1.414 / 1` frames and a softly blurred ambient backdrop (`.cert-photo-backdrop`) behind `object-fit: contain` so landscape and portrait certificates fill cleanly with zero white sidebars or cropped text. Filter pills are `All`, `Honors`, `Courses`, `Participation`, and `Podium Finish`. The `Featured` badge sits on the top edge of the card so it never covers a certificate (2026-12-25).
 - **Interactive Canvas 2D background & motion pause (2026-12-19):** Both the homepage and `#/projects/<slug>` Case Study pages share a single lazy-loaded `PortfolioBackground` (tilt-free rotating 3D cloud, all visible nearby cloud & star particles connected to the cursor, click ripples, folded cyan/blue wave ribbon, capped at 30 fps) plus a fixed bottom-left Pause/Play motion toggle synced with `prefers-reduced-motion` and tab visibility. The toggle must stop everything that loops: the background, hero typing and orbit, the skills rows (`LogoLoop` `paused` prop), and the button shimmer and footer dot (through the `is-motion-paused` class on `<html>`). Any new looping animation has to respect it. Neither background mounts on `#/admin`. Legacy `BackgroundCanvas.tsx` and `Particles.tsx` remain in the repo (cursor tilt also removed from `Particles.tsx`) but are no longer imported by `App.tsx`.
 - **Custom `<TargetCursor />` (2026-12-19):** React Bits `<TargetCursor />` (`src/components/TargetCursor.tsx`) is mounted on all public views (`/` and `#/projects/<slug>`), disabled in `#/admin` and on touch devices, and respects `motionPaused` (`spinDuration={motionPaused ? 0 : 2}`).
@@ -68,6 +75,12 @@ src/
 │   ├── projectSlug.ts              `toProjectSlug()` and `getProjectSlugFromHash()` helpers for `#/projects/<slug>` routing
 │   ├── supabase.ts                 Safe Supabase client singleton + resolveAssetUrl() helper
 │   └── themeTransition.ts          View Transition API + GSAP polygon-clip ("venom") theme switch effect
+├── showcase/
+│   ├── showcases.ts                The 3 featured projects: order, texts, controls
+│   ├── stage.ts                    Runs one 3D model in a canvas
+│   ├── players.ts                  Keeps each model alive between visits to the section
+│   ├── kit.ts, reflections.ts      Shapes, theme colours, lights and reflections for the models
+│   └── cityScene.ts, floodScene.ts, officeScene.ts   One 3D model each
 ├── components/
 │   ├── admin/
 │   │   ├── AdminApp.tsx            Lazy-loaded #/admin shell, auth/admin_users guard, and 1-click DB seeding
@@ -89,7 +102,8 @@ src/
 │   │   ├── AboutGrid.tsx           About texts, count-up numbers, Building Now, Latest on GitHub
 │   │   ├── AboutSection.tsx        About cards, scroll-driven Education timeline, draggable `LogoLoop` skill rows, Strengths
 │   │   ├── AchievementsSection.tsx 9 competition, hackathon & panelist awards in responsive card grid
-│   │   ├── ProjectsSection.tsx     14 project cards (6 pinned in 3-col grid + 8 expandable), FilterSearchBar, AI banner art, 3D flip overview, Case Study CTA, Live Demo & View Code links
+│   │   ├── FeaturedProject.tsx     One featured project: its 3D model, controls and texts
+│   │   ├── ProjectsSection.tsx     3 featured projects with 3D models + 11 cards behind See More, FilterSearchBar, AI banner art, 3D flip overview, Case Study CTA, Live Demo & View Code links
 │   │   ├── CertificatesSection.tsx 10 certificates (4 pinned featured + 6 expandable), FilterSearchBar, A4 `1.414/1` blurred-backdrop frames, frosted glass styling
 │   │   ├── ContactSection.tsx      2-column layout + EmailJS form (state machine) with the `FoldSend` submit button
 │   │   └── SocialsSection.tsx      5 social media link cards (LinkedIn, GitHub, WhatsApp, FB, IG)
@@ -216,7 +230,7 @@ public/
 ### Projects (ProjectsSection.tsx & `src/lib/portfolioFilters.ts`)
 ```ts
 { title, subtitle, description, tags: string[], role, github: string | null, live: string | null, inDevelopment?: boolean, featured?: boolean, accent: string }
-// Current (14 projects, 6 pinned in 3-col full-width grid + 8 expandable, unified frosted glass cards + 960×450 banner art in public/projects/cards/<slug>.webp):
+// Current (14 projects, 3 featured with 3D models + 11 in the 3-col grid behind See More, unified frosted glass cards + 960×450 banner art in public/projects/cards/<slug>.webp):
 // Filter pills: All (14), Academic (5), Hackathon (7), AI Engineering (0 — reserved for future), Best of UI/UX (6), Games (1)
 //   Pinned (6):
 //     1. DhakaPath             | live: dhaka-path.vercel.app (Featured, screenshot)         | [hackathon, best-of-ui-ux]

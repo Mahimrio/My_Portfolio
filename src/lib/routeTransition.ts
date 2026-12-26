@@ -38,8 +38,8 @@ function getCardParts(slug: string): Parts {
   if (!card) return {};
   if (card.querySelector('.is-flipped')) return { media: card };
   return {
-    media: card.querySelector<HTMLElement>('.project-card-banner') ?? card,
-    title: card.querySelector<HTMLElement>('.project-card-front .project-title'),
+    media: card.querySelector<HTMLElement>('.project-card-banner, .showcase-stage') ?? card,
+    title: card.querySelector<HTMLElement>('.project-card-front .project-title, .showcase-title'),
   };
 }
 

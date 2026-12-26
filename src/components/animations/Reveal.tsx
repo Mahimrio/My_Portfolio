@@ -5,13 +5,13 @@ import { useGSAP } from '@gsap/react';
 import { playEntrance } from '../../lib/motion';
 
 type RevealDirection = 'up' | 'down' | 'left' | 'right' | 'zoom';
-type RevealDetail = 'wipe' | 'pop' | 'unroll';
+type RevealDetail = 'wipe' | 'pop' | 'unroll' | 'cascade';
 
 interface RevealProps {
   children: React.ReactNode;
   delay?: number;
   direction?: RevealDirection;
-  /** Adds the section's own touch to one piece inside, such as the banner of a project card. */
+  /** Adds the section's own touch to the pieces inside, such as the banner of a project card. */
   detail?: RevealDetail;
   className?: string;
   fullHeight?: boolean;
@@ -42,6 +42,13 @@ const DETAILS: Record<
     at: 0.12,
     from: { clipPath: 'inset(0% 50% 0% 50% round 13px)' },
     to: { clipPath: 'inset(0% 0% 0% 0% round 13px)', duration: 0.8, ease: 'power3.inOut' },
+  },
+  // The texts of a featured project follow one after another.
+  cascade: {
+    target: '.showcase-details > *',
+    at: 0.2,
+    from: { opacity: 0, y: 22 },
+    to: { opacity: 1, y: 0, duration: 0.6, ease: 'power2.out', stagger: 0.07 },
   },
 };
 
@@ -98,12 +105,12 @@ const Reveal: React.FC<RevealProps> = ({
       );
 
       const extra = detail ? DETAILS[detail] : null;
-      const piece = extra ? el.querySelector(extra.target) : null;
-      if (extra && piece) {
+      const pieces = extra ? el.querySelectorAll(extra.target) : [];
+      if (extra && pieces.length > 0) {
         entrance.fromTo(
-          piece,
+          pieces,
           extra.from,
-          { ...extra.to, clearProps: 'transform,clipPath', immediateRender: true },
+          { ...extra.to, clearProps: 'transform,clipPath,opacity', immediateRender: true },
           extra.at
         );
       }

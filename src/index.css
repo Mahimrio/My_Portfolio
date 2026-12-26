@@ -252,12 +252,14 @@ html.is-motion-paused .about-live-dot::after {
   height: 100%;
   background: var(--primary-accent);
   border-radius: 4px;
-  transition: width 0.1s linear;
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 .loader-percent {
   font-family: var(--font-mono);
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
@@ -8534,5 +8536,557 @@ html.is-motion-paused .cert-viewer-bar,
 html.is-motion-paused .cert-viewer-step,
 html.is-motion-paused .cert-viewer-caption,
 html.is-motion-paused .cert-viewer-image {
+  animation: none;
+}
+
+/* ─── Featured projects: 3D models ───────────────────────────────────────── */
+
+.showcase-list {
+  display: grid;
+  gap: 1.75rem;
+  margin-bottom: 1.9rem;
+}
+
+.showcase {
+  --stage-sky: radial-gradient(115% 95% at 50% 12%, #1c3d78 0%, #0e2144 46%, #081226 100%);
+  --stage-glass: rgba(8, 18, 38, 0.62);
+  --stage-edge: rgba(191, 219, 254, 0.2);
+  --stage-fg: #f4f8ff;
+  --stage-muted: #b4c6e2;
+  --stage-chip: rgba(255, 255, 255, 0.1);
+  /* How much of the picture the control bar hides. The camera reads this. */
+  --stage-covered: 94;
+  display: grid;
+  grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+  border: 1px solid rgba(191, 219, 254, 0.16);
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(16, 28, 46, 0.5) 0%, rgba(8, 16, 30, 0.4) 55%, rgba(6, 12, 24, 0.54) 100%);
+  backdrop-filter: blur(22px) saturate(145%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+[data-theme='light'] .showcase {
+  --stage-sky: linear-gradient(180deg, #cfe3ff 0%, #e6f0ff 52%, #f4f8ff 100%);
+  --stage-glass: rgba(255, 255, 255, 0.74);
+  --stage-edge: rgba(30, 64, 120, 0.16);
+  --stage-fg: #0f1f3d;
+  --stage-muted: #455a7a;
+  --stage-chip: rgba(20, 60, 130, 0.08);
+  border-color: rgba(255, 255, 255, 0.82);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.7) 0%, rgba(241, 246, 255, 0.52) 100%);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 20px 50px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.showcase-list > :nth-child(even) .showcase {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.72fr);
+}
+
+.showcase-list > :nth-child(even) .showcase-stage {
+  order: 1;
+}
+
+.showcase-stage {
+  position: relative;
+  min-height: 600px;
+  background: var(--stage-sky);
+  color: var(--stage-fg);
+  overflow: hidden;
+}
+
+/* The office after hours is dark in both themes. */
+.showcase-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(115% 95% at 50% 12%, #1b2f5c 0%, #0b1833 50%, #060d1d 100%);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.showcase-stage.is-night {
+  --stage-glass: rgba(8, 18, 38, 0.62);
+  --stage-edge: rgba(191, 219, 254, 0.2);
+  --stage-fg: #f4f8ff;
+  --stage-muted: #b4c6e2;
+  --stage-chip: rgba(255, 255, 255, 0.1);
+}
+
+.showcase-stage.is-night::before {
+  opacity: 1;
+}
+
+.showcase-frame,
+.showcase-canvas,
+.showcase-labels,
+.showcase-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.showcase-canvas {
+  opacity: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  transition: opacity 0.35s ease;
+}
+
+.showcase-canvas:active {
+  cursor: grabbing;
+}
+
+.showcase-stage:is([data-phase='growing'], [data-phase='playing']) .showcase-canvas {
+  opacity: 1;
+}
+
+/* Labels and controls come when the model stands. */
+.showcase-labels,
+.showcase-tools {
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.showcase-labels {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.showcase-panel {
+  translate: 0 14px;
+  transition: translate 0.45s ease;
+}
+
+.showcase-stage[data-phase='playing'] :is(.showcase-labels, .showcase-tools) {
+  opacity: 1;
+}
+
+.showcase-stage[data-phase='playing'] .showcase-panel {
+  translate: 0 0;
+}
+
+/* Only where 3D is not available. */
+.showcase-poster {
+  object-fit: cover;
+}
+
+/* Shows on slow connections, and waits a moment so that it does not flash on fast ones. */
+.showcase-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  padding-bottom: 0.9rem;
+  color: var(--stage-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  overflow: hidden;
+  animation: showcase-appear 0.4s ease 0.45s backwards;
+}
+
+.showcase-loading::before,
+.showcase-loading::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--stage-chip);
+}
+
+.showcase-loading::after {
+  background: var(--hero-accent);
+  animation: showcase-load 1.3s ease-in-out infinite;
+}
+
+@keyframes showcase-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes showcase-load {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Text attached to places in the model. The script sets `transform`, so this uses `translate`. */
+.showcase-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -100%;
+  padding: 0.28rem 0.62rem;
+  border: 1px solid var(--stage-edge);
+  border-radius: 8px;
+  background: var(--stage-glass);
+  color: var(--stage-fg);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  transition: opacity 0.2s ease, border-color 0.3s ease, background-color 0.3s ease, color 0.3s ease;
+}
+
+.showcase-label[data-tone='warn'] {
+  border-color: #ffb52e;
+  background: #ffb52e;
+  color: #2b1900;
+}
+
+.showcase-label[data-tone='alert'] {
+  border-color: #e02c40;
+  background: #d8283c;
+  color: #ffffff;
+}
+
+.showcase-label--meter {
+  font-size: 0.95rem;
+}
+
+.showcase-label--small {
+  padding: 0.12rem 0.42rem;
+  border-color: #ffb52e;
+  background: #ffb52e;
+  color: #2b1900;
+  font-size: 0.68rem;
+}
+
+.showcase-label--tip {
+  opacity: 0;
+}
+
+.showcase-label--tip.is-shown {
+  opacity: 1;
+}
+
+.showcase-hint {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  pointer-events: none;
+}
+
+.showcase-hint span {
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--stage-edge);
+  border-radius: 999px;
+  background: var(--stage-glass);
+  color: var(--stage-fg);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.showcase-panel {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.8rem 0.75rem 1.1rem;
+  border: 1px solid var(--stage-edge);
+  border-radius: 16px;
+  background: var(--stage-glass);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.showcase-report {
+  display: grid;
+  flex: 1;
+  gap: 0.12rem;
+  min-width: 0;
+  font-family: var(--font-ui);
+}
+
+.showcase-report strong {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.showcase-report > span {
+  color: var(--stage-muted);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.showcase-report strong::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: #1fc79a;
+  vertical-align: 0.08em;
+}
+
+.showcase-report[data-tone='warn'] strong::before {
+  background: #ffb52e;
+}
+
+.showcase-report[data-tone='alert'] strong::before {
+  background: #ff4257;
+}
+
+.showcase-meter {
+  display: block;
+  height: 4px;
+  max-width: 260px;
+  margin-top: 0.4rem;
+  border-radius: 4px;
+  background: var(--stage-chip);
+  overflow: hidden;
+}
+
+.showcase-meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffb52e, #ff5a3d);
+  transform-origin: left;
+  transition: transform 0.5s ease;
+}
+
+.showcase-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.showcase-btn {
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--stage-edge);
+  border-radius: 11px;
+  background: var(--stage-chip);
+  color: var(--stage-fg);
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.showcase-btn:hover {
+  border-color: #65adff;
+}
+
+.showcase-btn.is-on {
+  border-color: #86c2ff;
+  background: #86c2ff;
+  color: #06162f;
+}
+
+.showcase-btn:focus-visible,
+.showcase-slider input:focus-visible {
+  outline: 2px solid #65adff;
+  outline-offset: 2px;
+}
+
+.showcase-slider {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-right: 0.3rem;
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.showcase-slider input {
+  width: 170px;
+  height: 40px;
+  margin: 0;
+  accent-color: #3b8bff;
+  cursor: pointer;
+}
+
+.showcase-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.95rem;
+  padding: 2.2rem 2.1rem;
+}
+
+.showcase-title {
+  margin: 0.35rem 0 -0.5rem;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 2.5vw, 2.6rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.showcase-subtitle {
+  color: var(--hero-accent);
+  font-family: var(--font-ui);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.showcase-text {
+  color: var(--text-secondary);
+  font-size: 0.96rem;
+  line-height: 1.68;
+}
+
+.showcase-role {
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.showcase-role span {
+  margin-right: 0.5rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.showcase-details .project-footer {
+  margin-top: 0.35rem;
+  padding-top: 1.1rem;
+}
+
+@media (max-width: 1180px) {
+  .showcase,
+  .showcase-list > :nth-child(even) .showcase {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .showcase-list > :nth-child(even) .showcase-stage {
+    order: 0;
+  }
+
+  .showcase-stage {
+    min-height: 540px;
+  }
+
+  .showcase-details {
+    padding: 1.7rem 1.6rem;
+  }
+}
+
+/* On phones the controls sit under the model instead of on top of it. */
+@media (max-width: 768px) {
+  .showcase-list {
+    gap: 1.2rem;
+  }
+
+  .showcase {
+    --stage-covered: 0;
+    border-radius: 20px;
+  }
+
+  .showcase-stage {
+    --stage-height: min(92vw, 400px);
+    min-height: 0;
+    padding-top: var(--stage-height);
+  }
+
+  .showcase-frame,
+  .showcase-poster {
+    bottom: auto;
+    height: var(--stage-height);
+  }
+
+  .showcase-loading {
+    top: calc(var(--stage-height) / 2);
+  }
+
+  .showcase-hint {
+    top: 12px;
+    left: 12px;
+  }
+
+  .showcase-hint span {
+    padding: 0.32rem 0.65rem;
+    font-size: 0.72rem;
+  }
+
+  .showcase-hint span + span {
+    display: none;
+  }
+
+  .showcase-label {
+    padding: 0.2rem 0.45rem;
+    font-size: 0.66rem;
+  }
+
+  .showcase-panel {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0 10px 10px;
+    padding: 0.8rem;
+  }
+
+  .showcase-report {
+    align-content: start;
+    min-height: 3.75rem;
+  }
+
+  .showcase-report:has(.showcase-meter) {
+    min-height: 4.5rem;
+  }
+
+  .showcase-controls {
+    justify-content: stretch;
+  }
+
+  .showcase-btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding-inline: 0.7rem;
+  }
+
+  .showcase-slider {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+
+  .showcase-slider input {
+    flex: 1;
+    width: 0;
+  }
+
+  .showcase-details {
+    padding: 1.4rem 1.2rem 1.3rem;
+  }
+}
+
+html.is-motion-paused :is(.showcase-canvas, .showcase-labels, .showcase-tools, .showcase-panel) {
+  transition: none;
+}
+
+html.is-motion-paused .showcase-loading::after {
   animation: none;
 }

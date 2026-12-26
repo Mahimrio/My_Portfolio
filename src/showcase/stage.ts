@@ -1,0 +1,351 @@
+import {
+  ACESFilmicToneMapping,
+  PCFShadowMap,
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Scene,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+  type Intersection,
+  type Object3D,
+} from 'three';
+import { isMotionPaused } from '../lib/motion';
+import { getTheme } from '../lib/theme';
+import { approach, breathe, choose, clamp, type Theme } from './kit';
+import { createReflections } from './reflections';
+import type { ShowcaseReport } from './showcases';
+
+export interface StageFrame {
+  /** Seconds of play. Stands still while motion is paused. */
+  time: number;
+  /** Seconds since the last frame, for changes the visitor asked for. */
+  delta: number;
+  /** The same for things that move by themselves: 0 while motion is paused. */
+  step: number;
+  /** From 0 to 1 while the model builds itself up, and 1 from then on. */
+  intro: number;
+  /** Where the mouse points on the ground. */
+  ground: Vector3 | null;
+}
+
+export interface StageLabel {
+  element: HTMLElement;
+  position: Vector3;
+}
+
+export interface StageTools {
+  theme: Theme;
+  /** Adds text that stays attached to a place in the model. */
+  addLabel: (text: string, position: Vector3, kind?: string) => StageLabel;
+  report: (report: ShowcaseReport) => void;
+}
+
+export interface StageScene {
+  root: Object3D;
+  /** What the camera frames: the middle of the model, and how much room it needs. */
+  view: { center: Vector3; width: number; height: number; azimuth: number; polar: number };
+  /** Height of the plane the mouse points at. */
+  groundHeight?: number;
+  /** Things the mouse can touch. */
+  targets: Object3D[];
+  update: (frame: StageFrame) => void;
+  setTheme: (theme: Theme) => void;
+  hover?: (hit: Intersection | null) => void;
+  press?: (hit: Intersection | null, ground: Vector3 | null) => void;
+  command: (name: string, value: number) => void;
+}
+
+export type SceneFactory = (tools: StageTools) => Promise<StageScene>;
+
+export interface StageOptions {
+  canvas: HTMLCanvasElement;
+  labelLayer: HTMLElement;
+  createScene: SceneFactory;
+  onReport: (report: ShowcaseReport) => void;
+  /** The model starts to build itself up, and a little later it is ready to play with. */
+  onPhase: (phase: 'growing' | 'playing') => void;
+}
+
+export interface Stage {
+  command: (name: string, value?: number) => void;
+  /** Draws at once, for a canvas that has just been put back on the page. */
+  redraw: () => void;
+}
+
+const FIELD_OF_VIEW = 26;
+/** Seconds a model takes to build itself up. */
+const INTRO_TIME = 1.7;
+/** How much of a model has to be on screen before it builds itself up. */
+const SEEN_SHARE = 0.35;
+/** Mouse movement, in pixels, that turns a click into a drag. */
+const DRAG_START = 5;
+/** Shortest time between two pictures, in milliseconds. Screens faster than 90 Hz skip some. */
+const FRAME_TIME = 10.5;
+/** How long a paused model keeps drawing after something changed, in milliseconds. */
+const SETTLE_TIME = 1600;
+
+/** Models start one after another. */
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs one 3D model in a canvas: camera, dragging, clicks, labels and quality.
+ * It only draws while it is on screen, and stands still while motion is paused.
+ */
+async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }: StageOptions): Promise<Stage> {
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  // Reading shader logs makes the browser wait for the graphics card.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
+  renderer.toneMapping = ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+
+  await breathe();
+  const world = new Scene();
+  world.environment = createReflections();
+
+  const labels: StageLabel[] = [];
+  const scene = await createScene({
+    theme: getTheme(),
+    report: onReport,
+    addLabel: (text, position, kind = '') => {
+      const element = document.createElement('span');
+      element.className = `showcase-label ${kind}`;
+      element.textContent = text;
+      labelLayer.append(element);
+      const label = { element, position };
+      labels.push(label);
+      return label;
+    },
+  });
+  world.add(scene.root);
+  await breathe();
+
+  const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 80);
+  const { view } = scene;
+  let azimuth = view.azimuth;
+  let polar = view.polar;
+  let goalAzimuth = azimuth;
+  let goalPolar = polar;
+  let distance = 20;
+  let width = 1;
+  let height = 1;
+
+  const applyTheme = (theme: Theme) => {
+    renderer.toneMappingExposure = choose(theme, [1.18, 0.8]);
+    world.environmentIntensity = choose(theme, [0.36, 0.42]);
+  };
+  applyTheme(getTheme());
+
+  // ─── Size and quality ─────────────────────────────────────────────────────
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.6 : 1.8);
+  let slowFrames = 0;
+
+  const resize = () => {
+    // The canvas has no size while its project is not on the page.
+    if (canvas.clientWidth === 0 || canvas.clientHeight === 0) return;
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(width, height, false);
+    camera.aspect = width / height;
+    // The control bar covers the lowest part of the picture, so the model moves up out of its way.
+    const covered = parseFloat(getComputedStyle(canvas).getPropertyValue('--stage-covered')) || 0;
+    camera.setViewOffset(width, height, 0, covered / 2, width, height);
+    const slope = Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
+    distance = Math.max(view.height / (1 - covered / height), view.width / camera.aspect) / 2 / slope;
+  };
+
+  /** Draws fewer pixels on computers that cannot keep up. */
+  const watchSpeed = (delta: number) => {
+    slowFrames = Math.max(0, slowFrames + (delta > 0.034 ? 1 : -0.6));
+    if (slowFrames < 24 || pixelRatio <= 0.75) return;
+    slowFrames = 0;
+    pixelRatio = Math.max(0.75, pixelRatio * 0.75);
+    resize();
+  };
+
+  // ─── Mouse and touch ──────────────────────────────────────────────────────
+  const raycaster = new Raycaster();
+  const groundPlane = new Plane(new Vector3(0, 1, 0), -(scene.groundHeight ?? 0));
+  const groundPoint = new Vector3();
+  const pointer = new Vector2();
+  let isOver = false;
+  let press: { id: number; x: number; y: number; azimuth: number; polar: number; isDrag: boolean } | null = null;
+
+  const aim = (e: PointerEvent) => {
+    const bounds = canvas.getBoundingClientRect();
+    pointer.set(((e.clientX - bounds.left) / bounds.width) * 2 - 1, 1 - ((e.clientY - bounds.top) / bounds.height) * 2);
+  };
+  const getHit = (): Intersection | null => {
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.intersectObjects(scene.targets, false)[0] ?? null;
+  };
+  const getGround = (): Vector3 | null => {
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.ray.intersectPlane(groundPlane, groundPoint);
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    aim(e);
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, azimuth: goalAzimuth, polar: goalPolar, isDrag: false };
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    aim(e);
+    isOver = e.pointerType === 'mouse';
+    wake();
+    if (!press || press.id !== e.pointerId) return;
+    const [dx, dy] = [e.clientX - press.x, e.clientY - press.y];
+    if (!press.isDrag && Math.hypot(dx, dy) > DRAG_START) {
+      press.isDrag = true;
+      canvas.setPointerCapture(e.pointerId);
+    }
+    if (!press.isDrag) return;
+    goalAzimuth = press.azimuth - dx * 0.007;
+    if (e.pointerType === 'mouse') goalPolar = clamp(press.polar - dy * 0.005, 0.5, 1.36);
+  };
+  const onPointerUp = (e: PointerEvent) => {
+    if (press?.id === e.pointerId && !press.isDrag && intro === 1) {
+      aim(e);
+      scene.press?.(getHit(), getGround());
+      wake();
+    }
+    press = null;
+  };
+  const onPointerLeave = () => {
+    isOver = false;
+    press = null;
+    wake();
+  };
+
+  // ─── Drawing ──────────────────────────────────────────────────────────────
+  const place = new Vector3();
+  let frame = 0;
+  let last = 0;
+  let time = 0;
+  let drawn = 0;
+  let isVisible = false;
+  let activeUntil = 0;
+  /** The model waits with building itself up until enough of it can be seen. */
+  let isSeen = false;
+  let intro = 0;
+
+  const draw = () => {
+    // Everything grows out of the ground, a little too high at first, while the camera swings into place.
+    const left = 1 - intro;
+    scene.root.scale.y = Math.max(0.01, 1 - left * left * (2.1 * left - 1.1));
+    const swing = left ** 3;
+    const angle = azimuth + Math.sin(time * 0.32) * 0.07 + swing * 0.7;
+    camera.position
+      .set(Math.sin(polar) * Math.sin(angle), Math.cos(polar), Math.sin(polar) * Math.cos(angle))
+      .multiplyScalar(distance * (1 + swing * 0.3))
+      .add(view.center);
+    camera.lookAt(view.center);
+    // Shadows are half the work, and nobody sees them move at half speed.
+    renderer.shadowMap.needsUpdate = drawn++ % 2 === 0;
+    renderer.render(world, camera);
+
+    for (const { element, position } of labels) {
+      place.copy(position).project(camera);
+      element.style.transform = `translate3d(${(((place.x + 1) / 2) * width).toFixed(1)}px, ${(((1 - place.y) / 2) * height).toFixed(1)}px, 0)`;
+    }
+  };
+
+  const tick = (now: number) => {
+    frame = 0;
+    if (!isVisible) return;
+    const root = document.documentElement;
+    const isStill = isMotionPaused() || root.classList.contains('is-scroll-locked');
+    if (!isSeen || (isStill && now > activeUntil)) return;
+    if (now - last < FRAME_TIME) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+
+    const delta = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    const step = isStill ? 0 : delta;
+    time += step;
+    azimuth = approach(azimuth, goalAzimuth, 9, delta);
+    polar = approach(polar, goalPolar, 9, delta);
+    if (intro < 1) {
+      if (intro === 0) onPhase('growing');
+      intro = isStill ? 1 : Math.min(1, intro + delta / INTRO_TIME);
+      if (intro === 1) onPhase('playing');
+    }
+    const canPoint = isOver && !press?.isDrag && intro === 1;
+    scene.hover?.(canPoint ? getHit() : null);
+    scene.update({ time, delta, step, intro, ground: canPoint ? getGround() : null });
+    draw();
+    if (!isStill) watchSpeed(delta);
+    frame = requestAnimationFrame(tick);
+  };
+
+  function wake(): void {
+    activeUntil = performance.now() + SETTLE_TIME;
+    if (frame || !isVisible) return;
+    last = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  const redraw = () => {
+    resize();
+    scene.update({ time, delta: 0, step: 0, intro, ground: null });
+    draw();
+    wake();
+  };
+
+  const onThemeChange = () => {
+    const theme = getTheme();
+    applyTheme(theme);
+    scene.setTheme(theme);
+    // Drawn right away, because the theme animation takes its picture of the page now.
+    if (isVisible && isSeen) redraw();
+  };
+
+  resize();
+  scene.update({ time: 0, delta: 0, step: 0, intro, ground: null });
+  await breathe();
+  // The graphics card prepares the materials meanwhile, and the page does not wait for it.
+  await renderer.compileAsync(world, camera);
+  await breathe();
+  // Nobody sees this picture. It hands all shapes to the graphics card.
+  draw();
+  await breathe();
+
+  new ResizeObserver(redraw).observe(canvas);
+  new IntersectionObserver(
+    ([entry]) => {
+      isVisible = entry.isIntersecting;
+      isSeen ||= entry.intersectionRatio >= SEEN_SHARE;
+      if (isVisible) wake();
+    },
+    { threshold: [0, SEEN_SHARE] }
+  ).observe(canvas);
+  new MutationObserver(wake).observe(document.documentElement, { attributeFilter: ['class'] });
+  window.addEventListener('themechange', onThemeChange);
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  canvas.addEventListener('pointerup', onPointerUp);
+  canvas.addEventListener('pointercancel', onPointerLeave);
+  canvas.addEventListener('pointerleave', onPointerLeave);
+  canvas.addEventListener('webglcontextrestored', wake);
+
+  return {
+    command: (name, value = 0) => {
+      scene.command(name, value);
+      wake();
+    },
+    redraw,
+  };
+}
+
+/** Starts a model once the ones before it are ready. */
+export function createStage(options: StageOptions): Promise<Stage> {
+  const stage = queue.then(breathe).then(() => startStage(options));
+  queue = stage.catch(() => undefined);
+  return stage;
+}

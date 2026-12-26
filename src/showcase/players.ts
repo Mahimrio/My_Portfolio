@@ -1,0 +1,81 @@
+import { createStore } from '../lib/createStore';
+import type { Showcase, ShowcaseReport } from './showcases';
+import type { Stage } from './stage';
+
+interface PlayerState {
+  /** `growing` while the model builds itself up. `failed` where 3D is not available. */
+  phase: 'loading' | 'growing' | 'playing' | 'failed';
+  report: ShowcaseReport;
+}
+
+/** How far below or above the screen a model starts to load. */
+const START_DISTANCE = '900px 0px';
+
+/**
+ * Keeps one 3D model. It is made once and then stays, so filtering the projects or opening a project page
+ * and coming back shows it at once, just as the visitor left it.
+ */
+function createPlayer({ load, start }: Showcase) {
+  const store = createStore<PlayerState>({ phase: 'loading', report: start });
+  const update = (change: Partial<PlayerState>) => store.set({ ...store.get(), ...change });
+  const canvas = document.createElement('canvas');
+  const labelLayer = document.createElement('div');
+  canvas.className = 'showcase-canvas';
+  labelLayer.className = 'showcase-labels';
+  let stage: Stage | null = null;
+  let hasStarted = false;
+
+  const begin = async () => {
+    if (hasStarted) return;
+    hasStarted = true;
+    try {
+      const [{ createStage }, scene] = await Promise.all([import('./stage'), load()]);
+      stage = await createStage({
+        canvas,
+        labelLayer,
+        createScene: scene.default,
+        onReport: (report) => update({ report }),
+        onPhase: (phase) => update({ phase }),
+      });
+    } catch {
+      update({ phase: 'failed' });
+    }
+  };
+
+  return {
+    use: store.use,
+    /** Where the visitor left the sliders. */
+    values: new Map<string, number>(),
+    send: (command: string, value?: number) => stage?.command(command, value),
+    /** Puts the model on the page. Returns the function that takes it off again. */
+    show: (frame: HTMLElement) => {
+      frame.append(canvas, labelLayer);
+      stage?.redraw();
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer.disconnect();
+          void begin();
+        },
+        { rootMargin: START_DISTANCE }
+      );
+      observer.observe(frame);
+      return () => {
+        observer.disconnect();
+        canvas.remove();
+        labelLayer.remove();
+      };
+    },
+  };
+}
+
+const players = new Map<string, ReturnType<typeof createPlayer>>();
+
+export function getPlayer(showcase: Showcase) {
+  let player = players.get(showcase.slug);
+  if (!player) {
+    player = createPlayer(showcase);
+    players.set(showcase.slug, player);
+  }
+  return player;
+}

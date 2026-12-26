@@ -13,7 +13,7 @@ interface PortfolioBackgroundProps {
 }
 
 const INTERACTIVE_SELECTOR =
-  'button, a, input, textarea, select, summary, label, [role="button"], [role="menu"], .project-flip-card, .ui-card, .nav-sheet, .nav-cv-menu';
+  'button, a, input, textarea, select, summary, label, [role="button"], [role="menu"], .project-flip-card, .showcase, .ui-card, .nav-sheet, .nav-cv-menu';
 
 let hasLoggedContextFailure = false;
 

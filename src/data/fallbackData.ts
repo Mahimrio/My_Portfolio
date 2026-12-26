@@ -341,45 +341,31 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
   },
 ];
 
+const normalizeCertKey = (value?: string) => value?.trim().toLowerCase().replace(/\s+/g, ' ') ?? '';
+
+/** Fallback dates matched by normalized image path for live Supabase rows that only store a year. */
+export const CERTIFICATE_DATES: Record<string, string> = {
+  'certificates/ai builders congress 2026.jpeg': 'December 26, 2026',
+  'certificates/mu ai builders hackathon 2026.jpeg': 'December 2026',
+  'certificates/nasa space apps challenge.jpeg': 'November 14–15, 2026',
+  'certificates/fastrobox bubt.jpeg': 'November 13, 2026',
+  'certificates/iait national it fest achievement.jpg': 'August 2026',
+  'certificates/iait national it fest.jpeg': 'August 2026',
+  'certificates/mahim abdullah rianto_certificate.jpg': 'August 1, 2026',
+  'certificates/caic volunteer-1.jpeg': 'July 21, 2026',
+  'certificates/iut techathon.jpeg': 'July 10–11, 2026',
+  'certificates/robofusion uftb.png': 'March 2026',
+  'certificates/unpacking ai.png': 'February 15, 2026',
+  'certificates/sciblitz cuet ai hackathon.png': 'November 2025',
+};
+
+export function getCertificateDate(cert: Pick<CertificateItem, 'date' | 'image'>): string {
+  const trimmed = cert.date?.trim() ?? '';
+  if (trimmed && !/^\d{4}$/.test(trimmed)) return trimmed;
+  return CERTIFICATE_DATES[normalizeCertKey(cert.image)] ?? trimmed;
+}
+
 export const FALLBACK_CERTIFICATES: CertificateItem[] = [
-  {
-    title: '3rd IAIT National IT Fest – AI Hackathon Certificate of Achievement',
-    issuer: 'Ideal Association of Informatics and Technology (IAIT) & NCC Bank',
-    date: '2026',
-    description:
-      'Awarded Runner Up in the AI Hackathon segment at the 3rd IAIT National IT Fest 2026, organized by Ideal Association of Informatics and Technology, recognizing exceptional skill and competitive excellence.',
-    image: 'certificates/IAIT National IT Fest Achievement.jpg',
-    link: 'certificates/IAIT National IT Fest Achievement.jpg',
-    accent: '#ef4444',
-    featured: true,
-    previewTags: {
-      topLeft: 'IAIT / NCC',
-      topRight: 'ACHIEVEMENT',
-      heading: '3rd IAIT National IT Fest – AI Hackathon',
-      subtext: 'Presented for securing Runner Up in the AI Hackathon segment',
-      footerText: '★ RUNNER UP ★',
-    },
-    sort_order: 0,
-  },
-  {
-    title: 'FastRoboX 1.0 – IoT Hackathon Certificate of Achievement',
-    issuer: 'IEEE BUBT Student Branch & BUBT',
-    date: '2026',
-    description:
-      'Awarded Second Runner Up (Team AUST_Airgap) in the IoT Hackathon segment of FastRoboX 1.0 – A National Robotics Competition 2026, recognizing technical innovation and competitive excellence.',
-    image: 'certificates/FastRoboX BUBT.jpeg',
-    link: 'certificates/FastRoboX BUBT.jpeg',
-    accent: '#f59e0b',
-    featured: true,
-    previewTags: {
-      topLeft: 'IEEE BUBT',
-      topRight: 'ACHIEVEMENT',
-      heading: 'FastRoboX 1.0 – IoT Hackathon',
-      subtext: 'Presented to AUST_Airgap for securing Second Runner Up',
-      footerText: '★ 2ND RUNNER UP ★',
-    },
-    sort_order: 1,
-  },
   {
     title: '2026 NASA Space Apps Challenge – Galactic Problem Solver',
     issuer: 'NASA Space Apps Challenge',
@@ -397,12 +383,50 @@ export const FALLBACK_CERTIFICATES: CertificateItem[] = [
       subtext: 'Presented for outstanding participation and efforts to address challenges on Earth and in space',
       footerText: '★ GALACTIC PROBLEM SOLVER ★',
     },
+    sort_order: 0,
+  },
+  {
+    title: 'FastRoboX 1.0 – IoT Hackathon Certificate of Achievement',
+    issuer: 'IEEE BUBT Student Branch & BUBT',
+    date: 'November 13, 2026',
+    description:
+      'Awarded Second Runner Up (Team AUST_Airgap) in the IoT Hackathon segment of FastRoboX 1.0 – A National Robotics Competition 2026, recognizing technical innovation and competitive excellence.',
+    image: 'certificates/FastRoboX BUBT.jpeg',
+    link: 'certificates/FastRoboX BUBT.jpeg',
+    accent: '#f59e0b',
+    featured: true,
+    previewTags: {
+      topLeft: 'IEEE BUBT',
+      topRight: 'ACHIEVEMENT',
+      heading: 'FastRoboX 1.0 – IoT Hackathon',
+      subtext: 'Presented to AUST_Airgap for securing Second Runner Up',
+      footerText: '★ 2ND RUNNER UP ★',
+    },
+    sort_order: 1,
+  },
+  {
+    title: '3rd IAIT National IT Fest – AI Hackathon Certificate of Achievement',
+    issuer: 'Ideal Association of Informatics and Technology (IAIT) & NCC Bank',
+    date: 'August 2026',
+    description:
+      'Awarded Runner Up in the AI Hackathon segment at the 3rd IAIT National IT Fest 2026, organized by Ideal Association of Informatics and Technology, recognizing exceptional skill and competitive excellence.',
+    image: 'certificates/IAIT National IT Fest Achievement.jpg',
+    link: 'certificates/IAIT National IT Fest Achievement.jpg',
+    accent: '#ef4444',
+    featured: true,
+    previewTags: {
+      topLeft: 'IAIT / NCC',
+      topRight: 'ACHIEVEMENT',
+      heading: '3rd IAIT National IT Fest – AI Hackathon',
+      subtext: 'Presented for securing Runner Up in the AI Hackathon segment',
+      footerText: '★ RUNNER UP ★',
+    },
     sort_order: 2,
   },
   {
     title: 'RoboFusion 1.0 – Techathon Certificate of Participation',
     issuer: 'UFTB Robotics Club, University of Frontier Technology & Walton',
-    date: '2026',
+    date: 'March 2026',
     description:
       'Awarded for active and enthusiastic participation in WALTON Presents ROBOFUSION 1.0 (Techathon), organized by the UFTB Robotics Club at the University of Frontier Technology, Bangladesh.',
     image: 'certificates/RoboFusion UFTB.png',
@@ -419,9 +443,45 @@ export const FALLBACK_CERTIFICATES: CertificateItem[] = [
     sort_order: 3,
   },
   {
+    title: 'International AI Builders Congress 2026 – Idea to Unicorn (Top 10 of 1,100 Teams)',
+    issuer: 'CloudCamp Bangladesh & Daffodil International University',
+    date: 'December 26, 2026',
+    description:
+      'Awarded a Certificate of Participation after securing Top 10 out of 1,100 national teams (finalist) in the Finsphere AI Domain at Idea to Unicorn during The International AI Builders Congress 2026, organized by CloudCamp Bangladesh and co-organized by Daffodil International University.',
+    image: 'certificates/AI Builders Congress 2026.jpeg',
+    link: 'certificates/AI Builders Congress 2026.jpeg',
+    accent: '#10b981',
+    previewTags: {
+      topLeft: 'CLOUDCAMP / DIU',
+      topRight: 'TOP 10 / 1,100 TEAMS',
+      heading: 'International AI Builders Congress 2026 – Idea to Unicorn',
+      subtext: 'Top 10 out of 1,100 teams in the Finsphere AI Domain',
+      footerText: '★ TOP 10 FINALIST ★',
+    },
+    sort_order: 4,
+  },
+  {
+    title: 'MU Inter-University AI Builders Hackathon 2026 – Final Round (Top 50 of 270+ Teams)',
+    issuer: 'Metropolitan University CSE Society & Phitron',
+    date: 'December 2026',
+    description:
+      'Awarded a Certificate of Participation for competing in the final round as a Top 50 finalist out of 270+ national teams at the Metropolitan University Inter-University AI Builders Hackathon 2026 (MU CSE Fest 2026), powered by Phitron and organized by the Metropolitan University CSE Society.',
+    image: 'certificates/MU AI Builders Hackathon 2026.jpeg',
+    link: 'certificates/MU AI Builders Hackathon 2026.jpeg',
+    accent: '#3b82f6',
+    previewTags: {
+      topLeft: 'MU CSE / PHITRON',
+      topRight: 'TOP 50 / 270+ TEAMS',
+      heading: 'MU Inter-University AI Builders Hackathon 2026',
+      subtext: 'Final round finalist — Top 50 out of 270+ national teams',
+      footerText: '★ TOP 50 FINALIST ★',
+    },
+    sort_order: 5,
+  },
+  {
     title: '3rd IAIT National IT Fest – AI Hackathon Certificate of Participation',
     issuer: 'Ideal Association of Informatics and Technology (IAIT) & NCC Bank',
-    date: '2026',
+    date: 'August 2026',
     description:
       'Successfully participated in the AI Hackathon segment at the 3rd IAIT National IT Fest 2026, recognized for active involvement and remarkable competitive performance.',
     image: 'certificates/IAIT National IT Fest.jpeg',
@@ -434,58 +494,22 @@ export const FALLBACK_CERTIFICATES: CertificateItem[] = [
       subtext: 'Presented for active involvement and remarkable performance in AI Hackathon',
       footerText: '★ OFFICIAL ★',
     },
-    sort_order: 4,
-  },
-  {
-    title: 'SciBlitz 2.0 – AI Hackathon Certificate of Achievement',
-    issuer: 'IEEE CUET Student Branch / SheSTEM',
-    date: '2026',
-    description:
-      'Recognized for developing impactful AI-driven solutions, technical expertise, and collaborative problem-solving in the AI Hackathon at SciBlitz 2.0.',
-    image: 'certificates/Sciblitz CUET AI Hackathon.png',
-    link: 'certificates/Sciblitz CUET AI Hackathon.png',
-    accent: '#3b82f6',
-    previewTags: {
-      topLeft: 'IEEE CUET',
-      topRight: 'CERTIFICATE',
-      heading: 'SciBlitz 2.0 – AI Hackathon',
-      subtext: 'This certificate is proudly presented for excellence in the AI Hackathon at SciBlitz 2.0',
-      footerText: '★ OFFICIAL ★',
-    },
-    sort_order: 5,
-  },
-  {
-    title: 'Unpacking AI – Practical Foundations Certificate',
-    issuer: 'GIZ & Humboldt Institute for Internet and Society',
-    date: '2026',
-    description:
-      'Completed coursework on AI practical foundations, co-designed by the Humboldt Institute for Internet and Society and implemented by GIZ under Digital Skills to Succeed in Asia.',
-    image: 'certificates/Unpacking AI.png',
-    link: 'certificates/Unpacking AI.png',
-    accent: '#3b82f6',
-    previewTags: {
-      topLeft: 'GIZ / HIIG',
-      topRight: 'CERTIFICATE',
-      heading: 'Unpacking AI – Practical Foundations',
-      subtext: 'This certificate is proudly presented for completing the coursework by HIIG & GIZ',
-      footerText: '★ OFFICIAL ★',
-    },
     sort_order: 6,
   },
   {
-    title: 'Techathon 2026 – Hackathon Certificate of Participation',
-    issuer: 'Techathon Nationals & Rover Summit 2026 (Team Prognosis)',
-    date: '2026',
+    title: 'Future-Proof Your Cyber Career – Certificate of Participation',
+    issuer: 'AUST Cybersecurity & AI Club (AUSTCAIC)',
+    date: 'August 1, 2026',
     description:
-      'Participated in the Hackathon segment at Techathon Nationals and Rover Summit 2026, organized by the IUT Robotics Society.',
-    image: 'certificates/IUT Techathon.jpeg',
-    link: 'certificates/IUT Techathon.jpeg',
-    accent: '#3b82f6',
+      'Participated in the seminar "Future-Proof Your Cyber Career: Preparation, Global Opportunities & AI Integration", featuring speaker Mashihoor Rahman, organized by AUSTCAIC.',
+    image: 'certificates/Mahim Abdullah Rianto_Certificate.jpg',
+    link: 'certificates/Mahim Abdullah Rianto_Certificate.jpg',
+    accent: '#0ea5e9',
     previewTags: {
-      topLeft: 'IUT',
+      topLeft: 'AUSTCAIC',
       topRight: 'CERTIFICATE',
-      heading: 'Techathon 2026 – Certificate of Participation',
-      subtext: 'This certificate is proudly presented for participation in Techathon 2026 (Team Prognosis)',
+      heading: 'Future-Proof Your Cyber Career – Certificate of Participation',
+      subtext: 'This certificate is proudly presented for active participation in the AUSTCAIC seminar',
       footerText: '★ OFFICIAL ★',
     },
     sort_order: 7,
@@ -493,7 +517,7 @@ export const FALLBACK_CERTIFICATES: CertificateItem[] = [
   {
     title: 'Securing the Digital Future – Certificate of Participation',
     issuer: 'AUST Cybersecurity & AI Club (AUSTCAIC)',
-    date: '2026',
+    date: 'July 21, 2026',
     description:
       'Participated in an expert-led seminar by Dhaka Bank CISO focusing on digital security, emerging cyber threats, AI integration, and career opportunities.',
     image: 'certificates/CAIC Volunteer-1.jpeg',
@@ -509,22 +533,58 @@ export const FALLBACK_CERTIFICATES: CertificateItem[] = [
     sort_order: 8,
   },
   {
-    title: 'Future-Proof Your Cyber Career – Certificate of Participation',
-    issuer: 'AUST Cybersecurity & AI Club (AUSTCAIC)',
-    date: '2026',
+    title: 'Techathon 2026 – Hackathon Certificate of Participation',
+    issuer: 'Techathon Nationals & Rover Summit 2026 (Team Prognosis)',
+    date: 'July 10–11, 2026',
     description:
-      'Participated in the seminar "Future-Proof Your Cyber Career: Preparation, Global Opportunities & AI Integration", featuring speaker Mashihoor Rahman, organized by AUSTCAIC.',
-    image: 'certificates/Mahim Abdullah Rianto_Certificate.jpg',
-    link: 'certificates/Mahim Abdullah Rianto_Certificate.jpg',
-    accent: '#0ea5e9',
+      'Participated in the Hackathon segment at Techathon Nationals and Rover Summit 2026, organized by the IUT Robotics Society.',
+    image: 'certificates/IUT Techathon.jpeg',
+    link: 'certificates/IUT Techathon.jpeg',
+    accent: '#3b82f6',
     previewTags: {
-      topLeft: 'AUSTCAIC',
+      topLeft: 'IUT',
       topRight: 'CERTIFICATE',
-      heading: 'Future-Proof Your Cyber Career – Certificate of Participation',
-      subtext: 'This certificate is proudly presented for active participation in the AUSTCAIC seminar',
+      heading: 'Techathon 2026 – Certificate of Participation',
+      subtext: 'This certificate is proudly presented for participation in Techathon 2026 (Team Prognosis)',
       footerText: '★ OFFICIAL ★',
     },
     sort_order: 9,
+  },
+  {
+    title: 'Unpacking AI – Practical Foundations Certificate',
+    issuer: 'GIZ & Humboldt Institute for Internet and Society',
+    date: 'February 15, 2026',
+    description:
+      'Completed coursework on AI practical foundations, co-designed by the Humboldt Institute for Internet and Society and implemented by GIZ under Digital Skills to Succeed in Asia.',
+    image: 'certificates/Unpacking AI.png',
+    link: 'certificates/Unpacking AI.png',
+    accent: '#3b82f6',
+    previewTags: {
+      topLeft: 'GIZ / HIIG',
+      topRight: 'CERTIFICATE',
+      heading: 'Unpacking AI – Practical Foundations',
+      subtext: 'This certificate is proudly presented for completing the coursework by HIIG & GIZ',
+      footerText: '★ OFFICIAL ★',
+    },
+    sort_order: 10,
+  },
+  {
+    title: 'SciBlitz 2.0 – AI Hackathon Certificate of Achievement',
+    issuer: 'IEEE CUET Student Branch / SheSTEM',
+    date: 'November 2025',
+    description:
+      'Recognized for developing impactful AI-driven solutions, technical expertise, and collaborative problem-solving in the AI Hackathon at SciBlitz 2.0.',
+    image: 'certificates/Sciblitz CUET AI Hackathon.png',
+    link: 'certificates/Sciblitz CUET AI Hackathon.png',
+    accent: '#3b82f6',
+    previewTags: {
+      topLeft: 'IEEE CUET',
+      topRight: 'CERTIFICATE',
+      heading: 'SciBlitz 2.0 – AI Hackathon',
+      subtext: 'This certificate is proudly presented for excellence in the AI Hackathon at SciBlitz 2.0',
+      footerText: '★ OFFICIAL ★',
+    },
+    sort_order: 11,
   },
 ];
 

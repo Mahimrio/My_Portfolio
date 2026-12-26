@@ -21,6 +21,47 @@ export type { CertificateItem };
 
 const PINNED_CERT_COUNT = 4;
 
+const MONTH_INDEX: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+const parseCertificateTimestamp = (label: string): number => {
+  if (!label) return 0;
+  const yearMatch = label.match(/\b(20\d{2})\b/);
+  if (!yearMatch) return 0;
+  const year = Number(yearMatch[1]);
+  const tokens: string[] = label.toLowerCase().match(/[a-z]+/g) ?? [];
+  const monthToken = tokens.find((token) => token in MONTH_INDEX);
+  const month = monthToken ? MONTH_INDEX[monthToken] : 0;
+  const withoutYear = label.replace(/\b20\d{2}\b/g, '');
+  const dayMatch = withoutYear.match(/\b([1-3]?\d)\b/);
+  const day = dayMatch ? Number(dayMatch[1]) : month > 0 ? 15 : 0;
+  return year * 10000 + month * 100 + day;
+};
+
 // Default Certificate Placeholder Graphic
 const DefaultCertificateGraphic = ({ tags }: { tags?: CertificateItem['previewTags'] }) => {
   const topLeft = tags?.topLeft || 'AUST';
@@ -83,21 +124,38 @@ const CertificatesSection = () => {
     }));
   }, [certificates]);
 
+  const sortedCertificates = useMemo(() => {
+    const compare = (a: CertificateItem, b: CertificateItem) => {
+      if (Boolean(a.featured) !== Boolean(b.featured)) return a.featured ? -1 : 1;
+      const diff = parseCertificateTimestamp(b.date) - parseCertificateTimestamp(a.date);
+      if (diff !== 0) return diff;
+      return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+    };
+    return [...certificates].sort(compare);
+  }, [certificates]);
+
   const filteredCertificates = useMemo(() => {
-    return certificates.filter((cert) => {
-      if (activeFilter !== 'all') {
-        const cats = getCertificateCategories(cert);
-        if (!cats.includes(activeFilter)) return false;
-      }
-      if (trimmedQuery) {
-        const searchable = [cert.title, cert.issuer, cert.date, cert.description]
-          .join(' ')
-          .toLowerCase();
-        if (!searchable.includes(trimmedQuery)) return false;
-      }
-      return true;
-    });
-  }, [certificates, activeFilter, trimmedQuery]);
+    return sortedCertificates
+      .filter((cert) => {
+        if (activeFilter !== 'all') {
+          const cats = getCertificateCategories(cert);
+          if (!cats.includes(activeFilter)) return false;
+        }
+        if (trimmedQuery) {
+          const searchable = [cert.title, cert.issuer, cert.date, cert.description]
+            .join(' ')
+            .toLowerCase();
+          if (!searchable.includes(trimmedQuery)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const diff = parseCertificateTimestamp(b.date) - parseCertificateTimestamp(a.date);
+        if (diff !== 0) return diff;
+        if (Boolean(a.featured) !== Boolean(b.featured)) return a.featured ? -1 : 1;
+        return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+      });
+  }, [sortedCertificates, activeFilter, trimmedQuery]);
 
   useEffect(() => {
     const rafId = requestAnimationFrame(() => {
@@ -111,14 +169,14 @@ const CertificatesSection = () => {
     pinnedCount: PINNED_CERT_COUNT,
     showAll,
     setShowAll,
-    images: certificates.slice(PINNED_CERT_COUNT).map((cert) => getCertificateThumb(cert.image)),
+    images: sortedCertificates.slice(PINNED_CERT_COUNT).map((cert) => getCertificateThumb(cert.image)),
   });
 
   const visibleCertificates = isFiltering
     ? filteredCertificates
     : isRow || showAll
-      ? certificates
-      : certificates.slice(0, PINNED_CERT_COUNT);
+      ? sortedCertificates
+      : sortedCertificates.slice(0, PINNED_CERT_COUNT);
 
   const resetFilters = () => {
     setActiveFilter('all');

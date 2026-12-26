@@ -6,11 +6,13 @@ export const CERTIFICATE_THUMB_SIZE = 1000;
 
 /** Certificates that have a small WebP copy in public/certificates/thumbs. */
 const CERTIFICATE_THUMBS: ReadonlySet<string> = new Set([
+  'AI Builders Congress 2026',
   'CAIC Volunteer-1',
   'FastRoboX BUBT',
   'IAIT National IT Fest',
   'IAIT National IT Fest Achievement',
   'IUT Techathon',
+  'MU AI Builders Hackathon 2026',
   'Mahim Abdullah Rianto_Certificate',
   'NASA Space Apps Challenge',
   'RoboFusion UFTB',
@@ -32,6 +34,8 @@ export const getCertificateKey = (cert: CertificateItem): string => cert.id ?? c
 /** The one award whose event is named differently on its certificate. */
 const EVENT_ALIASES: { award: RegExp; certificate: RegExp }[] = [
   { award: /iut techathon/i, certificate: /techathon (?:2026|nationals)/i },
+  { award: /ai builders congress/i, certificate: /ai builders congress/i },
+  { award: /mu ai builders hackathon/i, certificate: /ai builders hackathon/i },
 ];
 
 /**

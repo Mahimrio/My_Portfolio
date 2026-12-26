@@ -6,6 +6,7 @@ export interface AchievementItem {
   category: string;
   event: string;
   scope: string;
+  date?: string;
   accent: string;
   icon: AchievementIcon;
   sort_order?: number;

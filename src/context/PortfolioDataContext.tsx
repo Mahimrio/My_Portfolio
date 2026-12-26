@@ -41,6 +41,16 @@ const EMPTY_COUNTS: PortfolioDbCounts = {
   skills: 0,
 };
 
+const achievementKey = (item: Pick<AchievementItem, 'event' | 'category'>) =>
+  `${item.event.trim().toLowerCase().replace(/\s+/g, ' ')}::${item.category.trim().toLowerCase().replace(/\s+/g, ' ')}`;
+
+const mergeAchievements = (live: AchievementItem[], fallback: AchievementItem[]): AchievementItem[] => {
+  if (live.length === 0) return fallback;
+  const seen = new Set(live.map(achievementKey));
+  const missing = fallback.filter((item) => !seen.has(achievementKey(item)));
+  return missing.length > 0 ? [...live, ...missing] : live;
+};
+
 const PortfolioDataContext = createContext<PortfolioDataContextValue>({
   achievements: FALLBACK_ACHIEVEMENTS,
   projects: FALLBACK_PROJECTS,
@@ -69,7 +79,7 @@ export const PortfolioDataProvider = ({ children }: { children: ReactNode }) => 
       setDbCounts(live.dbCounts);
 
       // Keep fallback data for any table not yet seeded in Supabase
-      setAchievements(live.achievements.length > 0 ? live.achievements : FALLBACK_ACHIEVEMENTS);
+      setAchievements(mergeAchievements(live.achievements, FALLBACK_ACHIEVEMENTS));
       setProjects(live.projects.length > 0 ? live.projects : FALLBACK_PROJECTS);
       setCertificates(live.certificates.length > 0 ? live.certificates : FALLBACK_CERTIFICATES);
       setSkills(live.skills.length > 0 ? live.skills : FALLBACK_SKILLS);
@@ -101,7 +111,7 @@ export const PortfolioDataProvider = ({ children }: { children: ReactNode }) => 
       .then((live) => {
         if (!active) return;
         setDbCounts(live.dbCounts);
-        setAchievements(live.achievements.length > 0 ? live.achievements : FALLBACK_ACHIEVEMENTS);
+        setAchievements(mergeAchievements(live.achievements, FALLBACK_ACHIEVEMENTS));
         setProjects(live.projects.length > 0 ? live.projects : FALLBACK_PROJECTS);
         setCertificates(live.certificates.length > 0 ? live.certificates : FALLBACK_CERTIFICATES);
         setSkills(live.skills.length > 0 ? live.skills : FALLBACK_SKILLS);

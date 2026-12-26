@@ -33,6 +33,7 @@ function mapAchievementRow(row: Record<string, unknown>): AchievementItem {
     category: String(row.category ?? ''),
     event: String(row.event ?? ''),
     scope: String(row.scope ?? ''),
+    date: row.date ? String(row.date) : undefined,
     accent: String(row.accent ?? '#3b82f6'),
     icon: (row.icon as AchievementIcon) || 'star',
     sort_order: typeof row.sort_order === 'number' ? row.sort_order : 0,

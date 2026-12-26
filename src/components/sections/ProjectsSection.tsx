@@ -152,30 +152,56 @@ const ProjectsSection = () => {
     });
   }, [projects, activeFilter, skill, trimmedQuery]);
 
-  // Three projects have a 3D model and always show. The others wait behind "See More".
-  const { featured, others } = useMemo(() => {
-    const featured = SHOWCASES.flatMap((showcase) => {
-      const project = projects.find((item) => toProjectSlug(item.title) === showcase.slug);
-      return project ? [{ showcase, project }] : [];
-    });
-    const others = projects.filter((item) => !featured.some(({ project }) => project === item));
-    return { featured, others };
+  // Five projects show in 3D right away. ShasthyaHub-AI's 3D model and the remaining cards live inside "More Builds".
+  const { featured, moreShowcases, others } = useMemo(() => {
+    const match = (list: typeof SHOWCASES) =>
+      list.flatMap((showcase) => {
+        const project = projects.find((item) => toProjectSlug(item.title) === showcase.slug);
+        return project ? [{ showcase, project }] : [];
+      });
+    const featured = match(SHOWCASES.filter((item) => !item.inMoreBuilds));
+    const moreShowcases = match(SHOWCASES.filter((item) => item.inMoreBuilds));
+    const shown = new Set([...featured, ...moreShowcases].map(({ project }) => project));
+    const others = projects.filter((item) => !shown.has(item));
+    return { featured, moreShowcases, others };
   }, [projects]);
 
+  const moreCount = moreShowcases.length + others.length;
+
   useEffect(() => {
-    const rafId = requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
+    let cancelled = false;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const refresh = () => {
+      if (!cancelled) ScrollTrigger.refresh();
+    };
+
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(refresh);
     });
-    return () => cancelAnimationFrame(rafId);
-  }, [activeFilter, skill, trimmedQuery]);
+    document.fonts?.ready.then(refresh);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [activeFilter, skill, trimmedQuery, featured.length, moreShowcases.length, isRow]);
 
   const { toggle, preload, isExpanded } = useExpandGrid({
-    gridSelector: '.projects-grid',
+    gridSelector: '.projects-more-wrap',
     pinnedCount: 0,
+    itemSelector: '.showcase, .projects-grid > *',
     showAll,
     setShowAll: (next) => updateProjectsView({ showAll: next }),
     images: others.map((project) => getProjectCardImage(toProjectSlug(project.title))),
   });
+
+  const preloadMore = () => {
+    void preload();
+    moreShowcases.forEach(({ showcase }) => void showcase.load());
+  };
 
   const toggleFlip = (title: string) => {
     setFlippedCards((prev) => ({
@@ -185,6 +211,7 @@ const ProjectsSection = () => {
   };
 
   const visibleProjects = isFiltering ? filteredProjects : isRow || showAll ? others : [];
+  const showMoreContent = !isFiltering && (isRow || showAll);
 
   const resetFilters = () => updateProjectsView({ filter: 'all', query: '', skill: null });
 
@@ -196,7 +223,7 @@ const ProjectsSection = () => {
           <p className="projects-flip-hint-text">
             {isFiltering
               ? 'Click anywhere on a card to flip, or open Case Study for full details'
-              : 'Play with three of my projects in 3D, then flip through the rest'}
+              : 'Play with five featured projects in 3D, or open More Builds for more'}
           </p>
         </Reveal>
       </div>
@@ -237,164 +264,316 @@ const ProjectsSection = () => {
         </div>
       )}
 
-      {isFiltering && visibleProjects.length === 0 ? (
-        <div className="filter-empty-state">
-          <p className="filter-empty-text">
-            No projects match your current filter{trimmedQuery ? ` for "${searchQuery.trim()}"` : ''}.
-          </p>
-          <button type="button" className="filter-reset-btn" onClick={resetFilters}>
-            Reset Filters
-          </button>
-        </div>
-      ) : (
-        <SwipeRow
-          className="projects-grid"
-          label="projects"
-          count={visibleProjects.length}
-          resetKey={`${activeFilter}|${skill ?? ''}|${trimmedQuery}`}
-        >
-          {visibleProjects.map((project, index) => {
-            const isExtra = !isFiltering && !isRow;
-            const rowStagger = (index % 3) * 0.08;
-            const isFlipped = !!flippedCards[project.title];
-            const slug = toProjectSlug(project.title);
-            const cardImage = getProjectCardImage(slug);
+      {isFiltering ? (
+        visibleProjects.length === 0 ? (
+          <div className="filter-empty-state">
+            <p className="filter-empty-text">
+              No projects match your current filter{trimmedQuery ? ` for "${searchQuery.trim()}"` : ''}.
+            </p>
+            <button type="button" className="filter-reset-btn" onClick={resetFilters}>
+              Reset Filters
+            </button>
+          </div>
+        ) : (
+          <SwipeRow
+            className="projects-grid"
+            label="projects"
+            count={visibleProjects.length}
+            resetKey={`${activeFilter}|${skill ?? ''}|${trimmedQuery}`}
+          >
+            {visibleProjects.map((project, index) => {
+              const rowStagger = (index % 3) * 0.08;
+              const isFlipped = !!flippedCards[project.title];
+              const slug = toProjectSlug(project.title);
+              const cardImage = getProjectCardImage(slug);
 
-            return (
-              <Reveal
-                key={project.id ?? project.title}
-                direction="up"
-                delay={rowStagger}
-                detail="wipe"
-                disabled={isFiltering || isExtra}
-                fullHeight
-              >
-              <div
-                className="project-flip-card"
-                data-project-card={slug}
-                data-glow
-              >
-                <div
-                  className={`project-flip-inner ${isFlipped ? 'is-flipped' : ''}`}
-                  onClick={() => {
-                    if (window.getSelection()?.toString()) return;
-                    toggleFlip(project.title);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      toggleFlip(project.title);
-                    }
-                  }}
-                  tabIndex={0}
-                  role="button"
-                  data-cursor-label={isFlipped ? 'Flip Back' : 'Flip'}
-                  aria-label={`${project.title} card, click to ${isFlipped ? 'flip back to summary' : 'flip and read full overview'}`}
+              return (
+                <Reveal
+                  key={project.id ?? project.title}
+                  direction="up"
+                  delay={rowStagger}
+                  detail="wipe"
+                  disabled
+                  fullHeight
                 >
-                  {/* ─── FRONT FACE ─── */}
-                  <div className="project-card-face project-card-front">
-                    <div className="project-meta-row">
-                      <div className="project-badges">
-                        {featured.some((item) => item.project === project) ? (
-                          <span className="project-pill project-pill--primary">Featured</span>
-                        ) : (
-                          <span className="project-pill project-pill--index">
-                            Project {String(projects.indexOf(project) + 1).padStart(2, '0')}
-                          </span>
+                  <div
+                    className="project-flip-card"
+                    data-project-card={slug}
+                    data-glow
+                  >
+                    <div
+                      className={`project-flip-inner ${isFlipped ? 'is-flipped' : ''}`}
+                      onClick={() => {
+                        if (window.getSelection()?.toString()) return;
+                        toggleFlip(project.title);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          toggleFlip(project.title);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="button"
+                      data-cursor-label={isFlipped ? 'Flip Back' : 'Flip'}
+                      aria-label={`${project.title} card, click to ${isFlipped ? 'flip back to summary' : 'flip and read full overview'}`}
+                    >
+                      {/* ─── FRONT FACE ─── */}
+                      <div className="project-card-face project-card-front">
+                        <div className="project-meta-row">
+                          <div className="project-badges">
+                            {featured.some((item) => item.project === project) ? (
+                              <span className="project-pill project-pill--primary">Featured</span>
+                            ) : (
+                              <span className="project-pill project-pill--index">
+                                Project {String(projects.indexOf(project) + 1).padStart(2, '0')}
+                              </span>
+                            )}
+                            {project.inDevelopment && (
+                              <span className="project-pill project-pill--status">In Dev</span>
+                            )}
+                          </div>
+                          <div className="project-role-meta">
+                            <span className="project-role-label">Role</span>
+                            <span className="project-role-value">{project.role}</span>
+                          </div>
+                        </div>
+
+                        {cardImage && (
+                          <ProjectBanner slug={slug} image={cardImage} title={project.title} />
                         )}
-                        {project.inDevelopment && (
-                          <span className="project-pill project-pill--status">In Dev</span>
-                        )}
+
+                        <div className="project-header">
+                          <h3 className="project-title">{project.title}</h3>
+                          <p className="project-subtitle">{project.subtitle}</p>
+                        </div>
+
+                        <p className="project-summary">{project.description}</p>
+
+                        <div className="project-stack-panel">
+                          <span className="project-stack-label">Tech Stack</span>
+                          <TagList
+                            tags={project.tags}
+                            skill={skill}
+                            limit={isRow ? PHONE_TAG_COUNT : undefined}
+                          />
+                        </div>
+
+                        <div className="project-footer">
+                          <CaseStudyLink slug={slug} />
+
+                          <ProjectLinks project={project} />
+                        </div>
                       </div>
-                      <div className="project-role-meta">
-                        <span className="project-role-label">Role</span>
-                        <span className="project-role-value">{project.role}</span>
+
+                      {/* ─── BACK FACE ─── */}
+                      <div className="project-card-face project-card-back">
+                        <div className="project-back-header">
+                          <div>
+                            <span className="project-back-eyebrow">Case Study</span>
+                            <h3 className="project-title project-title--back">{project.title}</h3>
+                          </div>
+                          <button
+                            type="button"
+                            className="project-flip-back-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleFlip(project.title);
+                            }}
+                            aria-label={`Flip ${project.title} card back to front`}
+                          >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                              <path d="M21 3v5h-5" />
+                              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                              <path d="M8 21H3v-5" />
+                            </svg>
+                            <span>Back</span>
+                          </button>
+                        </div>
+
+                        <div className="project-back-content">
+                          <p className="project-description project-description--full">
+                            {project.description}
+                          </p>
+                        </div>
+
+                        <div className="project-footer">
+                          <CaseStudyLink slug={slug} />
+
+                          <ProjectLinks project={project} />
+                        </div>
                       </div>
-                    </div>
-
-                    {cardImage && (
-                      <ProjectBanner slug={slug} image={cardImage} title={project.title} />
-                    )}
-
-                    <div className="project-header">
-                      <h3 className="project-title">{project.title}</h3>
-                      <p className="project-subtitle">{project.subtitle}</p>
-                    </div>
-
-                    <p className="project-summary">{project.description}</p>
-
-                    <div className="project-stack-panel">
-                      <span className="project-stack-label">Tech Stack</span>
-                      <TagList
-                        tags={project.tags}
-                        skill={skill}
-                        limit={isRow ? PHONE_TAG_COUNT : undefined}
-                      />
-                    </div>
-
-                    <div className="project-footer">
-                      <CaseStudyLink slug={slug} />
-
-                      <ProjectLinks project={project} />
                     </div>
                   </div>
+                </Reveal>
+              );
+            })}
+          </SwipeRow>
+        )
+      ) : (
+        <div className="projects-more-wrap">
+          {showMoreContent && moreShowcases.length > 0 && (
+            <div className="showcase-list showcase-list--more">
+              {moreShowcases.map(({ showcase, project }) => (
+                <FeaturedProject key={showcase.slug} project={project} showcase={showcase}>
+                  <TagList tags={project.tags} skill={null} limit={isRow ? PHONE_TAG_COUNT : undefined} />
+                  <div className="project-footer">
+                    <CaseStudyLink slug={showcase.slug} />
+                    <ProjectLinks project={project} />
+                  </div>
+                </FeaturedProject>
+              ))}
+            </div>
+          )}
 
-                  {/* ─── BACK FACE ─── */}
-                  <div className="project-card-face project-card-back">
-                    <div className="project-back-header">
-                      <div>
-                        <span className="project-back-eyebrow">Case Study</span>
-                        <h3 className="project-title project-title--back">{project.title}</h3>
-                      </div>
-                      <button
-                        type="button"
-                        className="project-flip-back-btn"
-                        onClick={(e) => {
-                          e.stopPropagation();
+          {showMoreContent && (
+            <SwipeRow
+              className="projects-grid"
+              label="projects"
+              count={visibleProjects.length}
+              resetKey={`${activeFilter}|${skill ?? ''}|${trimmedQuery}`}
+            >
+              {visibleProjects.map((project, index) => {
+                const isExtra = !isRow;
+                const rowStagger = (index % 3) * 0.08;
+                const isFlipped = !!flippedCards[project.title];
+                const slug = toProjectSlug(project.title);
+                const cardImage = getProjectCardImage(slug);
+
+                return (
+                  <Reveal
+                    key={project.id ?? project.title}
+                    direction="up"
+                    delay={rowStagger}
+                    detail="wipe"
+                    disabled={isExtra}
+                    fullHeight
+                  >
+                    <div
+                      className="project-flip-card"
+                      data-project-card={slug}
+                      data-glow
+                    >
+                      <div
+                        className={`project-flip-inner ${isFlipped ? 'is-flipped' : ''}`}
+                        onClick={() => {
+                          if (window.getSelection()?.toString()) return;
                           toggleFlip(project.title);
                         }}
-                        aria-label={`Flip ${project.title} card back to front`}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleFlip(project.title);
+                          }
+                        }}
+                        tabIndex={0}
+                        role="button"
+                        data-cursor-label={isFlipped ? 'Flip Back' : 'Flip'}
+                        aria-label={`${project.title} card, click to ${isFlipped ? 'flip back to summary' : 'flip and read full overview'}`}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
-                          <path d="M21 3v5h-5" />
-                          <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
-                          <path d="M8 21H3v-5" />
-                        </svg>
-                        <span>Back</span>
-                      </button>
-                    </div>
+                        {/* ─── FRONT FACE ─── */}
+                        <div className="project-card-face project-card-front">
+                          <div className="project-meta-row">
+                            <div className="project-badges">
+                              <span className="project-pill project-pill--index">
+                                Project {String(projects.indexOf(project) + 1).padStart(2, '0')}
+                              </span>
+                              {project.inDevelopment && (
+                                <span className="project-pill project-pill--status">In Dev</span>
+                              )}
+                            </div>
+                            <div className="project-role-meta">
+                              <span className="project-role-label">Role</span>
+                              <span className="project-role-value">{project.role}</span>
+                            </div>
+                          </div>
 
-                    <div className="project-back-content">
-                      <p className="project-description project-description--full">
-                        {project.description}
-                      </p>
-                    </div>
+                          {cardImage && (
+                            <ProjectBanner slug={slug} image={cardImage} title={project.title} />
+                          )}
 
-                    <div className="project-footer">
-                      <CaseStudyLink slug={slug} />
+                          <div className="project-header">
+                            <h3 className="project-title">{project.title}</h3>
+                            <p className="project-subtitle">{project.subtitle}</p>
+                          </div>
 
-                      <ProjectLinks project={project} />
+                          <p className="project-summary">{project.description}</p>
+
+                          <div className="project-stack-panel">
+                            <span className="project-stack-label">Tech Stack</span>
+                            <TagList
+                              tags={project.tags}
+                              skill={skill}
+                              limit={isRow ? PHONE_TAG_COUNT : undefined}
+                            />
+                          </div>
+
+                          <div className="project-footer">
+                            <CaseStudyLink slug={slug} />
+
+                            <ProjectLinks project={project} />
+                          </div>
+                        </div>
+
+                        {/* ─── BACK FACE ─── */}
+                        <div className="project-card-face project-card-back">
+                          <div className="project-back-header">
+                            <div>
+                              <span className="project-back-eyebrow">Case Study</span>
+                              <h3 className="project-title project-title--back">{project.title}</h3>
+                            </div>
+                            <button
+                              type="button"
+                              className="project-flip-back-btn"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleFlip(project.title);
+                              }}
+                              aria-label={`Flip ${project.title} card back to front`}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                                <path d="M21 3v5h-5" />
+                                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                                <path d="M8 21H3v-5" />
+                              </svg>
+                              <span>Back</span>
+                            </button>
+                          </div>
+
+                          <div className="project-back-content">
+                            <p className="project-description project-description--full">
+                              {project.description}
+                            </p>
+                          </div>
+
+                          <div className="project-footer">
+                            <CaseStudyLink slug={slug} />
+
+                            <ProjectLinks project={project} />
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </div>
-            </Reveal>
-          );
-        })}
-        </SwipeRow>
+                  </Reveal>
+                );
+              })}
+            </SwipeRow>
+          )}
+        </div>
       )}
 
-      {!isFiltering && !isRow && others.length > 0 && (
+      {!isFiltering && !isRow && moreCount > 0 && (
         <div className="see-more-container">
           <button
             className="see-more-btn"
             onClick={toggle}
-            onPointerEnter={() => void preload()}
-            onFocus={() => void preload()}
+            onPointerEnter={preloadMore}
+            onFocus={preloadMore}
             aria-expanded={isExpanded}
           >
-            <span>{isExpanded ? 'Show Less' : `See More Projects (${others.length})`}</span>
+            <span>{isExpanded ? 'Show Less' : `More Builds (${moreCount})`}</span>
             <svg
               className={`see-more-chevron ${isExpanded ? 'chevron-up' : ''}`}
               width="18"

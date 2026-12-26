@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { playEntrance } from '../../lib/motion';
+import { ENTRANCE_START, playEntrance } from '../../lib/motion';
 
 type RevealDirection = 'up' | 'down' | 'left' | 'right' | 'zoom';
 type RevealDetail = 'wipe' | 'pop' | 'unroll' | 'cascade';
@@ -117,9 +117,9 @@ const Reveal: React.FC<RevealProps> = ({
 
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 88%',
+        start: ENTRANCE_START,
         once: true,
-        onEnter: () => playEntrance(entrance),
+        onEnter: (self) => playEntrance(entrance, self.getVelocity()),
       });
     },
     { dependencies: [direction, delay, detail, disabled], scope: container }

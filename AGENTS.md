@@ -15,6 +15,20 @@
 | `npm run deploy` | `gh-pages -d dist` (legacy manual deploy — CI/CD now preferred) |
 | `npm run preview` | `vite preview` (serve production build locally) |
 
+## Required Check After Every Change: Scroll and Load Animations
+**Every time you add a feature or update anything on the site, check that this problem has not come back before you say the work is done.** It has happened more than once: after a refresh, the entrance animations did not match the scrolling.
+
+Test in a real browser, on the homepage, with motion on (not paused, no reduced motion):
+1. **Scroll during loading:** refresh and scroll at once, while the loading screen is still up. The page must stay at the top until the screen starts to lift, and no entrance may play behind it.
+2. **Scroll after loading:** refresh, wait for the loading screen to go, then scroll to the bottom at normal speed, and again fast. Every heading, card and featured project must animate as it enters from the bottom of the screen. None may appear late (already past the middle), be there without its animation, or stay hidden.
+3. **Smoothness:** scroll through the page once, refresh, and scroll again. There must be no visible freezes, above all where 3D models load. Only the first visit in a new browser may have a few short ones.
+4. **Phone size:** repeat steps 1 and 2 at 390px wide with touch scrolling.
+5. **Back:** open a project page and go back. The page must return to the same place with nothing hidden.
+
+Run it on `npm run dev` and on the production build (`npm run build`, then `npm run preview`). If a step fails, fix it and run all the steps again. In your final message, tell the owner the result of this check, and name any step you could not run.
+
+Look here first when it fails: `Loader.tsx` (scroll lock), `lib/motion.ts` (`holdEntrances`, `playEntrance`, `ENTRANCE_START`), `Reveal.tsx`, `SmoothScroll.tsx` (measures positions again when the page height changes), and missing `await breathe()` calls in new scene files.
+
 ## Current UI State — Read Before Changing Anything
 - **The hanging AUST ID card was removed entirely at the owner's request (2026-12-25).** The component, its styles, the GSAP `Draggable` registration and `public/assets/` are all gone. This replaces the earlier "keep the code, leave it hidden" rule. Do not bring it back unless the owner asks.
 - **Write only `backdrop-filter` in `src/index.css`, never a `-webkit-backdrop-filter` line (2026-12-25):** When the `-webkit-` line comes after the standard one, the production CSS minifier drops the standard line, and Chrome and Edge then show no blur on the live site. The build adds the `-webkit-` version by itself. `npm run dev` does not minify, so check blur with `npm run build` and `npm run preview`.
@@ -46,6 +60,7 @@
   - **New project share image:** add a 1200x630 JPG at `public/projects/share/<slug>.jpg`. Without one, `og-card.jpg` is used.
   - **Live banners:** `ProjectBanner.tsx` puts a canvas over the card picture. `bannerScenes.ts` holds one scene per slug, drawn in the picture's 960x450 coordinates; if a picture changes, its points must change too. `bannerStage.ts` keeps only one banner moving at a time and stops with the motion toggle.
   - **Ask my portfolio:** `PortfolioChat.tsx` calls the public `portfolio-chat` Edge Function. Usage limits are counted in the database before Gemini is called. If the AI cannot answer, `portfolioSearch.ts` answers from the site's own data and says so. CV facts for the AI are in `supabase/functions/portfolio-chat/profile.ts`: update them with the CV.
+- **Entrances and the loading screen (2026-12-26):** while `Loader.tsx` covers the page, scrolling is locked and entrances wait (`holdEntrances()` in `lib/motion.ts`), so none play unseen after a refresh. New entrances must go through `playEntrance(animation, self.getVelocity())` with `ENTRANCE_START`. `SmoothScroll.tsx` measures trigger positions again when the page height changes.
 - **Strict Git workflow:** Never commit, push, open a PR, or deploy without the owner's explicit command.
 
 ## Project Structure

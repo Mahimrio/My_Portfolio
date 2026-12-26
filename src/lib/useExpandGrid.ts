@@ -14,6 +14,8 @@ interface ExpandGridOptions {
   gridSelector: string;
   /** Cards that always show. */
   pinnedCount: number;
+  /** Optional selector inside the container for individual animated items. */
+  itemSelector?: string;
   showAll: boolean;
   setShowAll: (showAll: boolean) => void;
   /** Pictures on the hidden cards. */
@@ -21,7 +23,7 @@ interface ExpandGridOptions {
 }
 
 /** Opens and closes the extra cards of a grid as one movement, with all the heavy work done before it starts. */
-export function useExpandGrid({ gridSelector, pinnedCount, showAll, setShowAll, images }: ExpandGridOptions) {
+export function useExpandGrid({ gridSelector, pinnedCount, itemSelector, showAll, setShowAll, images }: ExpandGridOptions) {
   const [isCollapsing, setIsCollapsing] = useState(false);
   const busyRef = useRef(false);
   const picturesRef = useRef<Promise<unknown> | null>(null);
@@ -40,7 +42,9 @@ export function useExpandGrid({ gridSelector, pinnedCount, showAll, setShowAll, 
   };
 
   const animate = (grid: HTMLElement, from: number, to: number, onUpdate?: (height: number) => void) => {
-    const extras = Array.from(grid.children).slice(pinnedCount);
+    const extras = itemSelector
+      ? Array.from(grid.querySelectorAll<HTMLElement>(itemSelector))
+      : Array.from(grid.children).slice(pinnedCount);
     const opens = to > from;
     gsap.set(grid, {
       height: from + BADGE_ROOM,

@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import ScrollTrigger from 'gsap/ScrollTrigger';
 import brandLogo from '../assets/logo.png';
+import { holdEntrances } from '../lib/motion';
+import { lockScroll } from '../lib/scrollControl';
 
 /** How long the bar takes when nothing holds the browser up, in milliseconds. */
 const LOAD_TIME = 1450;
@@ -11,6 +14,19 @@ const Loader = ({ onComplete }: { onComplete: () => void }) => {
   const barRef = useRef<HTMLDivElement>(null);
   const percentRef = useRef<HTMLSpanElement>(null);
   const [fadeOut, setFadeOut] = useState(false);
+
+  // Until the screen starts to lift, the page behind it stays where it is and its entrances wait.
+  // Otherwise a visitor who scrolls right after a refresh misses them.
+  useLayoutEffect(() => {
+    if (fadeOut) return;
+    const unlockScroll = lockScroll();
+    const playEntrances = holdEntrances();
+    return () => {
+      unlockScroll();
+      ScrollTrigger.refresh();
+      playEntrances();
+    };
+  }, [fadeOut]);
 
   useEffect(() => {
     let elapsed = 0;

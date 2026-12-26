@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, type Root } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import gsap from 'gsap';
@@ -46,7 +46,14 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   }
 }
 
-createRoot(document.getElementById('root')!).render(
+const ROOT_KEY = '__portfolioReactRoot__' as const;
+type RootContainer = HTMLElement & { [ROOT_KEY]?: Root };
+
+const container = document.getElementById('root')! as RootContainer;
+const root = container[ROOT_KEY] ?? createRoot(container);
+container[ROOT_KEY] = root;
+
+root.render(
   <ErrorBoundary>
     <App />
   </ErrorBoundary>

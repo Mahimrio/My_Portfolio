@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { playEntrance } from '../../lib/motion';
+import { ENTRANCE_START, playEntrance } from '../../lib/motion';
 
 /** Counts up to `value` the first time it scrolls into view. */
 const CountUp = ({ value }: { value: number }) => {
@@ -27,9 +27,9 @@ const CountUp = ({ value }: { value: number }) => {
       show();
       ScrollTrigger.create({
         trigger: el,
-        start: 'top 92%',
+        start: ENTRANCE_START,
         once: true,
-        onEnter: () => playEntrance(count),
+        onEnter: (self) => playEntrance(count, self.getVelocity()),
       });
 
       return () => {

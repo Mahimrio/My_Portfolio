@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import HeroPortrait from './HeroPortrait';
@@ -9,6 +9,9 @@ interface HeroSectionProps {
   motionPaused?: boolean;
   introPhase?: IntroPhase;
 }
+
+const FIRST_NAME_WORDS = ['Mahim', 'Abdullah'];
+const FIRST_NAME_LAST_INDEX = 13;
 
 const roles = [
   'Full-Stack Developer',
@@ -71,6 +74,40 @@ const TypingEffect = ({ paused }: { paused: boolean }) => {
   );
 };
 
+const renderFirstName = () => {
+  const nodes: React.ReactNode[] = [];
+  let charIdx = 0;
+
+  FIRST_NAME_WORDS.forEach((word, wordIdx) => {
+    const chars = Array.from(word).map((ch, i) => {
+      const progress = charIdx / FIRST_NAME_LAST_INDEX;
+      charIdx += 1;
+      return (
+        <span
+          key={`${wordIdx}-${i}`}
+          className="hero-char"
+          style={{ '--char-p': progress.toFixed(4) } as CSSProperties}
+        >
+          {ch}
+        </span>
+      );
+    });
+
+    nodes.push(
+      <span key={word} className="hero-word">
+        {chars}
+      </span>
+    );
+
+    if (wordIdx < FIRST_NAME_WORDS.length - 1) {
+      nodes.push(' ');
+      charIdx += 1;
+    }
+  });
+
+  return nodes;
+};
+
 const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionProps) => {
   const sectionRef = useRef<HTMLElement>(null);
   const heroTlRef = useRef<gsap.core.Timeline | null>(null);
@@ -92,21 +129,36 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
 
       tl.fromTo(
         '.hero-greeting-inner',
-        { yPercent: 115, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.56, ease: 'power3.out', clearProps: 'transform,opacity' },
-        0.04
+        { yPercent: 110, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.44, ease: 'power3.out', clearProps: 'transform,opacity' },
+        0
       );
       tl.fromTo(
-        '.hero-name-first',
-        { yPercent: 108, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: 0.72, ease: 'expo.out', clearProps: 'transform,opacity' },
-        0.1
+        '.hero-char',
+        {
+          y: 36,
+          opacity: 0,
+          rotateX: -55,
+          filter: 'blur(8px)',
+          transformOrigin: '50% 85%',
+        },
+        {
+          y: 0,
+          opacity: 1,
+          rotateX: 0,
+          filter: 'blur(0px)',
+          duration: 0.58,
+          stagger: { each: 0.022, from: 'start' },
+          ease: 'expo.out',
+          clearProps: 'transform,opacity,filter',
+        },
+        0.04
       );
       tl.fromTo(
         '.hero-name-last',
         { y: 26, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.76, ease: 'expo.out', clearProps: 'transform,opacity' },
-        0.2
+        { y: 0, opacity: 1, duration: 0.68, ease: 'expo.out', clearProps: 'transform,opacity' },
+        0.14
       );
 
       const underlinePath = sectionEl.querySelector<SVGPathElement>('.hero-name-underline path');
@@ -118,19 +170,19 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
           {
             strokeDashoffset: 0,
             opacity: 1,
-            duration: 0.62,
+            duration: 0.56,
             ease: 'power2.inOut',
             clearProps: 'strokeDasharray,strokeDashoffset,opacity',
           },
-          0.44
+          0.32
         );
       }
 
       tl.fromTo(
         '.hero-art',
-        { scale: 0.93, y: 20, opacity: 0 },
-        { scale: 1, y: 0, opacity: 1, duration: 0.84, ease: 'power3.out', clearProps: 'transform,opacity' },
-        0.26
+        { scale: 0.94, y: 18, opacity: 0 },
+        { scale: 1, y: 0, opacity: 1, duration: 0.72, ease: 'power3.out', clearProps: 'transform,opacity' },
+        0.12
       );
       tl.fromTo(
         '.hero-tech-badge',
@@ -138,43 +190,43 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
         {
           scale: 1,
           opacity: 1,
-          duration: 0.54,
-          stagger: 0.1,
+          duration: 0.48,
+          stagger: 0.09,
           ease: 'back.out(1.6)',
           clearProps: 'transform,opacity',
         },
-        0.52
+        0.34
       );
       tl.fromTo(
         '.hero-subtitle',
-        { y: 14, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out', clearProps: 'transform,opacity' },
-        0.38
+        { y: 12, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.42, ease: 'power2.out', clearProps: 'transform,opacity' },
+        0.24
       );
       tl.fromTo(
         '.hero-description',
-        { y: 16, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.54, ease: 'power2.out', clearProps: 'transform,opacity' },
-        0.46
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.46, ease: 'power2.out', clearProps: 'transform,opacity' },
+        0.3
       );
       tl.fromTo(
         '.hero-cta > *',
-        { y: 14, opacity: 0 },
+        { y: 12, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.48,
-          stagger: 0.06,
+          duration: 0.42,
+          stagger: 0.05,
           ease: 'power2.out',
           clearProps: 'transform,opacity',
         },
-        0.56
+        0.38
       );
       tl.fromTo(
         '.hero-scroll-cue',
         { y: 10, opacity: 0 },
-        { y: 0, opacity: 0.85, duration: 0.5, ease: 'power2.out', clearProps: 'transform,opacity' },
-        0.78
+        { y: 0, opacity: 0.85, duration: 0.42, ease: 'power2.out', clearProps: 'transform,opacity' },
+        0.54
       );
 
       heroTlRef.current = tl;
@@ -219,8 +271,9 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
           </p>
 
           <h1 className="hero-title">
-            <span className="hero-reveal-mask hero-reveal-mask--title">
-              <span className="hero-name-first">Mahim Abdullah</span>
+            <span className="hero-name-first">
+              <span className="sr-only">Mahim Abdullah</span>
+              <span aria-hidden="true">{renderFirstName()}</span>
             </span>{' '}
             <em className="hero-name-last">
               Rianto.

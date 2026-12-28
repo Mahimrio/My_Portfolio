@@ -427,7 +427,7 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
       gsap.fromTo(
         headerEl,
         { opacity: 0 },
-        { opacity: 1, duration: 0.45, delay: 0.22, ease: 'power2.out', clearProps: 'opacity' }
+        { opacity: 1, duration: 0.38, delay: 0.14, ease: 'power2.out', clearProps: 'opacity' }
       );
 
       const navItems = headerEl.querySelectorAll(
@@ -440,9 +440,9 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
           {
             opacity: 1,
             y: 0,
-            duration: 0.44,
-            delay: 0.3,
-            stagger: 0.04,
+            duration: 0.38,
+            delay: 0.2,
+            stagger: 0.035,
             ease: 'power2.out',
             clearProps: 'transform,opacity',
           }

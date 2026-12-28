@@ -7,8 +7,7 @@ import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { MOMENTS, type Moment } from '../../data/moments';
 import { SECTION_TITLES } from '../../data/sectionTitles';
 import { preloadCaseStudy } from '../../lib/caseStudies';
-import { getCertificateThumb } from '../../lib/certificateImages';
-import { openCertificate, preloadCertificateViewer } from '../../lib/overlays';
+import { openCertificate, openPhoto, preloadCertificateViewer, preloadPhotoViewer } from '../../lib/overlays';
 import { getProjectPath } from '../../lib/projectRoutes';
 
 const COUNT = MOMENTS.length;
@@ -47,13 +46,17 @@ const MomentsSection = () => {
   const step = (by: number) => setActive((current) => (current + by + COUNT) % COUNT);
 
   const findCertificate = (moment: Moment) =>
-    certificates.find((item) => item.image && moment.certificate.test(item.title));
+    certificates.find((item) => item.image && moment.certificate?.test(item.title));
 
   const showCertificate = (moment: Moment) => {
     const certificate = findCertificate(moment);
-    const image = pileRef.current?.querySelector<HTMLElement>('.moment-print.is-top img') ?? null;
-    // A photo is another picture than the certificate, so the viewer cannot grow out of it.
-    if (certificate) void openCertificate(certificate, moment.photo ? null : image);
+    if (certificate) void openCertificate(certificate);
+  };
+
+  const showPhoto = () => {
+    const { id } = MOMENTS[active];
+    const print = pileRef.current?.querySelector<HTMLElement>(`[data-moment="${id}"] img`) ?? null;
+    openPhoto(id, print, (shown) => setActive(MOMENTS.findIndex((moment) => moment.id === shown)));
   };
 
   const onPointerDown = (e: PointerEvent) => {
@@ -149,6 +152,7 @@ const MomentsSection = () => {
                     tabIndex={isTop ? 0 : -1}
                     aria-hidden={!isTop}
                     aria-label={`${moment.title}: ${moment.result}. Show the next moment`}
+                    data-moment={moment.id}
                     data-cursor-label="Drag"
                     onPointerDown={isTop ? onPointerDown : undefined}
                     onPointerMove={isTop ? onPointerMove : undefined}
@@ -160,27 +164,39 @@ const MomentsSection = () => {
                     }}
                   >
                     <img
-                      src={
-                        moment.photo
-                          ? `${import.meta.env.BASE_URL}${moment.photo}`
-                          : getCertificateThumb(moment.certificateImage)
-                      }
+                      src={`${import.meta.env.BASE_URL}moments/${moment.photo}`}
                       alt=""
-                      width={1000}
-                      height={707}
+                      width={900}
+                      height={1200}
                       loading="lazy"
                       decoding="async"
                       draggable={false}
+                      style={moment.crop && { aspectRatio: moment.crop.ratio, objectPosition: moment.crop.position }}
                     />
                     <span className="moment-caption">{moment.result}</span>
                   </button>
                 );
               })}
             </div>
-            <p className="moments-hint" aria-hidden="true">Drag the top print, or click it</p>
+            <div className="moments-foot">
+              <button
+                type="button"
+                onPointerEnter={preloadPhotoViewer}
+                onFocus={preloadPhotoViewer}
+                onClick={showPhoto}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />
+                </svg>
+                View full photo
+              </button>
+              <p aria-hidden="true">Drag the top print, or click it</p>
+            </div>
           </div>
 
-          <div className="moments-line" role="group" aria-label="Choose a moment">
+          <div className="moments-line"
+            style={{ '--count': COUNT } as CSSProperties}
+            role="group" aria-label="Choose a moment">
             {MOMENTS.map((moment, index) => (
               <button
                 key={moment.id}
@@ -190,7 +206,7 @@ const MomentsSection = () => {
                 aria-label={`${moment.title}, ${moment.day} ${moment.month}`}
                 onClick={() => setActive(index)}
               >
-                <i aria-hidden="true" />
+                <i aria-hidden="true" data-cursor-box />
                 <span>{moment.short}</span>
               </button>
             ))}

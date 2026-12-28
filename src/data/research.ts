@@ -48,8 +48,8 @@ export const PROPOSALS: Proposal[] = [
   },
   {
     id: 'aegis-edge',
-    status: 'Thesis proposal',
-    statusDetail: 'prepared for supervisor review',
+    status: 'In progress',
+    statusDetail: 'as thesis research',
     title: 'Aegis-Edge and NARV',
     subtitle: 'A Deterministically Grounded Edge Architecture for Safety-Directive Synthesis',
     summary:

@@ -201,6 +201,8 @@ const TargetCursor = ({
     const press: SpringState = { x: 0, v: 0 };
     const presence: SpringState = { x: 0, v: 0 };
     let target: HTMLElement | null = null;
+    // What the brackets frame: the target itself, or the part of it marked with `data-cursor-box`.
+    let box: HTMLElement | null = null;
     let targetRadius = 0;
     let quarter = 0;
     let spinSpeed = 0;
@@ -239,10 +241,11 @@ const TargetCursor = ({
     const lockOn = (next: HTMLElement | null) => {
       if (next === target) return;
       target = next;
-      if (target) {
+      box = target?.querySelector<HTMLElement>('[data-cursor-box]') ?? target;
+      if (box) {
         const angle = turn.x;
         quarter = Math.round(angle / QUARTER);
-        const corner = parseFloat(getComputedStyle(target).borderTopLeftRadius) || 0;
+        const corner = parseFloat(getComputedStyle(box).borderTopLeftRadius) || 0;
         targetRadius = corner;
         spinSpeed = 0;
       }
@@ -255,7 +258,7 @@ const TargetCursor = ({
       last = now;
 
       if (target && !target.isConnected) lockOn(null);
-      const rect = target ? target.getBoundingClientRect() : null;
+      const rect = box ? box.getBoundingClientRect() : null;
       const locked = !!rect && pointer.inside;
       const snapW = 4.6 / s.hoverDuration;
       const snapK = snapW * snapW;

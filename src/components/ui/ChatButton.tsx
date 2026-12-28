@@ -1,6 +1,6 @@
 import { openChat, preloadChat } from '../../lib/overlays';
 
-/** The round button in the corner that opens "Ask my portfolio". */
+/** The round button in the corner that opens Rio. */
 const ChatButton = () => (
   <button
     type="button"
@@ -8,7 +8,7 @@ const ChatButton = () => (
     onClick={openChat}
     onPointerEnter={preloadChat}
     onFocus={preloadChat}
-    aria-label="Ask my portfolio a question"
+    aria-label="Ask Rio a question"
     aria-haspopup="dialog"
   >
     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -16,7 +16,7 @@ const ChatButton = () => (
       <path d="M12 8.2l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z" fill="currentColor" stroke="none" />
     </svg>
     <span className="chat-btn-label" aria-hidden="true">
-      Ask my portfolio
+      Ask Rio
     </span>
   </button>
 );

@@ -66,6 +66,12 @@ const PortfolioChat = () => {
     void askQuestion(text, { projects, certificates, achievements, skills });
   };
 
+  const handleClose = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    inputRef.current?.blur();
+    closeOverlay();
+  };
+
   const leaveFor = (go: () => void) => {
     // The page has to be usable again before it can scroll or take focus.
     flushSync(closeOverlay);
@@ -101,17 +107,25 @@ const PortfolioChat = () => {
         closeOverlay();
       }}
     >
-      <div className="overlay-scrim chat-scrim" onClick={closeOverlay} />
+      <div className="overlay-scrim chat-scrim" onClick={handleClose} />
 
       <div className="chat-panel" ref={panelRef} tabIndex={-1}>
         <header className="chat-header">
           <div>
             <h2 id="chat-title" className="chat-title">
-              Ask my portfolio
+              Rio
             </h2>
-            <p className="chat-subtitle">AI answers from my projects, CV and certificates</p>
+            <p className="chat-subtitle">Mahim&apos;s AI assistant · projects, CV &amp; certificates</p>
           </div>
-          <button type="button" className="chat-close" onClick={closeOverlay} aria-label="Close chat">
+          <button
+            type="button"
+            className="chat-close"
+            onPointerDown={(e) => {
+              if (e.pointerType !== 'mouse' || e.button === 0) e.preventDefault();
+            }}
+            onClick={handleClose}
+            aria-label="Close Rio"
+          >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />
             </svg>
@@ -121,7 +135,7 @@ const PortfolioChat = () => {
         <div className="chat-log" ref={logRef} role="log" aria-label="Conversation" tabIndex={0}>
           {messages.length === 0 && (
             <div className="chat-start">
-              <p>Ask about a skill, a project or an award. For example:</p>
+              <p>Ask Rio about a skill, a project or an award. For example:</p>
               {SUGGESTIONS.map((suggestion) => (
                 <button key={suggestion} type="button" className="chat-suggestion" onClick={() => ask(suggestion)}>
                   {suggestion}
@@ -137,7 +151,7 @@ const PortfolioChat = () => {
               <div key={message.id} className={`chat-message chat-message--${message.role}`} data-last={isLast || undefined}>
                 {message.note && <p className="chat-note">{message.note}</p>}
                 <p className="chat-bubble">
-                  <span className="sr-only">{message.role === 'user' ? 'You: ' : 'Answer: '}</span>
+                  <span className="sr-only">{message.role === 'user' ? 'You: ' : 'Rio: '}</span>
                   {message.text}
                 </p>
                 {links.length > 0 && (
@@ -157,7 +171,7 @@ const PortfolioChat = () => {
           {isAsking && (
             <div className="chat-message chat-message--assistant" data-last>
               <p className="chat-bubble chat-thinking">
-                <span className="sr-only">Looking through the portfolio</span>
+                <span className="sr-only">Rio is looking through the portfolio</span>
                 <i aria-hidden="true" />
                 <i aria-hidden="true" />
                 <i aria-hidden="true" />
@@ -178,7 +192,7 @@ const PortfolioChat = () => {
             className="chat-input"
             rows={1}
             maxLength={MAX_QUESTION_LENGTH}
-            placeholder="Type a question..."
+            placeholder="Ask Rio a question..."
             aria-label="Your question"
             enterKeyHint="send"
             value={question}
@@ -196,7 +210,7 @@ const PortfolioChat = () => {
           </button>
         </form>
         <p className="chat-privacy">
-          AI can make mistakes. Questions go to Google Gemini, so leave out private details.
+          Rio can make mistakes. Questions go to Google Gemini, so leave out private details.
         </p>
       </div>
     </div>

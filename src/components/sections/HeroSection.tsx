@@ -232,7 +232,7 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
       tl.fromTo(
         '.hero-scroll-cue',
         { y: 10, opacity: 0 },
-        { y: 0, opacity: 0.85, duration: 0.42, ease: 'power2.out', clearProps: 'transform,opacity' },
+        { y: 0, opacity: 1, duration: 0.42, ease: 'power2.out', clearProps: 'transform,opacity' },
         0.54
       );
 
@@ -365,8 +365,11 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
         onClick={(e) => scrollToSection(e, 'about')}
         aria-label="Scroll to About section"
       >
-        <span>Scroll</span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <span className="hero-scroll-mouse" aria-hidden="true">
+          <span className="hero-scroll-wheel" />
+        </span>
+        <span className="hero-scroll-label">Scroll</span>
+        <svg className="hero-scroll-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <polyline points="6 9 12 15 18 9" />
         </svg>
       </a>

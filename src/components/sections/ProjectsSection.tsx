@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Reveal from '../animations/Reveal';
 import RevealHeading from '../animations/RevealHeading';
+import { SECTION_TITLES } from '../../data/sectionTitles';
 import FilterSearchBar from '../ui/FilterSearchBar';
 import ProjectBanner from '../ui/ProjectBanner';
 import SwipeRow from '../ui/SwipeRow';
@@ -218,7 +219,7 @@ const ProjectsSection = () => {
   return (
     <section id="projects" className="content-section">
       <div className="projects-section-header">
-        <RevealHeading className="section-title">My Projects</RevealHeading>
+        <RevealHeading title={SECTION_TITLES.projects} className="section-title" />
         <Reveal delay={0.25}>
           <p className="projects-flip-hint-text">
             {isFiltering

@@ -4,6 +4,7 @@ import {
   closeOverlay,
   loadCertificateViewer,
   loadChat,
+  loadPhotoViewer,
   loadQuickSearch,
   openQuickSearch,
   overlay,
@@ -13,6 +14,7 @@ import { NAVIGATE_EVENT } from '../../lib/projectRoutes';
 const QuickSearch = lazy(loadQuickSearch);
 const PortfolioChat = lazy(loadChat);
 const CertificateViewer = lazy(loadCertificateViewer);
+const PhotoViewer = lazy(loadPhotoViewer);
 
 interface OverlaysProps {
   motionPaused: boolean;
@@ -55,6 +57,9 @@ const Overlays = ({ motionPaused, onToggleMotion }: OverlaysProps) => {
       {current?.kind === 'chat' && <PortfolioChat />}
       {current?.kind === 'certificate' && (
         <CertificateViewer certificateKey={current.certificateKey} origin={current.origin} />
+      )}
+      {current?.kind === 'photo' && (
+        <PhotoViewer momentId={current.momentId} origin={current.origin} onShow={current.onShow} />
       )}
     </Suspense>,
     document.body

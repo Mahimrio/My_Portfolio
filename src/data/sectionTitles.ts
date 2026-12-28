@@ -16,9 +16,9 @@ export const SECTION_TITLES = {
   strengths: { name: 'Strengths', command: 'man mahim', line: 'How I', accent: 'work.' },
   achievements: { name: 'Achievements', command: 'git log achievements', line: 'Built under', accent: 'a deadline.' },
   projects: { name: 'My Projects', command: 'npm run projects', line: 'Things you can', accent: 'play with.' },
-  research: { name: 'Research', command: 'grep -r "why"', line: 'AI you can', accent: 'check.' },
+  research: { name: 'Research', command: 'grep -r "why"', line: 'No answer without', accent: 'a why.' },
   certificates: { name: 'Certifications', command: 'open certificates/', line: 'Signed', accent: 'and dated.' },
-  moments: { name: 'Moments', command: 'history | tail -7', line: 'Days that', accent: 'counted.' },
+  moments: { name: 'Moments', command: 'history | tail -6', line: 'Days that', accent: 'counted.' },
   contact: { name: 'Get In Touch', command: 'ping mahim', line: 'Got an idea?', accent: 'Tell me.' },
   socials: { name: 'Connect with Me', command: 'curl mahim/links', line: 'Find me', accent: 'elsewhere.' },
 } satisfies Record<string, SectionTitle>;

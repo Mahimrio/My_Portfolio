@@ -23,7 +23,7 @@ type SectionId =
   | 'contact';
 
 type OpenMenu = null | 'more' | 'documents' | 'mobile';
-type TopIndicatorKey = 'hero' | 'about' | 'more' | 'projects' | 'certificates' | 'contact';
+type TopIndicatorKey = 'hero' | 'about' | 'more' | 'projects' | 'research' | 'certificates' | 'moments' | 'contact';
 
 interface NavEntry {
   id: SectionId;
@@ -174,7 +174,7 @@ const TRACKED_ORDER: { domId: string; target: SectionId }[] = [
 ];
 
 const MORE_BASE_IDS: SectionId[] = ['education', 'skills', 'achievements'];
-/** Sections that light up the bar item in front of them, so its marker never jumps back to More. */
+/** While these sections are folded into More, they light up the bar item in front of them, so the marker never jumps back. */
 const BAR_ITEMS: Partial<Record<SectionId, SectionId>> = { research: 'projects', moments: 'certificates' };
 const MOBILE_ORDER_IDS: SectionId[] = [
   'hero',
@@ -191,6 +191,8 @@ const MOBILE_ORDER_IDS: SectionId[] = [
 
 const NESTED_MORE_SET = new Set<SectionId>(MORE_BASE_IDS);
 
+/** Below this width Research and Moments move into the More menu. */
+const NARROW_QUERY = '(max-width: 1340px)';
 /** Below this width Certificates moves into the More menu. Matches the navbar rules in index.css. */
 const MEDIUM_QUERY = '(max-width: 1000px)';
 
@@ -204,6 +206,9 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [isScrolled, setIsScrolled] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.scrollY > 30 : false
+  );
+  const [isNarrow, setIsNarrow] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia(NARROW_QUERY).matches : false
   );
   const [isMediumCompact, setIsMediumCompact] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia(MEDIUM_QUERY).matches : false
@@ -234,9 +239,9 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
   const themeToggleRef = useRef<HTMLButtonElement>(null);
   const trackerReadyRef = useRef(false);
 
-  const barId = BAR_ITEMS[activeId] ?? activeId;
+  const barId = (isNarrow && BAR_ITEMS[activeId]) || activeId;
   const activeTopKey: TopIndicatorKey =
-    barId === 'hero' || barId === 'about' || barId === 'projects'
+    barId === 'hero' || barId === 'about' || barId === 'projects' || barId === 'research' || barId === 'moments'
       ? barId
       : barId === 'certificates'
         ? isMediumCompact
@@ -255,9 +260,9 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
 
   const moreIds: SectionId[] = [
     ...MORE_BASE_IDS,
-    'research',
+    ...(isNarrow ? (['research'] as SectionId[]) : []),
     ...(isMediumCompact ? (['certificates'] as SectionId[]) : []),
-    'moments',
+    ...(isNarrow ? (['moments'] as SectionId[]) : []),
     ...(isTabletCompact ? (['contact'] as SectionId[]) : []),
   ];
 
@@ -292,7 +297,7 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
   useEffect(() => {
     const frame = requestAnimationFrame(() => measureTracker(activeTopKey));
     return () => cancelAnimationFrame(frame);
-  }, [activeTopKey, isMediumCompact, isTabletCompact, isMobileNav, measureTracker]);
+  }, [activeTopKey, isNarrow, isMediumCompact, isTabletCompact, isMobileNav, measureTracker]);
 
   useEffect(() => {
     const onResize = () => {
@@ -309,10 +314,15 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
 
   // Breakpoint listeners close open menus when switching layout modes.
   useEffect(() => {
+    const narrowMq = window.matchMedia(NARROW_QUERY);
     const mediumMq = window.matchMedia(MEDIUM_QUERY);
     const tabletMq = window.matchMedia('(max-width: 760px)');
     const mobileMq = window.matchMedia('(max-width: 680px)');
 
+    const onNarrowChange = (e: MediaQueryListEvent) => {
+      setIsNarrow(e.matches);
+      setOpenMenu(null);
+    };
     const onMediumChange = (e: MediaQueryListEvent) => {
       setIsMediumCompact(e.matches);
       setOpenMenu(null);
@@ -326,10 +336,12 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
       setOpenMenu(null);
     };
 
+    narrowMq.addEventListener('change', onNarrowChange);
     mediumMq.addEventListener('change', onMediumChange);
     tabletMq.addEventListener('change', onTabletChange);
     mobileMq.addEventListener('change', onMobileChange);
     return () => {
+      narrowMq.removeEventListener('change', onNarrowChange);
       mediumMq.removeEventListener('change', onMediumChange);
       tabletMq.removeEventListener('change', onTabletChange);
       mobileMq.removeEventListener('change', onMobileChange);
@@ -622,6 +634,21 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
               <span>Projects</span>
             </a>
 
+            {!isNarrow && (
+              <a
+                href="#research"
+                ref={(el) => {
+                  itemRefs.current.research = el;
+                }}
+                aria-current={activeId === 'research' ? 'location' : undefined}
+                className={`nav-link-item ${activeId === 'research' ? 'is-current' : ''}`}
+                onClick={(e) => handleNavClick(e, 'research')}
+              >
+                <span className="nav-link-dot" aria-hidden="true" />
+                <span>Research</span>
+              </a>
+            )}
+
             {!isMediumCompact && (
               <a
                 href="#certificates"
@@ -634,6 +661,21 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
               >
                 <span className="nav-link-dot" aria-hidden="true" />
                 <span>Certificates</span>
+              </a>
+            )}
+
+            {!isNarrow && (
+              <a
+                href="#moments"
+                ref={(el) => {
+                  itemRefs.current.moments = el;
+                }}
+                aria-current={activeId === 'moments' ? 'location' : undefined}
+                className={`nav-link-item ${activeId === 'moments' ? 'is-current' : ''}`}
+                onClick={(e) => handleNavClick(e, 'moments')}
+              >
+                <span className="nav-link-dot" aria-hidden="true" />
+                <span>Moments</span>
               </a>
             )}
 

@@ -64,10 +64,12 @@ Look here first when it fails: `Loader.tsx` (scroll lock), `lib/motion.ts` (`hol
 - **Small notes in the hero (2026-12-28):** `HeroNotes.tsx` holds a rolling line beside the portrait (`HeroJourney`, from 1320px wide) and rotating quotes under the buttons (`HeroQuote`, from 1181px wide, only quotes with a known source). They are placed over the layout: the hero's own layout must not change for them. The owner turned down a strip of info cards, a list of wins and a liquid venom creature in the hero.
 - **Section titles (2026-12-28):** every section has a line of its own instead of a plain name, with a terminal command above it that types itself out (`src/data/sectionTitles.ts`, drawn by `RevealHeading.tsx`). The plain name stays in the `aria-label`. A new section needs its own command and line. The menu keeps the plain names.
 - **Research and Moments (2026-12-28):** `#research` comes after Projects and `#moments` after Certificates.
-  - **Research** (`src/data/research.ts`, `ResearchSection.tsx`) shows the owner's proposals: the ASRG one on maternal health (`ExplainFigure.tsx`) and the Aegis-Edge thesis proposal (`CheckFigure.tsx`). None is approved or published: keep the status wording until the owner says otherwise. The figures use made-up numbers and say so.
+  - **Research** (`src/data/research.ts`, `ResearchSection.tsx`) shows the owner's proposals: the ASRG one on maternal health (`ExplainFigure.tsx`) and the Aegis-Edge thesis proposal (`CheckFigure.tsx`). The ASRG one is submitted and Aegis-Edge is in progress; neither is approved or published. Keep the status wording until the owner says otherwise. The figures use made-up numbers and say so.
   - **Every research entry needs a PDF as proof** (owner's rule) in `public/research/`. Remove phone numbers, emails, student IDs, signatures and budgets from the public copy first. The ASRG PDF there is such a copy: never replace it with the original form.
-  - **Moments** (`src/data/moments.ts`, `MomentsSection.tsx`) is a pile of prints to drag. The prints show certificates until a moment has a `photo` (a file in `public/moments/`). Never invent photos or stories.
-  - In the navbar both are listed under More. The marker stays on Projects during Research and on Certificates during Moments (`BAR_ITEMS`).
+  - **Moments** (`src/data/moments.ts`, `MomentsSection.tsx`) is a pile of prints to drag. The owner chose these six events (2026-12-29); each print is the owner's own 900x1200 collage in `public/moments/`, with a 1200x1600 copy of the same name in `full/` for `View full photo` (`PhotoViewer.tsx`; it and the certificate viewer share `ImageViewer.tsx`). Never invent photos or stories.
+  - A Moments photo that is not 3:4 (IAPC) sets `crop` in `moments.ts`; the viewer still shows all of it.
+  - **Cursor on part of a button:** put `data-cursor-box` on the part `TargetCursor` should frame (the dots of the Moments line use it).
+  - In the navbar both have their own link in page order (2026-12-29). At `<= 1340px` they fold into More, and the marker then stays on Projects during Research and on Certificates during Moments (`BAR_ITEMS`).
   - Going back from a project page opened far from its card returns to that link (`linkedSlugRef` in `useRoute.ts`).
 - **Strict Git workflow:** Never commit, push, open a PR, or deploy without the owner's explicit command.
 
@@ -188,7 +190,8 @@ public/
 
 ### Navigation (Homepage & Case Study)
 - **Homepage `Navbar.tsx`:** Single floating glass capsule (`min(92%, 1320px)`, `top: 18px` → `9px` when scrolled) in **strict top-to-bottom continuation order** so the sliding `.nav-tracker` pill never jumps backward:
-  - Desktop (`> 1000px`): `Home → About → More ▾ (Education, Skills, Achievements) → Projects → Certificates → Contact`
+  - Desktop (`> 1340px`): `Home → About → More ▾ (Education, Skills, Achievements) → Projects → Research → Certificates → Moments → Contact`
+  - Small desktop (`1001px–1340px`): `Research` and `Moments` fold into `More ▾`
   - Medium (`761px–1000px`): `Certificates` folds into `More ▾`
   - Tablet (`681px–760px`): `Certificates` and `Contact` fold into `More ▾`
   - Mobile (`<= 680px`): compact dropdown sheet listing all 8 sections in document order (no legacy bottom tab bar)

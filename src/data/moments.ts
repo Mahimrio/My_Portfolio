@@ -10,15 +10,15 @@ export interface Moment {
   text: string;
   host: string;
   /** Finds the certificate in the portfolio data by its title. */
-  certificate: RegExp;
-  /** Certificate shown on the print until there is a photo. */
-  certificateImage: string;
-  /** A photo from the event, such as `moments/fastrobox.webp` in `public/`. */
-  photo?: string;
+  certificate?: RegExp;
+  /** File name of the 900x1200 print in `public/moments/`, with a 1200x1600 copy in `full/`. */
+  photo: string;
+  /** For a photo that is not 3:4: the shape of its print, and which part of the photo it shows. */
+  crop?: { ratio: number; position: string };
   project?: { slug: string; title: string };
 }
 
-/** Newest first. Dates are the ones on the certificates. */
+/** Newest first. Dates come from the certificates and event banners. */
 export const MOMENTS: Moment[] = [
   {
     id: 'ai-builders-congress',
@@ -30,21 +30,20 @@ export const MOMENTS: Moment[] = [
     text: 'A finalist in the FinSphere AI domain of Idea to Unicorn. KendraFi, my financing project for small shops, was built for it.',
     host: 'CloudCamp Bangladesh & Daffodil International University',
     certificate: /ai builders congress/i,
-    certificateImage: 'certificates/AI Builders Congress 2026.jpeg',
+    photo: 'ai-builders-congress.webp',
     project: { slug: 'kendrafi', title: 'KendraFi' },
   },
   {
-    id: 'nasa-space-apps',
-    short: 'NASA',
-    title: 'NASA Space Apps Challenge',
-    result: 'Galactic Problem Solver',
-    day: '14–15',
-    month: 'Nov 2026',
-    text: 'I entered HydroSense-SWOT, which turns 25 years of satellite rain data into harvest advice for farmers in the Haor basin.',
-    host: 'NASA Space Apps Challenge',
-    certificate: /nasa space apps/i,
-    certificateImage: 'certificates/NASA Space Apps Challenge.jpeg',
-    project: { slug: 'hydrosense-swot', title: 'HydroSense-SWOT' },
+    id: 'mu-cse-fest',
+    short: 'MU CSE Fest',
+    title: 'MU CSE Fest 2026',
+    result: 'Top 50 of 270+ teams!',
+    day: '3–6',
+    month: 'Dec 2026',
+    text: 'A finalist in the Inter-University AI Builders Hackathon at Metropolitan University, with team AUST_AirGap.',
+    host: 'Metropolitan University CSE Society & Phitron',
+    certificate: /mu inter-university/i,
+    photo: 'mu-cse-fest.webp',
   },
   {
     id: 'fastrobox',
@@ -56,7 +55,7 @@ export const MOMENTS: Moment[] = [
     text: 'Second Runner Up in the IoT Hackathon of this national robotics competition, with team AUST_Airgap.',
     host: 'IEEE BUBT Student Branch & BUBT',
     certificate: /fastrobox/i,
-    certificateImage: 'certificates/FastRoboX BUBT.jpeg',
+    photo: 'fastrobox.webp',
   },
   {
     id: 'iait-it-fest',
@@ -65,23 +64,23 @@ export const MOMENTS: Moment[] = [
     result: 'Runner Up, AI Hackathon',
     day: 'Aug',
     month: '2026',
-    text: 'Runner Up in the AI Hackathon, against teams from across the country.',
+    text: 'Runner Up in the AI Hackathon, with team AUST_AirGap. Our project was DhakaPath, a route finder for Dhaka.',
     host: 'IAIT & NCC Bank',
     certificate: /iait.*achievement/i,
-    certificateImage: 'certificates/IAIT National IT Fest Achievement.jpg',
+    photo: 'iait-it-fest.webp',
+    project: { slug: 'dhakapath', title: 'DhakaPath' },
   },
   {
-    id: 'techathon',
-    short: 'Techathon',
-    title: 'Techathon Nationals & Rover Summit',
-    result: 'Top 15, Team Prognosis',
-    day: '10–11',
-    month: 'Jul 2026',
-    text: 'Team Prognosis built OfficeVolt here: a live view of the lights, fans and air conditioners an office forgets to switch off.',
-    host: 'IUT Robotics Society',
-    certificate: /^techathon/i,
-    certificateImage: 'certificates/IUT Techathon.jpeg',
-    project: { slug: 'officevolt', title: 'OfficeVolt' },
+    id: 'iapc',
+    short: 'IAPC',
+    title: 'Intra AUST Programming Contest',
+    result: '9th place, BuggedOut',
+    day: 'Jul',
+    month: '2026',
+    text: 'Ninth place in the IAPC at AUST CSE Carnival 8.0, with team BuggedOut. My best finish in four editions.',
+    host: 'Ahsanullah University of Science and Technology',
+    photo: 'iapc.webp',
+    crop: { ratio: 0.84, position: '60% 50%' },
   },
   {
     id: 'robofusion',
@@ -93,18 +92,6 @@ export const MOMENTS: Moment[] = [
     text: 'A Top 10 place in the Techathon at the University of Frontier Technology, Bangladesh.',
     host: 'UFTB Robotics Club & Walton',
     certificate: /robofusion/i,
-    certificateImage: 'certificates/RoboFusion UFTB.png',
-  },
-  {
-    id: 'sciblitz',
-    short: 'SciBlitz',
-    title: 'SciBlitz 2.0',
-    result: 'Finalist, AI Hackathon',
-    day: 'Nov',
-    month: '2025',
-    text: 'A finalist in the AI Hackathon. The earliest one on this line.',
-    host: 'IEEE CUET Student Branch',
-    certificate: /sciblitz/i,
-    certificateImage: 'certificates/Sciblitz CUET AI Hackathon.png',
+    photo: 'robofusion.webp',
   },
 ];

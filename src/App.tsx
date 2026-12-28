@@ -14,6 +14,7 @@ import CertificatesSection from './components/sections/CertificatesSection';
 import ContactSection from './components/sections/ContactSection';
 import SocialsSection from './components/sections/SocialsSection';
 import { getLoadedCaseStudyPage, loadCaseStudyPage } from './lib/caseStudies';
+import type { IntroPhase } from './lib/motion';
 import { useCardGlow } from './lib/useCardGlow';
 import { useRoute } from './lib/useRoute';
 
@@ -29,6 +30,14 @@ const CaseStudyRoute = (props: ComponentProps<typeof LazyCaseStudyPage>) => {
 
 function App() {
   const { route, backToProjects } = useRoute();
+  const [introPhase, setIntroPhase] = useState<IntroPhase>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'idle'
+      : 'waiting'
+  );
+  const [logoDocked, setLogoDocked] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
   const [loaderDone, setLoaderDone] = useState(false);
   const [motionPaused, setMotionPaused] = useState<boolean>(() =>
     typeof window !== 'undefined'
@@ -39,6 +48,9 @@ function App() {
 
   const isAdminRoute = route.page === 'admin';
   const loading = route.page === 'home' && route.isFirst && !loaderDone;
+  const activeIntroPhase: IntroPhase =
+    !route.isFirst || route.page !== 'home' || motionPaused ? 'idle' : introPhase;
+  const activeLogoDocked = activeIntroPhase === 'idle' || logoDocked;
   const toggleMotion = () => setMotionPaused((prev) => !prev);
 
   useEffect(() => {
@@ -71,7 +83,13 @@ function App() {
     window.location.hash = '#/';
   };
 
-  const handleLoaderComplete = () => setLoaderDone(true);
+  const handleRevealStart = () => setIntroPhase('revealing');
+  const handleLogoDocked = () => setLogoDocked(true);
+  const handleLoaderComplete = () => {
+    setLogoDocked(true);
+    setIntroPhase('idle');
+    setLoaderDone(true);
+  };
 
   return (
     <PortfolioDataProvider>
@@ -100,10 +118,16 @@ function App() {
             </SmoothScroll>
           ) : (
             <>
-              {loading && <Loader onComplete={handleLoaderComplete} />}
+              {loading && (
+                <Loader
+                  onRevealStart={handleRevealStart}
+                  onLogoDocked={handleLogoDocked}
+                  onComplete={handleLoaderComplete}
+                />
+              )}
               <SmoothScroll>
-                <Layout>
-                  <HeroSection motionPaused={motionPaused} />
+                <Layout introPhase={activeIntroPhase} logoDocked={activeLogoDocked}>
+                  <HeroSection motionPaused={motionPaused} introPhase={activeIntroPhase} />
                   <AboutSection motionPaused={motionPaused} />
                   <AchievementsSection />
                   <ProjectsSection />

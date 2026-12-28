@@ -1,3 +1,6 @@
+/** Phase of the initial homepage splash-to-hero handoff. */
+export type IntroPhase = 'waiting' | 'revealing' | 'idle';
+
 /** True while the visitor has paused motion with the toggle, or has asked their system for less of it. */
 export function isMotionPaused(): boolean {
   return (

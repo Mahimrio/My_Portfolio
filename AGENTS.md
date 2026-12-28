@@ -89,7 +89,7 @@ src/
 │   ├── projectPreviews.ts          Registry & URL resolvers for Case Study landing screenshots (`public/projects/*.webp`) and card banners (`public/projects/cards/*.webp`)
 │   ├── projectSlug.ts              `toProjectSlug()` and `getProjectSlugFromHash()` helpers for `#/projects/<slug>` routing
 │   ├── supabase.ts                 Safe Supabase client singleton + resolveAssetUrl() helper
-│   └── themeTransition.ts          View Transition API + GSAP polygon-clip ("venom") theme switch effect
+│   └── themeTransition.ts          View Transition API + GSAP polygon-clip ("venom" / "antivenom") theme switch effect
 ├── showcase/
 │   ├── showcases.ts                The 3 featured projects: order, texts, controls
 │   ├── stage.ts                    Runs one 3D model in a canvas
@@ -172,7 +172,7 @@ public/
 - All styles live in `src/index.css` (`~8150 lines`) — no CSS modules or co-located CSS files
 - Full theming via `:root` custom properties and `data-theme="dark" | "light"`
 - `index.html` initializes `data-theme` pre-paint from `localStorage` or `prefers-color-scheme`
-- Theme switching dispatches a `'themechange'` `CustomEvent` (consumed by `PortfolioBackground` and `ProjectCaseStudyPage`) and uses `runThemeTransition` in `src/lib/themeTransition.ts`: slowed smooth View Transition API + GSAP polygon-clip ("venom") reveal (`EXPAND_DURATION = 2.2s`, `RETRACT_DURATION = 1.9s`, `HOLD_BUFFER = 0.12s`, ease `'sine.inOut'`), with instant fallback when unsupported or under reduced motion
+- Theme switching dispatches a `'themechange'` `CustomEvent` (consumed by `PortfolioBackground` and `ProjectCaseStudyPage`) and uses `runThemeTransition` in `src/lib/themeTransition.ts`: View Transition API + GSAP polygon-clip reveal that always spreads from the theme button: dark is the "venom" and light is the "antivenom", with the same tendril effect. Never make light mode shrink the venom back. The button shows what a click releases (`ui/ThemeIcon.tsx`): a syringe in dark mode, a venom face in light mode (owner's choice, 2026-12-28) (`SPREAD_DURATION = 2.2s`, `HOLD_BUFFER = 0.12s`, ease `'sine.inOut'`), with instant fallback when unsupported or under reduced motion
 - Multi-font stack (loaded in `index.html`): **Bricolage Grotesque** (display headings), **Plus Jakarta Sans** (UI/body), **Instrument Serif** (editorial italic accent), **Space Grotesk** (tech stack tags), **JetBrains Mono** (monospace metadata/labels), and **Caveat** (`"Dhaka, BD"` hero annotation)
 - Glassmorphism: unified translucent frosted panels (`backdrop-filter: blur(22px) saturate(145%)`, diagonal `::before` sheen, radial `::after` highlight) across navbar, project cards, certification cards, filter bars, and Case Study panels; OG blue shimmer `Live Demo` buttons (`btn-shimmer`)
 

@@ -1,4 +1,6 @@
 :root {
+  color-scheme: dark;
+
   /* Colors */
   --bg-color: #020617;
   --text-primary: #f8fafc;
@@ -2416,12 +2418,12 @@ a {
 
 .status-ongoing {
   background: rgba(59, 130, 246, 0.15);
-  color: var(--primary-accent);
+  color: var(--nav-active);
 }
 
 .status-completed {
   background: rgba(96, 165, 250, 0.15);
-  color: #60a5fa;
+  color: var(--nav-active);
 }
 
 .edu-year {
@@ -2632,7 +2634,7 @@ a {
   border-radius: 4px;
   font-size: 0.58rem;
   font-weight: 800;
-  color: var(--primary-accent);
+  color: var(--nav-active);
   flex-shrink: 0;
   font-family: var(--font-mono);
   text-transform: uppercase;
@@ -5175,24 +5177,14 @@ html.theme-venom-active::view-transition-new(root) {
   mix-blend-mode: normal;
 }
 
-html.theme-venom-expand::view-transition-old(root) {
+html.theme-venom-active::view-transition-old(root) {
   z-index: 1;
 }
 
-html.theme-venom-expand::view-transition-new(root) {
+html.theme-venom-active::view-transition-new(root) {
   z-index: 2;
   clip-path: var(--venom-clip, circle(0px at 50% 50%));
   animation: theme-venom-hold var(--venom-duration, 2.32s) linear both;
-}
-
-html.theme-venom-retract::view-transition-old(root) {
-  z-index: 3;
-  clip-path: var(--venom-clip, circle(150vmax at 50% 50%));
-  animation: theme-venom-hold var(--venom-duration, 2.02s) linear both;
-}
-
-html.theme-venom-retract::view-transition-new(root) {
-  z-index: 2;
 }
 
 /* The hold animation defines the transition lifetime while GSAP drives the

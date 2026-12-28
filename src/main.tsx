@@ -2,10 +2,12 @@ import { Component, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { followThemeChanges } from './lib/theme'
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+followThemeChanges();
 
 interface ErrorBoundaryProps {
   children: ReactNode;

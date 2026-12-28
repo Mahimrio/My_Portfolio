@@ -4,7 +4,6 @@ import { flushSync } from 'react-dom';
 export type ThemeName = 'dark' | 'light';
 
 interface ThemeTransitionOptions {
-  nextTheme: ThemeName;
   originElement: HTMLElement | null;
   applyTheme: () => void;
 }
@@ -19,8 +18,8 @@ type DocumentWithViewTransition = Document & {
 };
 
 const POINT_COUNT = 220;
-const EXPAND_DURATION = 2.2;
-const RETRACT_DURATION = 1.9;
+/** Venom (dark) and antivenom (light) spread from the button in the same way. */
+const SPREAD_DURATION = 2.2;
 const HOLD_BUFFER = 0.12;
 const TAU = Math.PI * 2;
 
@@ -42,14 +41,11 @@ const buildVenomClip = (
   originY: number,
   progress: number,
   maxRadius: number,
-  startRadius: number,
-  expanding: boolean
+  startRadius: number
 ): string => {
   const p = clamp01(progress);
   const phase = p * 6.2;
-  const baseRadius = expanding
-    ? startRadius + (maxRadius - startRadius) * p
-    : maxRadius * p;
+  const baseRadius = startRadius + (maxRadius - startRadius) * p;
   const tendrilPower = Math.pow(p, 0.65);
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
@@ -141,17 +137,12 @@ const prefersReducedMotion = () =>
 
 const cleanup = (root: HTMLElement, tween: ReturnType<typeof gsap.to> | null) => {
   if (tween) tween.kill();
-  root.classList.remove(
-    'theme-venom-active',
-    'theme-venom-expand',
-    'theme-venom-retract'
-  );
+  root.classList.remove('theme-venom-active');
   root.style.removeProperty('--venom-clip');
   root.style.removeProperty('--venom-duration');
 };
 
 export const runThemeTransition = ({
-  nextTheme,
   originElement,
   applyTheme,
 }: ThemeTransitionOptions): Promise<void> => {
@@ -178,28 +169,19 @@ export const runThemeTransition = ({
   );
   const maxRadius = farthestCorner * 1.16 + 60;
   const startRadius = Math.hypot(rect.width, rect.height) / 2 + 12;
-  const expanding = nextTheme === 'dark';
-  const duration = expanding ? EXPAND_DURATION : RETRACT_DURATION;
+  const drawEdge = (progress: number) => {
+    root.style.setProperty(
+      '--venom-clip',
+      buildVenomClip(originX, originY, progress, maxRadius, startRadius)
+    );
+  };
 
   let tween: ReturnType<typeof gsap.to> | null = null;
 
   // The initial core fully covers the toggle so the icon swaps cleanly.
-  root.classList.add(
-    'theme-venom-active',
-    expanding ? 'theme-venom-expand' : 'theme-venom-retract'
-  );
-  root.style.setProperty('--venom-duration', `${duration + HOLD_BUFFER}s`);
-  root.style.setProperty(
-    '--venom-clip',
-    buildVenomClip(
-      originX,
-      originY,
-      expanding ? 0 : 1,
-      maxRadius,
-      startRadius,
-      expanding
-    )
-  );
+  root.classList.add('theme-venom-active');
+  root.style.setProperty('--venom-duration', `${SPREAD_DURATION + HOLD_BUFFER}s`);
+  drawEdge(0);
 
   let transition: ViewTransitionLike;
 
@@ -215,26 +197,14 @@ export const runThemeTransition = ({
 
   transition.ready.then(
     () => {
-      const state = { progress: expanding ? 0 : 1 };
+      const state = { progress: 0 };
 
       tween = gsap.to(state, {
-        progress: expanding ? 1 : 0,
-        duration,
+        progress: 1,
+        duration: SPREAD_DURATION,
         ease: 'sine.inOut',
         overwrite: true,
-        onUpdate: () => {
-          root.style.setProperty(
-            '--venom-clip',
-            buildVenomClip(
-              originX,
-              originY,
-              state.progress,
-              maxRadius,
-              startRadius,
-              expanding
-            )
-          );
-        },
+        onUpdate: () => drawEdge(state.progress),
       });
     },
     () => {

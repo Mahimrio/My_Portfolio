@@ -122,10 +122,10 @@ const QuickSearch = ({ motionPaused, onToggleMotion }: QuickSearchProps) => {
       commands: [
         {
           id: 'chat',
-          label: 'Ask my portfolio a question',
+          label: 'Ask Rio a question',
           icon: 'chat',
           hint: 'AI',
-          keywords: ['chat', 'assistant', 'help'],
+          keywords: ['rio', 'chat', 'assistant', 'portfolio', 'help'],
           run: openChat,
         },
         {

@@ -20,9 +20,9 @@ export const chat = createStore<{ messages: ChatMessage[]; isAsking: boolean }>(
 });
 
 const NOTES = {
-  visitor_limit: 'You have reached the AI question limit for now, so this comes from a plain search of the portfolio.',
-  site_limit: 'The AI has reached its limit for today, so this comes from a plain search of the portfolio.',
-  unavailable: 'The AI is not available right now, so this comes from a plain search of the portfolio.',
+  visitor_limit: 'You have reached Rio’s question limit for now, so this comes from a plain search of the portfolio.',
+  site_limit: 'Rio has reached today’s AI limit, so this comes from a plain search of the portfolio.',
+  unavailable: 'Rio is not available right now, so this comes from a plain search of the portfolio.',
 } as const;
 
 type Problem = keyof typeof NOTES;

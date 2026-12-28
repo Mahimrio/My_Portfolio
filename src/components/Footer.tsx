@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import brandLogo from '../assets/logo.png';
 import { handleFileDownloadClick } from '../lib/downloadFile';
+import { isMotionPaused } from '../lib/motion';
 
 const footerNavLinks = [
   { label: 'About', href: '#about' },
@@ -19,12 +20,13 @@ const Footer = () => {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 500);
+    const onScroll = () => setVisible(window.scrollY > 300);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: isMotionPaused() ? 'instant' : 'smooth' });
 
   const baseUrl = import.meta.env.BASE_URL;
 
@@ -32,6 +34,7 @@ const Footer = () => {
     <>
       {/* Floating back-to-top button */}
       <button
+        type="button"
         className={`back-to-top-btn ${visible ? 'visible' : ''}`}
         onClick={scrollToTop}
         aria-label="Back to top"

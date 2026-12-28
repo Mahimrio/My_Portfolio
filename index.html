@@ -6,6 +6,9 @@
     <link rel="apple-touch-icon" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
+    <!-- Browser bar colour. Same colours as THEME_COLORS in src/lib/theme.ts -->
+    <meta name="theme-color" content="#020617" />
+
     <!-- Set theme before paint to avoid flash of wrong theme -->
     <script>
       (function () {
@@ -15,6 +18,9 @@
             t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
           }
           document.documentElement.setAttribute('data-theme', t);
+          if (t === 'light') {
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#e1eaf8');
+          }
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'dark');
         }
@@ -26,7 +32,6 @@
     <meta name="description" content="Portfolio of Mahim Abdullah Rianto — a motivated Computer Science & Engineering student at AUST with experience in full-stack web development, embedded systems, React.js, Node.js, and more." />
     <meta name="keywords" content="Mahim Abdullah Rianto, portfolio, full-stack developer, CSE student, AUST, React.js, Node.js, web developer, embedded systems, Bangladesh" />
     <meta name="author" content="Mahim Abdullah Rianto" />
-    <meta name="theme-color" content="#050505" />
 
     <link rel="canonical" href="https://mahimrio.github.io/My_Portfolio/" />
 

@@ -9,6 +9,7 @@ import { getProjectPath, navigate } from '../../lib/projectRoutes';
 import { toProjectSlug } from '../../lib/projectSlug';
 import { goToSection } from '../../lib/scrollControl';
 import { toggleTheme, useTheme } from '../../lib/theme';
+import ThemeIcon from '../ui/ThemeIcon';
 import { useModal } from './useModal';
 
 const ICON_PATHS = {
@@ -16,7 +17,6 @@ const ICON_PATHS = {
   chat: 'M20 11.5a8 8 0 0 1-8 8c-1.4 0-2.7-.3-3.8-.9L4 20l1.4-4A8 8 0 1 1 20 11.5Z',
   download: 'M12 3v12m-5-5 5 5 5-5M4 20h16',
   mail: 'M4 5h16v14H4zM4 7l8 6 8-6',
-  theme: 'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18',
   pause: 'M9 5v14M15 5v14',
   play: 'M7 5v14l11-7Z',
   project: 'M4 4h16v16H4zM4 9h16M9 20V9',
@@ -36,7 +36,7 @@ const Icon = ({ name }: { name: IconName }) => (
 interface Command {
   id: string;
   label: string;
-  icon: IconName;
+  icon: IconName | 'theme';
   hint?: string;
   /** Other words that should find it. */
   keywords?: string[];
@@ -154,7 +154,7 @@ const QuickSearch = ({ motionPaused, onToggleMotion }: QuickSearchProps) => {
           id: 'theme',
           label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
           icon: 'theme',
-          keywords: ['theme', 'colour', 'color'],
+          keywords: ['theme', 'colour', 'color', 'venom', 'antivenom'],
           run: () => toggleTheme(document.querySelector<HTMLElement>('.theme-toggle')),
         },
         {
@@ -340,7 +340,7 @@ const QuickSearch = ({ motionPaused, onToggleMotion }: QuickSearchProps) => {
                     }}
                     onClick={() => runCommand(command)}
                   >
-                    <Icon name={command.icon} />
+                    {command.icon === 'theme' ? <ThemeIcon theme={theme} /> : <Icon name={command.icon} />}
                     <span className="quick-search-label">{command.label}</span>
                     {hint && <span className="quick-search-hint">{hint}</span>}
                   </div>

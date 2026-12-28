@@ -27,6 +27,11 @@ function readRoute(isFirst: boolean): Route {
   return { page: slug ? 'project' : 'home', slug, isFirst };
 }
 
+const isOnScreen = (element: HTMLElement): boolean => {
+  const box = element.getBoundingClientRect();
+  return box.bottom > 0 && box.top < window.innerHeight;
+};
+
 /** Brings a project card into view when it is not already, both down the page and along a swipe row. */
 function showCard(card: HTMLElement): void {
   const row = card.closest<HTMLElement>('.swipe-row');
@@ -51,13 +56,19 @@ export function useRoute() {
   const [route, setRoute] = useState<Route>(() => readRoute(true));
   const routeRef = useRef(route);
   const homeScrollRef = useRef<number | null>(null);
+  /** The project whose link was used far from its card, such as in Research. Back must not go to the card. */
+  const linkedSlugRef = useRef<string | null>(null);
   const wantsHomeScrollRef = useRef(false);
 
   useEffect(() => {
     const commit = (next: Route) => flushSync(() => setRoute(next));
 
     const openProject = async (from: Route, to: Route) => {
-      if (from.page === 'home') homeScrollRef.current = window.scrollY;
+      if (from.page === 'home') {
+        homeScrollRef.current = window.scrollY;
+        const card = to.slug ? findProjectCard(to.slug) : null;
+        linkedSlugRef.current = card && isOnScreen(card) ? null : to.slug;
+      }
 
       const loading = loadCaseStudyPage().then(() => 'ready' as const, () => 'failed' as const);
       const patience = new Promise<'late'>((resolve) => setTimeout(() => resolve('late'), LOAD_PATIENCE));
@@ -103,7 +114,7 @@ export function useRoute() {
         slug: from.slug,
         update: async () => {
           commit(to);
-          const card = restores && from.slug ? findProjectCard(from.slug) : null;
+          const card = restores && from.slug && from.slug !== linkedSlugRef.current ? findProjectCard(from.slug) : null;
           settleEntrances(() => {
             ScrollTrigger.refresh();
             const target = document.getElementById(sectionId);

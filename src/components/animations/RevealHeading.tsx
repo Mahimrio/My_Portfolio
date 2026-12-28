@@ -23,6 +23,7 @@ const typeCommand = (el: Element, length: number) =>
       ease: `steps(${length})`,
       clearProps: 'clipPath',
       immediateRender: true,
+      lazy: false,
     }
   );
 
@@ -50,6 +51,7 @@ const RevealHeading = ({ title, as: Tag = 'h2', className, align }: RevealHeadin
           ease: 'power3.out',
           stagger: 0.09,
           immediateRender: true,
+          lazy: false,
           clearProps: 'transform',
         },
         0

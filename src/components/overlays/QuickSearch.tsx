@@ -57,7 +57,9 @@ const SECTIONS: { id: string; label: string; keywords: string[] }[] = [
   { id: 'skills', label: 'Skills', keywords: ['tech stack', 'languages', 'frameworks', 'tools'] },
   { id: 'achievements', label: 'Achievements', keywords: ['awards', 'hackathons', 'prizes'] },
   { id: 'projects', label: 'Projects', keywords: ['work', 'case studies'] },
+  { id: 'research', label: 'Research', keywords: ['papers', 'publications', 'explainable ai', 'maternal health', 'thesis', 'aegis-edge'] },
   { id: 'certificates', label: 'Certificates', keywords: ['certifications', 'courses'] },
+  { id: 'moments', label: 'Moments', keywords: ['events', 'photos', 'timeline'] },
   { id: 'contact', label: 'Contact', keywords: ['message', 'email', 'phone', 'hire'] },
 ];
 

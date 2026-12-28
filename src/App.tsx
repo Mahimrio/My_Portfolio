@@ -10,7 +10,9 @@ import HeroSection from './components/sections/HeroSection';
 import AboutSection from './components/sections/AboutSection';
 import AchievementsSection from './components/sections/AchievementsSection';
 import ProjectsSection from './components/sections/ProjectsSection';
+import ResearchSection from './components/sections/ResearchSection';
 import CertificatesSection from './components/sections/CertificatesSection';
+import MomentsSection from './components/sections/MomentsSection';
 import ContactSection from './components/sections/ContactSection';
 import SocialsSection from './components/sections/SocialsSection';
 import { getLoadedCaseStudyPage, loadCaseStudyPage } from './lib/caseStudies';
@@ -131,7 +133,9 @@ function App() {
                   <AboutSection motionPaused={motionPaused} />
                   <AchievementsSection />
                   <ProjectsSection />
+                  <ResearchSection />
                   <CertificatesSection />
+                  <MomentsSection />
                   <ContactSection />
                   <SocialsSection />
                 </Layout>

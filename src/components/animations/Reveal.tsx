@@ -88,6 +88,7 @@ const Reveal: React.FC<RevealProps> = ({
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
       // Hidden and offset from the first paint, so nothing shows early and snaps later.
+      // `lazy: false` because GSAP can lose delayed first styles when a refresh loads quickly.
       const entrance = gsap.timeline({ paused: true, delay });
       entrance.fromTo(
         el,
@@ -101,6 +102,7 @@ const Reveal: React.FC<RevealProps> = ({
           ease: direction === 'zoom' ? 'back.out(1.5)' : 'power2.out',
           clearProps: 'transform,opacity,willChange',
           immediateRender: true,
+          lazy: false,
         }
       );
 
@@ -110,7 +112,7 @@ const Reveal: React.FC<RevealProps> = ({
         entrance.fromTo(
           pieces,
           extra.from,
-          { ...extra.to, clearProps: 'transform,clipPath,opacity', immediateRender: true },
+          { ...extra.to, clearProps: 'transform,clipPath,opacity', immediateRender: true, lazy: false },
           extra.at
         );
       }

@@ -1882,6 +1882,172 @@ a {
   opacity: 0;
 }
 
+/* Small notes in the free corners of the hero (HeroNotes.tsx).
+   They are placed over the layout, so nothing else moves. */
+.hero-journey {
+  position: absolute;
+  left: 545px;
+  bottom: 42px;
+  z-index: 2;
+  display: grid;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--surface-fg);
+  font-family: var(--font-display);
+  font-size: 31px;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hero-journey-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.24em;
+  overflow: hidden;
+  padding-bottom: 0.12em;
+  white-space: nowrap;
+}
+
+.hero-journey-line em {
+  font-family: var(--font-editorial);
+  font-size: 1.16em;
+  font-weight: 400;
+  color: var(--hero-accent);
+}
+
+.hero-journey-line i {
+  font-style: normal;
+  color: var(--hero-cyan);
+}
+
+.hero-journey-line > span {
+  animation: hero-journey-roll 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.hero-journey-line + .hero-journey-line > span {
+  animation-delay: 0.09s;
+}
+
+.hero-journey-rule {
+  width: 74px;
+  height: 2px;
+  margin-top: 9px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--nav-edge);
+}
+
+.hero-journey-rule span {
+  display: block;
+  height: 100%;
+  background: var(--hero-accent);
+  transform-origin: left;
+  animation: hero-journey-fill 4.6s linear both;
+}
+
+/* Resting on it holds the words still. */
+.hero-journey.is-held .hero-journey-rule span,
+.is-motion-paused .hero-journey-rule span,
+.is-motion-paused .hero-journey-line > span {
+  animation: none;
+}
+
+@keyframes hero-journey-roll {
+  from {
+    transform: translateY(110%) rotate(4deg);
+  }
+}
+
+@keyframes hero-journey-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.hero-quote {
+  position: absolute;
+  bottom: 26px;
+  /* The same edge as the texts of .hero-intro */
+  left: calc(max(5%, 50% - 650px) + min(0.99%, 14.3px));
+  z-index: 10;
+  max-width: min(500px, 50vw - 120px);
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hero-quote-text {
+  display: block;
+  font-family: var(--font-editorial);
+  font-size: 21px;
+  font-style: italic;
+  line-height: 1.22;
+  color: var(--surface-fg);
+}
+
+.hero-quote-text > span,
+.hero-quote-author {
+  animation: hero-quote-word 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--word) * 45ms) backwards;
+}
+
+.hero-quote-author {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-main);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hero-accent);
+}
+
+.hero-quote:hover .hero-quote-text {
+  color: var(--hero-accent);
+}
+
+.is-motion-paused .hero-quote-text > span,
+.is-motion-paused .hero-quote-author {
+  animation: none;
+}
+
+@keyframes hero-quote-word {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+  }
+}
+
+.hero-journey:focus-visible,
+.hero-quote:focus-visible {
+  outline: 3px solid var(--hero-accent);
+  outline-offset: 4px;
+}
+
+@media (max-width: 1420px) {
+  .hero-journey {
+    font-size: 27px;
+  }
+}
+
+/* Narrower screens have no free space beside the portrait. */
+@media (max-width: 1319px) {
+  .hero-journey {
+    display: none;
+  }
+}
+
+/* Narrower screens have no free space next to the scroll cue. */
+@media (max-width: 1180px) {
+  .hero-quote {
+    display: none;
+  }
+}
+
 /* Scroll cue */
 .hero-scroll-cue {
   position: absolute;

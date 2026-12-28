@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type CSSProperties } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
+import { HeroJourney, HeroQuote } from './HeroNotes';
 import HeroPortrait from './HeroPortrait';
 import { isMotionPaused, type IntroPhase } from '../../lib/motion';
 import { goToSection } from '../../lib/scrollControl';
@@ -223,6 +224,12 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
         0.38
       );
       tl.fromTo(
+        '.hero-journey, .hero-quote',
+        { y: 16, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.46, stagger: 0.07, ease: 'power2.out', clearProps: 'transform,opacity' },
+        0.46
+      );
+      tl.fromTo(
         '.hero-scroll-cue',
         { y: 10, opacity: 0 },
         { y: 0, opacity: 0.85, duration: 0.42, ease: 'power2.out', clearProps: 'transform,opacity' },
@@ -347,7 +354,10 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
         </div>
 
         <HeroPortrait paused={motionPaused} />
+        <HeroJourney paused={motionPaused || introPhase === 'waiting'} />
       </div>
+
+      <HeroQuote paused={motionPaused || introPhase === 'waiting'} />
 
       <a
         href="#about"

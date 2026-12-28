@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
 import HeroPortrait from './HeroPortrait';
+import { isMotionPaused, type IntroPhase } from '../../lib/motion';
 import { goToSection } from '../../lib/scrollControl';
 
 interface HeroSectionProps {
   motionPaused?: boolean;
+  introPhase?: IntroPhase;
 }
 
 const roles = [
@@ -67,20 +71,157 @@ const TypingEffect = ({ paused }: { paused: boolean }) => {
   );
 };
 
-const HeroSection = ({ motionPaused = false }: HeroSectionProps) => {
+const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionProps) => {
+  const sectionRef = useRef<HTMLElement>(null);
+  const heroTlRef = useRef<gsap.core.Timeline | null>(null);
+  const playedRef = useRef(false);
+  const shouldStageRef = useRef(introPhase === 'waiting');
+  const [heroDone, setHeroDone] = useState(introPhase !== 'waiting');
+
+  const introActive = introPhase !== 'idle' && !motionPaused && !heroDone;
+
+  useGSAP(
+    () => {
+      const sectionEl = sectionRef.current;
+      if (!sectionEl || !shouldStageRef.current || isMotionPaused()) return;
+
+      const tl = gsap.timeline({
+        paused: true,
+        onComplete: () => setHeroDone(true),
+      });
+
+      tl.fromTo(
+        '.hero-greeting-inner',
+        { yPercent: 115, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.56, ease: 'power3.out', clearProps: 'transform,opacity' },
+        0.04
+      );
+      tl.fromTo(
+        '.hero-name-first',
+        { yPercent: 108, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.72, ease: 'expo.out', clearProps: 'transform,opacity' },
+        0.1
+      );
+      tl.fromTo(
+        '.hero-name-last',
+        { y: 26, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.76, ease: 'expo.out', clearProps: 'transform,opacity' },
+        0.2
+      );
+
+      const underlinePath = sectionEl.querySelector<SVGPathElement>('.hero-name-underline path');
+      if (underlinePath) {
+        const len = underlinePath.getTotalLength();
+        tl.fromTo(
+          underlinePath,
+          { strokeDasharray: len, strokeDashoffset: len, opacity: 0.2 },
+          {
+            strokeDashoffset: 0,
+            opacity: 1,
+            duration: 0.62,
+            ease: 'power2.inOut',
+            clearProps: 'strokeDasharray,strokeDashoffset,opacity',
+          },
+          0.44
+        );
+      }
+
+      tl.fromTo(
+        '.hero-art',
+        { scale: 0.93, y: 20, opacity: 0 },
+        { scale: 1, y: 0, opacity: 1, duration: 0.84, ease: 'power3.out', clearProps: 'transform,opacity' },
+        0.26
+      );
+      tl.fromTo(
+        '.hero-tech-badge',
+        { scale: 0.74, opacity: 0 },
+        {
+          scale: 1,
+          opacity: 1,
+          duration: 0.54,
+          stagger: 0.1,
+          ease: 'back.out(1.6)',
+          clearProps: 'transform,opacity',
+        },
+        0.52
+      );
+      tl.fromTo(
+        '.hero-subtitle',
+        { y: 14, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out', clearProps: 'transform,opacity' },
+        0.38
+      );
+      tl.fromTo(
+        '.hero-description',
+        { y: 16, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.54, ease: 'power2.out', clearProps: 'transform,opacity' },
+        0.46
+      );
+      tl.fromTo(
+        '.hero-cta > *',
+        { y: 14, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.48,
+          stagger: 0.06,
+          ease: 'power2.out',
+          clearProps: 'transform,opacity',
+        },
+        0.56
+      );
+      tl.fromTo(
+        '.hero-scroll-cue',
+        { y: 10, opacity: 0 },
+        { y: 0, opacity: 0.85, duration: 0.5, ease: 'power2.out', clearProps: 'transform,opacity' },
+        0.78
+      );
+
+      heroTlRef.current = tl;
+      return () => {
+        heroTlRef.current = null;
+      };
+    },
+    { dependencies: [], scope: sectionRef }
+  );
+
+  useEffect(() => {
+    const tl = heroTlRef.current;
+    if (!tl) return;
+    if (motionPaused) {
+      tl.progress(1);
+      playedRef.current = true;
+      return;
+    }
+    if (introPhase === 'revealing' && !playedRef.current) {
+      playedRef.current = true;
+      tl.play();
+    }
+  }, [introPhase, motionPaused]);
+
   const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     e.preventDefault();
     goToSection(id);
   };
 
   return (
-    <section id="hero" className={`hero-section ${motionPaused ? 'is-motion-paused' : ''}`}>
+    <section
+      ref={sectionRef}
+      id="hero"
+      className={`hero-section ${motionPaused ? 'is-motion-paused' : ''} ${introActive ? 'is-intro-active' : ''}`}
+    >
       <div className="hero-inner">
         <div className="hero-intro">
-          <p className="hero-greeting">Hello, I’m</p>
+          <p className="hero-greeting">
+            <span className="hero-reveal-mask">
+              <span className="hero-greeting-inner">Hello, I’m</span>
+            </span>
+          </p>
 
           <h1 className="hero-title">
-            <span className="hero-name-first">Mahim Abdullah</span>{' '}
+            <span className="hero-reveal-mask hero-reveal-mask--title">
+              <span className="hero-name-first">Mahim Abdullah</span>
+            </span>{' '}
             <em className="hero-name-last">
               Rianto.
               <svg
@@ -100,7 +241,7 @@ const HeroSection = ({ motionPaused = false }: HeroSectionProps) => {
           </h1>
 
           <p className="hero-subtitle">
-            <TypingEffect paused={motionPaused} />
+            <TypingEffect paused={motionPaused || introPhase === 'waiting'} />
           </p>
 
           <p className="hero-description">

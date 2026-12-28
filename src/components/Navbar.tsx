@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { openQuickSearch } from '../lib/overlays';
+import { isMotionPaused, type IntroPhase } from '../lib/motion';
 import { goToSection } from '../lib/scrollControl';
 import { toggleTheme, useTheme } from '../lib/theme';
 import CvResumeDropdown from './CvResumeDropdown';
@@ -162,7 +163,12 @@ const NESTED_MORE_SET = new Set<SectionId>(MORE_BASE_IDS);
 /** Below this width Certificates moves into the More menu. Matches the navbar rules in index.css. */
 const MEDIUM_QUERY = '(max-width: 1000px)';
 
-const Navbar = () => {
+interface NavbarProps {
+  introPhase?: IntroPhase;
+  logoDocked?: boolean;
+}
+
+const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
   const [activeId, setActiveId] = useState<SectionId>('hero');
   const [openMenu, setOpenMenu] = useState<OpenMenu>(null);
   const [isScrolled, setIsScrolled] = useState<boolean>(() =>
@@ -412,6 +418,40 @@ const Navbar = () => {
     { dependencies: [], scope: headerRef }
   );
 
+  // Reveal the floating capsule and nav links in place as the splash logo flies into .nav-logo.
+  useGSAP(
+    () => {
+      const headerEl = headerRef.current;
+      if (!headerEl || introPhase !== 'revealing' || isMotionPaused()) return;
+
+      gsap.fromTo(
+        headerEl,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.45, delay: 0.22, ease: 'power2.out', clearProps: 'opacity' }
+      );
+
+      const navItems = headerEl.querySelectorAll(
+        '.nav-mainlinks > a, .nav-more-wrap, .nav-compact, .nav-right > *'
+      );
+      if (navItems.length > 0) {
+        gsap.fromTo(
+          navItems,
+          { opacity: 0, y: -8 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.44,
+            delay: 0.3,
+            stagger: 0.04,
+            ease: 'power2.out',
+            clearProps: 'transform,opacity',
+          }
+        );
+      }
+    },
+    { dependencies: [introPhase], scope: headerRef }
+  );
+
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, id: SectionId) => {
     if (!document.getElementById(id)) return;
     e.preventDefault();
@@ -428,12 +468,12 @@ const Navbar = () => {
 
       <header
         ref={headerRef}
-        className={`navbar ${isScrolled ? 'is-scrolled' : ''}`}
+        className={`navbar ${isScrolled ? 'is-scrolled' : ''} ${introPhase === 'waiting' ? 'navbar--intro-wait' : ''}`}
       >
         <div className="navbar-inner">
           <a
             href="#hero"
-            className="nav-logo"
+            className={`nav-logo ${!logoDocked ? 'nav-logo--dock-wait' : ''}`}
             onClick={(e) => handleNavClick(e, 'hero')}
             aria-label="Rianto.dev — Home"
           >

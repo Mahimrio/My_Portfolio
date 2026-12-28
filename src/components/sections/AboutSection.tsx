@@ -4,6 +4,7 @@ import { useGSAP } from '@gsap/react';
 import AboutGrid from './AboutGrid';
 import Reveal from '../animations/Reveal';
 import RevealHeading from '../animations/RevealHeading';
+import { SECTION_TITLES } from '../../data/sectionTitles';
 import Card from '../ui/Card';
 import LogoLoop, { type LogoItem } from '../ui/LogoLoop';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
@@ -252,13 +253,13 @@ const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
 
   return (
     <section id="about" className="content-section">
-      <RevealHeading className="section-title">About Me</RevealHeading>
+      <RevealHeading title={SECTION_TITLES.about} className="section-title" />
 
       <AboutGrid />
 
       {/* Education Section */}
       <div id="education" className="education-container">
-        <RevealHeading as="h3" className="skills-title">Education</RevealHeading>
+        <RevealHeading title={SECTION_TITLES.education} as="h3" className="skills-title" />
         <div className="education-timeline" ref={timelineRef}>
           <div className="education-timeline-track" ref={trackRef} aria-hidden="true">
             <div className="education-timeline-fill" ref={fillRef} />
@@ -338,7 +339,7 @@ const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
 
       {/* Skills Section */}
       <div id="skills" className="skills-container">
-        <RevealHeading as="h3" className="skills-title">Technical Skills</RevealHeading>
+        <RevealHeading title={SECTION_TITLES.skills} as="h3" className="skills-title" />
         <Reveal direction="up" delay={0.05}>
           <p className="skills-hint">Pick a skill with a number to see the projects that use it</p>
 
@@ -403,7 +404,7 @@ const AboutSection = ({ motionPaused = false }: AboutSectionProps) => {
 
       {/* Soft Skills */}
       <div className="soft-skills-container">
-        <RevealHeading as="h3" className="skills-title">Strengths</RevealHeading>
+        <RevealHeading title={SECTION_TITLES.strengths} as="h3" className="skills-title" />
         <Reveal direction="up" delay={0.05}>
           <div className="soft-skills-grid">
             {[

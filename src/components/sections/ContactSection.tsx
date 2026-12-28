@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import emailjs from '@emailjs/browser';
 import Reveal from '../animations/Reveal';
 import RevealHeading from '../animations/RevealHeading';
+import { SECTION_TITLES } from '../../data/sectionTitles';
 import Card from '../ui/Card';
 import Input from '../ui/Input';
 import FoldSend, { type FoldSendHandle } from '../ui/FoldSend';
@@ -110,9 +111,7 @@ const ContactSection = () => {
 
   return (
     <section id="contact" className="content-section">
-      <RevealHeading className="section-title" align="center">
-        Get In Touch
-      </RevealHeading>
+      <RevealHeading title={SECTION_TITLES.contact} className="section-title" align="center" />
 
       <div className="contact-layout">
 

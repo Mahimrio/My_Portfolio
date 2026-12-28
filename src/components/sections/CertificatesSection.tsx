@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Reveal from '../animations/Reveal';
 import RevealHeading from '../animations/RevealHeading';
+import { SECTION_TITLES } from '../../data/sectionTitles';
 import FilterSearchBar from '../ui/FilterSearchBar';
 import SwipeRow from '../ui/SwipeRow';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
@@ -185,7 +186,7 @@ const CertificatesSection = () => {
 
   return (
     <section id="certificates" className="content-section">
-      <RevealHeading className="section-title">Certifications</RevealHeading>
+      <RevealHeading title={SECTION_TITLES.certificates} className="section-title" />
 
       <FilterSearchBar
         options={filterOptions}

@@ -2427,6 +2427,36 @@ a {
   letter-spacing: -0.03em;
 }
 
+/* The command above a section title (RevealHeading.tsx) */
+.heading-command {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+.heading-command > span:last-child {
+  display: inline-block;
+}
+
+.heading-prompt {
+  color: var(--nav-active);
+}
+
+.heading-word.is-accent {
+  font-family: var(--font-editorial);
+  font-size: 1.12em;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--nav-active);
+}
+
 /* ========== ABOUT ========== */
 .about-grid {
   display: grid;
@@ -8077,6 +8107,12 @@ html.theme-venom-active::view-transition-new(root) {
   vertical-align: bottom;
   padding-block: 0.14em;
   margin-block: -0.14em;
+}
+
+/* Italic letters lean out of their box, and the mask above would cut them. */
+.heading-word.is-accent {
+  padding: 0.18em 0.16em;
+  margin: -0.18em -0.16em;
 }
 
 .heading-word > span {

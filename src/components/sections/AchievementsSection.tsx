@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import Reveal from '../animations/Reveal';
 import RevealHeading from '../animations/RevealHeading';
+import { SECTION_TITLES } from '../../data/sectionTitles';
 import SwipeRow from '../ui/SwipeRow';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
 import { getAchievementDate } from '../../data/fallbackData';
@@ -144,7 +145,7 @@ const AchievementsSection = () => {
   return (
     <section id="achievements" className="content-section">
       <div className="achievements-header">
-        <RevealHeading className="section-title">Achievements</RevealHeading>
+        <RevealHeading title={SECTION_TITLES.achievements} className="section-title" />
 
         <Reveal direction="left" delay={0.12}>
           <div className="achievements-summary" role="list" aria-label="Achievement totals">

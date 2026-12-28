@@ -1,5 +1,6 @@
 import Reveal from '../animations/Reveal';
 import RevealHeading from '../animations/RevealHeading';
+import { SECTION_TITLES } from '../../data/sectionTitles';
 import Card from '../ui/Card';
 import { SOCIAL_LINKS } from '../../data/siteLinks';
 
@@ -59,9 +60,7 @@ const socials = [
 const SocialsSection = () => {
   return (
     <section id="presence" className="content-section">
-      <RevealHeading className="section-title" align="center">
-        Connect with Me
-      </RevealHeading>
+      <RevealHeading title={SECTION_TITLES.socials} className="section-title" align="center" />
 
       <div className="presence-grid">
         {socials.map((social, i) => (

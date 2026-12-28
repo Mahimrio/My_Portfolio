@@ -17,7 +17,9 @@ type SectionId =
   | 'skills'
   | 'achievements'
   | 'projects'
+  | 'research'
   | 'certificates'
+  | 'moments'
   | 'contact';
 
 type OpenMenu = null | 'more' | 'documents' | 'mobile';
@@ -122,6 +124,28 @@ const NAV_ITEMS: Record<SectionId, NavEntry> = {
       </svg>
     ),
   },
+  research: {
+    id: 'research',
+    href: '#research',
+    label: 'Research',
+    icon: (
+      <svg {...iconProps}>
+        <path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3" />
+        <path d="M7.5 15h9" />
+      </svg>
+    ),
+  },
+  moments: {
+    id: 'moments',
+    href: '#moments',
+    label: 'Moments',
+    icon: (
+      <svg {...iconProps}>
+        <rect x="3" y="7" width="13" height="14" rx="2" />
+        <path d="M8 3h11a2 2 0 0 1 2 2v12M3 16h13" />
+      </svg>
+    ),
+  },
   contact: {
     id: 'contact',
     href: '#contact',
@@ -142,12 +166,16 @@ const TRACKED_ORDER: { domId: string; target: SectionId }[] = [
   { domId: 'skills', target: 'skills' },
   { domId: 'achievements', target: 'achievements' },
   { domId: 'projects', target: 'projects' },
+  { domId: 'research', target: 'research' },
   { domId: 'certificates', target: 'certificates' },
+  { domId: 'moments', target: 'moments' },
   { domId: 'contact', target: 'contact' },
   { domId: 'presence', target: 'contact' },
 ];
 
 const MORE_BASE_IDS: SectionId[] = ['education', 'skills', 'achievements'];
+/** Sections that light up the bar item in front of them, so its marker never jumps back to More. */
+const BAR_ITEMS: Partial<Record<SectionId, SectionId>> = { research: 'projects', moments: 'certificates' };
 const MOBILE_ORDER_IDS: SectionId[] = [
   'hero',
   'about',
@@ -155,7 +183,9 @@ const MOBILE_ORDER_IDS: SectionId[] = [
   'skills',
   'achievements',
   'projects',
+  'research',
   'certificates',
+  'moments',
   'contact',
 ];
 
@@ -204,14 +234,15 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
   const themeToggleRef = useRef<HTMLButtonElement>(null);
   const trackerReadyRef = useRef(false);
 
+  const barId = BAR_ITEMS[activeId] ?? activeId;
   const activeTopKey: TopIndicatorKey =
-    activeId === 'hero' || activeId === 'about' || activeId === 'projects'
-      ? activeId
-      : activeId === 'certificates'
+    barId === 'hero' || barId === 'about' || barId === 'projects'
+      ? barId
+      : barId === 'certificates'
         ? isMediumCompact
           ? 'more'
           : 'certificates'
-        : activeId === 'contact'
+        : barId === 'contact'
           ? isTabletCompact
             ? 'more'
             : 'contact'
@@ -219,12 +250,14 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
 
   const isMoreActive =
     NESTED_MORE_SET.has(activeId) ||
-    (isMediumCompact && activeId === 'certificates') ||
+    (isMediumCompact && barId === 'certificates') ||
     (isTabletCompact && activeId === 'contact');
 
   const moreIds: SectionId[] = [
     ...MORE_BASE_IDS,
+    'research',
     ...(isMediumCompact ? (['certificates'] as SectionId[]) : []),
+    'moments',
     ...(isTabletCompact ? (['contact'] as SectionId[]) : []),
   ];
 
@@ -582,7 +615,7 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
                 itemRefs.current.projects = el;
               }}
               aria-current={activeId === 'projects' ? 'location' : undefined}
-              className={`nav-link-item ${activeId === 'projects' ? 'is-current' : ''}`}
+              className={`nav-link-item ${barId === 'projects' ? 'is-current' : ''}`}
               onClick={(e) => handleNavClick(e, 'projects')}
             >
               <span className="nav-link-dot" aria-hidden="true" />
@@ -596,7 +629,7 @@ const Navbar = ({ introPhase = 'idle', logoDocked = true }: NavbarProps) => {
                   itemRefs.current.certificates = el;
                 }}
                 aria-current={activeId === 'certificates' ? 'location' : undefined}
-                className={`nav-link-item ${activeId === 'certificates' ? 'is-current' : ''}`}
+                className={`nav-link-item ${barId === 'certificates' ? 'is-current' : ''}`}
                 onClick={(e) => handleNavClick(e, 'certificates')}
               >
                 <span className="nav-link-dot" aria-hidden="true" />

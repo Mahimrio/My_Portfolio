@@ -8,7 +8,9 @@ const footerNavLinks = [
   { label: 'Skills', href: '#skills' },
   { label: 'Achievements', href: '#achievements' },
   { label: 'Projects', href: '#projects' },
+  { label: 'Research', href: '#research' },
   { label: 'Certificates', href: '#certificates' },
+  { label: 'Moments', href: '#moments' },
   { label: 'Contact', href: '#contact' },
   { label: 'Socials', href: '#presence' },
 ];

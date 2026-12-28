@@ -60,9 +60,15 @@ Look here first when it fails: `Loader.tsx` (scroll lock), `lib/motion.ts` (`hol
   - **New project share image:** add a 1200x630 JPG at `public/projects/share/<slug>.jpg`. Without one, `og-card.jpg` is used.
   - **Live banners:** `ProjectBanner.tsx` puts a canvas over the card picture. `bannerScenes.ts` holds one scene per slug, drawn in the picture's 960x450 coordinates; if a picture changes, its points must change too. `bannerStage.ts` keeps only one banner moving at a time and stops with the motion toggle.
   - **Ask my portfolio:** `PortfolioChat.tsx` calls the public `portfolio-chat` Edge Function. Usage limits are counted in the database before Gemini is called. If the AI cannot answer, `portfolioSearch.ts` answers from the site's own data and says so. CV facts for the AI are in `supabase/functions/portfolio-chat/profile.ts`: update them with the CV.
-- **Entrances and the loading screen (2026-12-26):** while `Loader.tsx` covers the page, scrolling is locked and entrances wait (`holdEntrances()` in `lib/motion.ts`), so none play unseen after a refresh. New entrances must go through `playEntrance(animation, self.getVelocity())` with `ENTRANCE_START`. `SmoothScroll.tsx` measures trigger positions again when the page height changes.
+- **Entrances and the loading screen (2026-12-26):** while `Loader.tsx` covers the page, scrolling is locked and entrances wait (`holdEntrances()` in `lib/motion.ts`), so none play unseen after a refresh. New entrances must go through `playEntrance(animation, self.getVelocity())` with `ENTRANCE_START`, and need `lazy: false` next to `immediateRender: true` (without it, About showed with no animation after most refreshes). `SmoothScroll.tsx` measures trigger positions again when the page height changes.
 - **Small notes in the hero (2026-12-28):** `HeroNotes.tsx` holds a rolling line beside the portrait (`HeroJourney`, from 1320px wide) and rotating quotes under the buttons (`HeroQuote`, from 1181px wide, only quotes with a known source). They are placed over the layout: the hero's own layout must not change for them. The owner turned down a strip of info cards, a list of wins and a liquid venom creature in the hero.
 - **Section titles (2026-12-28):** every section has a line of its own instead of a plain name, with a terminal command above it that types itself out (`src/data/sectionTitles.ts`, drawn by `RevealHeading.tsx`). The plain name stays in the `aria-label`. A new section needs its own command and line. The menu keeps the plain names.
+- **Research and Moments (2026-12-28):** `#research` comes after Projects and `#moments` after Certificates.
+  - **Research** (`src/data/research.ts`, `ResearchSection.tsx`) shows the owner's proposals: the ASRG one on maternal health (`ExplainFigure.tsx`) and the Aegis-Edge thesis proposal (`CheckFigure.tsx`). None is approved or published: keep the status wording until the owner says otherwise. The figures use made-up numbers and say so.
+  - **Every research entry needs a PDF as proof** (owner's rule) in `public/research/`. Remove phone numbers, emails, student IDs, signatures and budgets from the public copy first. The ASRG PDF there is such a copy: never replace it with the original form.
+  - **Moments** (`src/data/moments.ts`, `MomentsSection.tsx`) is a pile of prints to drag. The prints show certificates until a moment has a `photo` (a file in `public/moments/`). Never invent photos or stories.
+  - In the navbar both are listed under More. The marker stays on Projects during Research and on Certificates during Moments (`BAR_ITEMS`).
+  - Going back from a project page opened far from its card returns to that link (`linkedSlugRef` in `useRoute.ts`).
 - **Strict Git workflow:** Never commit, push, open a PR, or deploy without the owner's explicit command.
 
 ## Project Structure
@@ -121,6 +127,8 @@ src/
 │   │   ├── AchievementsSection.tsx 9 competition, hackathon & panelist awards in responsive card grid
 │   │   ├── FeaturedProject.tsx     One featured project: its 3D model, controls and texts
 │   │   ├── ProjectsSection.tsx     3 featured projects with 3D models + 11 cards behind See More, FilterSearchBar, AI banner art, 3D flip overview, Case Study CTA, Live Demo & View Code links
+│   │   ├── ResearchSection.tsx, ExplainFigure.tsx, CheckFigure.tsx   Research proposals with their ideas to try
+│   │   ├── MomentsSection.tsx      Pile of event prints to drag, with a line of dates
 │   │   ├── CertificatesSection.tsx 10 certificates (4 pinned featured + 6 expandable), FilterSearchBar, A4 `1.414/1` blurred-backdrop frames, frosted glass styling
 │   │   ├── ContactSection.tsx      2-column layout + EmailJS form (state machine) with the `FoldSend` submit button
 │   │   └── SocialsSection.tsx      5 social media link cards (LinkedIn, GitHub, WhatsApp, FB, IG)

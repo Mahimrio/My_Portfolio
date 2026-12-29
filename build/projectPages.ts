@@ -34,7 +34,10 @@ async function loadProjects(config: ResolvedConfig): Promise<Project[]> {
     );
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const projects = (await response.json()) as Project[];
-    return projects.length > 0 ? projects : FALLBACK_PROJECTS;
+    if (projects.length === 0) return FALLBACK_PROJECTS;
+    const seen = new Set(projects.map((item) => toProjectSlug(item.title)));
+    const missing = FALLBACK_PROJECTS.filter((item) => !seen.has(toProjectSlug(item.title)));
+    return missing.length > 0 ? [...projects, ...missing] : projects;
   } catch (error) {
     config.logger.warn(`Project pages use the projects in the code. Supabase: ${String(error)}`);
     return FALLBACK_PROJECTS;

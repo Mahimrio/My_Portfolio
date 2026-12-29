@@ -820,6 +820,120 @@ export const PROJECT_CASE_STUDIES: Record<string, ProjectCaseStudyDetail> = {
       'Completed as a standalone embedded systems and robotics build demonstrating end-to-end sensing, decision logic, and physical actuation.',
     isCustom: true,
   },
+  duipata: {
+    challenge:
+      'Autonomous incident-response bots risk making unsafe production changes or hallucinating root causes during noisy outages, leaving on-call engineers unable to audit why an action fired.',
+    solution:
+      'A bounded AI incident commander that runs an 8-stage investigation pipeline, constrains the model to versioned YAML guardrails and an explicit action ladder, and keeps final authority with named humans and an L0 kill switch.',
+    keyCapabilities: [
+      {
+        title: '8-Stage Incident Pipeline',
+        detail:
+          'Walks every alert through Collect → Observe → Correlate → Attribute → Decide → Remediate → Verify → Learn with pinned fixture clocks and config snapshot IDs.',
+      },
+      {
+        title: 'Config-Driven Safety Chain',
+        detail:
+          'Thresholds for SLO exclusions, safety guards, allowed actions, mechanisms, and port adapters live in YAML files (slo.yaml, safety_chain.yaml, ladder.yaml, mechanisms.yaml, adapters.yaml).',
+      },
+      {
+        title: '3-Tier Reasoning Failover',
+        detail:
+          'Routes reasoning from Groq (openai/gpt-oss-120b) to local Ollama (qwen3:8b) to a deterministic rules engine guarded by a circuit breaker (2 failures in 60s opens for 120s).',
+      },
+      {
+        title: 'RBAC, Kill Switch & Audit Trail',
+        detail:
+          'Enforces four demo roles (On-call SRE, Platform engineer, Service owner, Engineering manager), forces Autonomy L0 immediately on kill switch, and logs every state change in PostgreSQL.',
+      },
+    ],
+    architecture:
+      'Next.js 15 / React 19 / TypeScript operator console talking through nginx to dual FastAPI instances, backed by PostgreSQL 16 event-sourced audit storage, OTel Collector, Prometheus, Loki, Tempo, Grafana, and swappable GitOps/reasoning adapters.',
+    systemFlow: [
+      {
+        layer: 'Collect & Observe',
+        detail: 'Loads scenario telemetry bundles, scores SLIs from raw requests, and applies YAML-driven exclusion rules.',
+      },
+      {
+        layer: 'Correlate & Attribute',
+        detail: 'Cross-checks metrics, logs, traces, and change events to rank hypotheses and pinpoint the exact broken object and field.',
+      },
+      {
+        layer: 'Safety Chain & Decide',
+        detail: 'Runs deterministic guards in code (human recency, blast radius, ladder, autonomy L0–L3, kill switch) before proposing a revert.',
+      },
+      {
+        layer: 'Remediate & Verify Saga',
+        detail: 'Opens a field-exact Git revert PR (simulated by default), confirms cause removal after hold, and records PIR learnings.',
+      },
+    ],
+    engineeringHighlights: [
+      'Passes 36/36 local scenario replays across acceptance cases A–H, Part II (I–Q), faulty reasoning (R), and 10 policy variants.',
+      'Re-seed and rename verification remaps IDs, SHAs, and emails consistently while preserving identical root-cause decisions.',
+      'Labels every metric honestly as measured, implemented, simulated, or proposed to avoid fabricated claims.',
+      'Enforces mandatory rationale on approve, reject, and escalate actions across role-gated API endpoints.',
+    ],
+    outcome:
+      'Built for the MU CSE Fest 2026 AI Builders Hackathon (Powered by Phitron) Grand Finale challenge CHA-BAGAN OPS AI, deployed with a live interactive web console at dui-pata.vercel.app.',
+    isCustom: true,
+  },
+  'sitepulse-5d': {
+    challenge:
+      'Construction contractors bill cumulatively while owners rely on paper measurement books and unlinked chat photos, allowing inflated running bills to drain budgets months before inspections catch shortfalls.',
+    solution:
+      'A phone-only, bill-first EVM vision engine where two independent models inspect 1–4 smartphone site photos blindly, feeding deterministic Python Decimal rupee accounting and a 6-rule payment gate.',
+    keyCapabilities: [
+      {
+        title: 'Blind Dual-Model Perception',
+        detail:
+          'Roboflow YOLOv11 (construction-progress-monitoring-d1qhs/1) and Google Gemini 3.1 Flash-Lite (temp=0) never see the contractor\'s claim or each other\'s output, eliminating anchoring bias.',
+      },
+      {
+        title: 'One-Way Cross-Check Rule',
+        detail:
+          'Flags contradictions automatically when Gemini reports a stage at >= 20% while YOLOv11 finds < 1% segmentation mask coverage, protecting against optimistic hallucinations.',
+      },
+      {
+        title: 'Zero-LLM Decimal Payment Engine',
+        detail:
+          'Pure Python Decimal computes RCC slab progress (Formwork 30%, Rebar 30%, Concrete 35%, Curing 5%), subtracts paid_to_date, and enforces 6 ordered rules for Release, Part Payment, Hold & Inspect, or Needs Photos.',
+      },
+      {
+        title: 'Local Photo Hygiene Checks',
+        detail:
+          'Pillow parses and strips EXIF metadata (timestamp, GPS distance) while ImageHash (pHash) catches reused site photos before recommendations reach the engineer.',
+      },
+    ],
+    architecture:
+      'Next.js 16 / React 19 / Tailwind CSS 4 frontend on Vercel paired with a FastAPI 0.168 gateway on Render, SQLite 5-table store, parallel Roboflow YOLOv11 + Gemini 3.1 Flash-Lite clients, and deterministic Decimal accounting.',
+    systemFlow: [
+      {
+        layer: 'Upload & Hygiene',
+        detail: 'Validates 1–4 smartphone photos, extracts/strips EXIF metadata, checks freshness/GPS, and detects duplicate images via pHash.',
+      },
+      {
+        layer: 'Parallel Vision Pass',
+        detail: 'Runs YOLOv11 segmentation masks and Gemini 3.1 Flash-Lite structured stage percentages independently with zero claim leakage.',
+      },
+      {
+        layer: 'Cross-Check & Decimal EVM',
+        detail: 'Reconciles model disagreements and calculates exact rupee payout net of earlier payments using pure Python Decimal.',
+      },
+      {
+        layer: 'Engineer Decision Control',
+        detail: 'Presents annotated outlines, rule trace, and ledger so the site engineer can accept, override with a written note, or request retakes.',
+      },
+    ],
+    engineeringHighlights: [
+      '46 passing Pytest unit and integration tests covering payment math (PE-01..18), photo checks (PC-01..06), vision pipeline (VP-01..06), and API routes.',
+      'Ships 3 unedited NTUCE CC BY 4.0 preset cases (Matched Bill, Bill Ahead, Inflated Bill) playable immediately with zero API keys.',
+      'Clean gap rules: <= 5 pts Release, 5.1–12 pts Part Payment, > 12 pts Hold & Inspect (₹0), with provisional refusal on occluded photos.',
+      'Explicitly separates progress verification from structural certification and strips EXIF metadata before persistence.',
+    ],
+    outcome:
+      'Built for Inceptrix 3.0 — Round 1 (Open Innovation), deployed with live Next.js frontend at sitepulse-5d.vercel.app and FastAPI backend on Render.',
+    isCustom: true,
+  },
 };
 
 export function getProjectCaseStudyDetail(

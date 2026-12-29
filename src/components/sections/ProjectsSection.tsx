@@ -153,7 +153,7 @@ const ProjectsSection = () => {
     });
   }, [projects, activeFilter, skill, trimmedQuery]);
 
-  // Five projects show in 3D right away. ShasthyaHub-AI's 3D model and the remaining cards live inside "More Builds".
+  // Eight projects show in 3D right away. ShasthyaHub-AI's 3D model and the remaining cards live inside "More Builds".
   const { featured, moreShowcases, others } = useMemo(() => {
     const match = (list: typeof SHOWCASES) =>
       list.flatMap((showcase) => {

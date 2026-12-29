@@ -10,6 +10,7 @@ import {
   WebGLRenderer,
   type Intersection,
   type Object3D,
+  type Texture,
 } from 'three';
 import { isMotionPaused } from '../lib/motion';
 import { getTheme } from '../lib/theme';
@@ -81,30 +82,84 @@ const INTRO_TIME = 1.7;
 const SEEN_SHARE = 0.35;
 /** Mouse movement, in pixels, that turns a click into a drag. */
 const DRAG_START = 5;
-/** Shortest time between two pictures, in milliseconds. Screens faster than 90 Hz skip some. */
-const FRAME_TIME = 10.5;
+/** Shortest time between two pictures, in milliseconds. Lets 120 Hz+ screens run smoothly without duplicate ticks. */
+const FRAME_TIME = 6.5;
 /** How long a paused model keeps drawing after something changed, in milliseconds. */
 const SETTLE_TIME = 1600;
 
-/** Models start one after another. */
-let queue: Promise<unknown> = Promise.resolve();
+interface SharedRenderer {
+  renderer: WebGLRenderer;
+  environment: Texture;
+  width: number;
+  height: number;
+  listeners: Set<() => void>;
+}
 
-/**
- * Runs one 3D model in a canvas: camera, dragging, clicks, labels and quality.
- * It only draws while it is on screen, and stands still while motion is paused.
- */
-async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }: StageOptions): Promise<Stage> {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+/** One WebGL context shared by every 3D showcase so mobile browsers never evict live canvases. */
+let sharedRenderer: SharedRenderer | null = null;
+
+function getSharedRenderer(): SharedRenderer {
+  if (sharedRenderer) return sharedRenderer;
+
+  const offscreen = document.createElement('canvas');
+  const renderer = new WebGLRenderer({
+    canvas: offscreen,
+    antialias: true,
+    alpha: true,
+    powerPreference: 'high-performance',
+  });
   // Reading shader logs makes the browser wait for the graphics card.
   renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
+  renderer.setPixelRatio(1);
+  renderer.setScissorTest(true);
+
+  const listeners = new Set<() => void>();
+  offscreen.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+  });
+  offscreen.addEventListener('webglcontextrestored', () => {
+    listeners.forEach((wake) => wake());
+  });
+
+  sharedRenderer = {
+    renderer,
+    environment: createReflections(),
+    width: 1,
+    height: 1,
+    listeners,
+  };
+  return sharedRenderer;
+}
+
+function ensureSharedSize(shared: SharedRenderer, width: number, height: number): void {
+  const nextWidth = Math.max(shared.width, width);
+  const nextHeight = Math.max(shared.height, height);
+  if (nextWidth === shared.width && nextHeight === shared.height) return;
+  shared.width = nextWidth;
+  shared.height = nextHeight;
+  shared.renderer.setSize(nextWidth, nextHeight, false);
+}
+
+/** Models start one after another. */
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs one 3D model via the shared WebGLRenderer blitted to its 2D canvas:
+ * camera, dragging, clicks, labels and quality. It only draws while it is on screen,
+ * and stands still while motion is paused.
+ */
+async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }: StageOptions): Promise<Stage> {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable');
+  const shared = getSharedRenderer();
 
   await breathe();
   const world = new Scene();
-  world.environment = createReflections();
+  world.environment = shared.environment;
 
   const labels: StageLabel[] = [];
   const scene = await createScene({
@@ -132,15 +187,18 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }
   let distance = 20;
   let width = 1;
   let height = 1;
+  let backingW = 1;
+  let backingH = 1;
+  let exposure = choose(getTheme(), [1.18, 0.8]);
 
   const applyTheme = (theme: Theme) => {
-    renderer.toneMappingExposure = choose(theme, [1.18, 0.8]);
+    exposure = choose(theme, [1.18, 0.8]);
     world.environmentIntensity = choose(theme, [0.36, 0.42]);
   };
   applyTheme(getTheme());
 
   // ─── Size and quality ─────────────────────────────────────────────────────
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.6 : 1.8);
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.5 : 1.75);
   let slowFrames = 0;
 
   const resize = () => {
@@ -148,8 +206,10 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }
     if (canvas.clientWidth === 0 || canvas.clientHeight === 0) return;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(width, height, false);
+    backingW = Math.max(1, Math.round(width * pixelRatio));
+    backingH = Math.max(1, Math.round(height * pixelRatio));
+    if (canvas.width !== backingW) canvas.width = backingW;
+    if (canvas.height !== backingH) canvas.height = backingH;
     camera.aspect = width / height;
     // The control bar covers the lowest part of the picture, so the model moves up out of its way.
     const covered = parseFloat(getComputedStyle(canvas).getPropertyValue('--stage-covered')) || 0;
@@ -244,9 +304,17 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }
       .multiplyScalar(distance * (1 + swing * 0.3))
       .add(view.center);
     camera.lookAt(view.center);
+    ensureSharedSize(shared, backingW, backingH);
+    // WebGL's origin is bottom-left; align it with top-left of the offscreen canvas for drawImage.
+    const vpY = shared.height - backingH;
+    shared.renderer.toneMappingExposure = exposure;
+    shared.renderer.setViewport(0, vpY, backingW, backingH);
+    shared.renderer.setScissor(0, vpY, backingW, backingH);
     // Shadows are half the work, and nobody sees them move at half speed.
-    renderer.shadowMap.needsUpdate = drawn++ % 2 === 0;
-    renderer.render(world, camera);
+    shared.renderer.shadowMap.needsUpdate = drawn++ % 2 === 0;
+    shared.renderer.render(world, camera);
+    ctx.clearRect(0, 0, backingW, backingH);
+    ctx.drawImage(shared.renderer.domElement, 0, 0, backingW, backingH, 0, 0, backingW, backingH);
 
     for (const { element, position } of labels) {
       place.copy(position).project(camera);
@@ -310,7 +378,7 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }
   scene.update({ time: 0, delta: 0, step: 0, intro, ground: null });
   await breathe();
   // The graphics card prepares the materials meanwhile, and the page does not wait for it.
-  await renderer.compileAsync(world, camera);
+  await shared.renderer.compileAsync(world, camera);
   await breathe();
   // Nobody sees this picture. It hands all shapes to the graphics card.
   draw();
@@ -332,7 +400,7 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }
   canvas.addEventListener('pointerup', onPointerUp);
   canvas.addEventListener('pointercancel', onPointerLeave);
   canvas.addEventListener('pointerleave', onPointerLeave);
-  canvas.addEventListener('webglcontextrestored', wake);
+  shared.listeners.add(wake);
 
   return {
     command: (name, value = 0) => {

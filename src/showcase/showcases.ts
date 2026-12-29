@@ -15,7 +15,8 @@ export interface ShowcaseReport {
 
 export type ShowcaseControl =
   | { kind: 'button' | 'toggle'; command: string; label: string }
-  | { kind: 'slider'; command: string; label: string; initial: number };
+  | { kind: 'slider'; command: string; label: string; initial: number }
+  | { kind: 'joystick'; command: string; label: string };
 
 export interface Showcase {
   slug: string;
@@ -80,19 +81,6 @@ export const SHOWCASES: Showcase[] = [
     load: () => import('./escrowScene'),
   },
   {
-    slug: 'shasthyahub-ai',
-    inMoreBuilds: true,
-    hint: { mouse: 'Click an AI station to inspect it', touch: 'Tap an AI station to inspect it' },
-    description: 'A 3D model of a rural health clinic running Nayan AI eye screening, ScriptGuard prescription OCR, and GlycoVision meal analysis with offline PWA and emergency triage modes.',
-    controls: [
-      { kind: 'button', command: 'cycle', label: 'Next AI agent' },
-      { kind: 'toggle', command: 'offline', label: 'Offline PWA' },
-      { kind: 'toggle', command: 'emergency', label: 'Urgent triage' },
-    ],
-    start: { lead: 'Nayan AI active', text: 'Online cloud sync · Gemini & Groq ready', tone: 'calm' },
-    load: () => import('./clinicScene'),
-  },
-  {
     slug: 'campusos',
     hint: { mouse: 'Click a building or notice board', touch: 'Tap a building or notice board' },
     description: 'A 3D model of a university campus powered by an AI agent, real-time room booking, Gemini Vision notice scanning, and an immutable public audit trail pillar.',
@@ -105,7 +93,21 @@ export const SHOWCASES: Showcase[] = [
     load: () => import('./campusScene'),
   },
   {
+    slug: 'vantage-arm-simulation',
+    hint: { mouse: 'Drag the joystick or click any key', touch: 'Drag the joystick or tap any key' },
+    description: 'A 3D model of the Vantage Arm Simulation. An articulated 6-DOF industrial stylus arm with a live 3D operator joystick solves inverse kinematics in real time to press keys on a 3D 6-key PIN panel gated by MotionController.',
+    controls: [
+      { kind: 'joystick', command: 'joy', label: 'Joystick' },
+      { kind: 'button', command: 'press', label: 'Press key' },
+      { kind: 'button', command: 'pin', label: 'Auto PIN' },
+      { kind: 'button', command: 'home', label: 'Home' },
+    ],
+    start: { lead: 'Ready · Home', text: 'Drag joystick to steer arm or click any key', tone: 'calm', meter: 0 },
+    load: () => import('./armScene'),
+  },
+  {
     slug: 'duipata',
+    inMoreBuilds: true,
     hint: { mouse: 'Click a service rack to toggle a fault', touch: 'Tap a service rack to toggle a fault' },
     description: 'A 3D model of DuiPata CHA-BAGAN OPS AI. Three microservice racks feed a bounded Safety Chain core with Groq-to-Ollama failover and an L0 kill switch before releasing a field-exact Git revert PR.',
     controls: [
@@ -118,6 +120,7 @@ export const SHOWCASES: Showcase[] = [
   },
   {
     slug: 'sitepulse-5d',
+    inMoreBuilds: true,
     hint: { mouse: 'Click the RCC slab to advance stages', touch: 'Tap the RCC slab to advance stages' },
     description: 'A 3D model of SitePulse-5D. A blind YOLOv11 and Gemini scanner sweeps an RCC slab while a deterministic Python Decimal Payment Gate compares claimed vs verified progress.',
     controls: [
@@ -129,7 +132,21 @@ export const SHOWCASES: Showcase[] = [
     load: () => import('./sitepulseScene'),
   },
   {
+    slug: 'jarvis-ai',
+    inMoreBuilds: true,
+    hint: { mouse: 'Click the core to cycle protocol modes', touch: 'Tap the core to cycle protocol modes' },
+    description: 'A 3D model of JARVIS AI. A Fibonacci particle orb cycles between Standby, Listening, Thinking, and audio-reactive Speaking states with orbiting voice, OS agent, LLM, and search modules.',
+    controls: [
+      { kind: 'button', command: 'wake', label: 'Hey Jarvis' },
+      { kind: 'button', command: 'protocol', label: 'Next mode' },
+      { kind: 'toggle', command: 'offline', label: 'Offline voice' },
+    ],
+    start: { lead: 'Standby', text: 'Silent boot · Say "Hey Jarvis" or click core · Offline loop ON', tone: 'calm', meter: 0.16, active: ['offline'] },
+    load: () => import('./jarvisScene'),
+  },
+  {
     slug: 'fire-fighting-bot',
+    inMoreBuilds: true,
     hint: { mouse: 'Click the arena to spark a fire', touch: 'Tap the arena to spark a fire' },
     description: 'A 3D model of an autonomous Arduino 4WD fire-fighting robot. Three directional IR flame sensors locate a fire, steer the chassis into spray range, and extinguish it with an arcing water jet.',
     controls: [
@@ -139,5 +156,18 @@ export const SHOWCASES: Showcase[] = [
     ],
     start: { lead: 'Flame detected', text: 'IR sensors locked · Approaching Bay B', tone: 'alert', meter: 1 },
     load: () => import('./firebotScene'),
+  },
+  {
+    slug: 'shasthyahub-ai',
+    inMoreBuilds: true,
+    hint: { mouse: 'Click an AI station to inspect it', touch: 'Tap an AI station to inspect it' },
+    description: 'A 3D model of a rural health clinic running Nayan AI eye screening, ScriptGuard prescription OCR, and GlycoVision meal analysis with offline PWA and emergency triage modes.',
+    controls: [
+      { kind: 'button', command: 'cycle', label: 'Next AI agent' },
+      { kind: 'toggle', command: 'offline', label: 'Offline PWA' },
+      { kind: 'toggle', command: 'emergency', label: 'Urgent triage' },
+    ],
+    start: { lead: 'Nayan AI active', text: 'Online cloud sync · Gemini & Groq ready', tone: 'calm' },
+    load: () => import('./clinicScene'),
   },
 ];

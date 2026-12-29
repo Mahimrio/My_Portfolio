@@ -1,9 +1,102 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTheme } from '../../lib/theme';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { getPlayer } from '../../showcase/players';
 import type { Showcase, ShowcaseControl } from '../../showcase/showcases';
 import type { ProjectItem } from '../../types/portfolio';
+
+interface JoystickProps {
+  label: string;
+  onMove: (x: number, y: number) => void;
+}
+
+const ShowcaseJoystick = ({ label, onMove }: JoystickProps) => {
+  const padRef = useRef<HTMLDivElement>(null);
+  const activePointerRef = useRef<number | null>(null);
+  const [active, setActive] = useState(false);
+  const [knob, setKnob] = useState({ x: 0, y: 0 });
+
+  const emitFromPoint = (clientX: number, clientY: number) => {
+    const pad = padRef.current;
+    if (!pad) return;
+    const rect = pad.getBoundingClientRect();
+    const radius = Math.max(1, rect.width / 2 - 11);
+    const dx = clientX - (rect.left + rect.width / 2);
+    const dy = clientY - (rect.top + rect.height / 2);
+    const dist = Math.hypot(dx, dy);
+    const clamped = dist > radius ? radius / dist : 1;
+    const nx = (dx * clamped) / radius;
+    const ny = -(dy * clamped) / radius; // positive up
+    setKnob({ x: nx, y: ny });
+    onMove(nx, ny);
+  };
+
+  const reset = () => {
+    activePointerRef.current = null;
+    setActive(false);
+    setKnob({ x: 0, y: 0 });
+    onMove(0, 0);
+  };
+
+  return (
+    <div className={`showcase-joystick ${active ? 'is-active' : ''}`}>
+      <div
+        ref={padRef}
+        className="showcase-joy-pad"
+        role="application"
+        tabIndex={0}
+        aria-label={`${label} — drag or use arrow keys to move the robotic arm`}
+        onPointerDown={(e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          e.stopPropagation();
+          activePointerRef.current = e.pointerId;
+          setActive(true);
+          e.currentTarget.setPointerCapture(e.pointerId);
+          emitFromPoint(e.clientX, e.clientY);
+        }}
+        onPointerMove={(e) => {
+          if (activePointerRef.current !== e.pointerId) return;
+          e.stopPropagation();
+          emitFromPoint(e.clientX, e.clientY);
+        }}
+        onPointerUp={(e) => {
+          if (activePointerRef.current !== e.pointerId) return;
+          e.stopPropagation();
+          reset();
+        }}
+        onPointerCancel={reset}
+        onLostPointerCapture={reset}
+        onKeyDown={(e) => {
+          let nx = 0;
+          let ny = 0;
+          if (e.key === 'ArrowLeft') nx = -1;
+          else if (e.key === 'ArrowRight') nx = 1;
+          else if (e.key === 'ArrowUp') ny = 1;
+          else if (e.key === 'ArrowDown') ny = -1;
+          else return;
+          e.preventDefault();
+          setActive(true);
+          setKnob({ x: nx, y: ny });
+          onMove(nx, ny);
+        }}
+        onKeyUp={(e) => {
+          if (e.key.startsWith('Arrow')) reset();
+        }}
+        onBlur={reset}
+      >
+        <span className="showcase-joy-cross" aria-hidden="true" />
+        <span
+          className="showcase-joy-knob"
+          aria-hidden="true"
+          style={{ transform: `translate(${(knob.x * 16).toFixed(1)}px, ${(-knob.y * 16).toFixed(1)}px)` }}
+        />
+      </div>
+      <span className="showcase-joy-label" aria-hidden="true">
+        {label}
+      </span>
+    </div>
+  );
+};
 
 interface FeaturedProjectProps {
   project: ProjectItem;
@@ -24,6 +117,15 @@ const FeaturedProject = ({ project, showcase, children }: FeaturedProjectProps) 
   useLayoutEffect(() => (frameRef.current ? player.show(frameRef.current) : undefined), [player]);
 
   const renderControl = (control: ShowcaseControl) => {
+    if (control.kind === 'joystick') {
+      return (
+        <ShowcaseJoystick
+          key={control.command}
+          label={control.label}
+          onMove={(x, y) => player.send(control.command, x, y)}
+        />
+      );
+    }
     if (control.kind === 'slider') {
       return (
         <label key={control.command} className="showcase-slider">

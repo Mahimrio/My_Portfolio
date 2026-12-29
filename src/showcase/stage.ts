@@ -55,7 +55,7 @@ export interface StageScene {
   setTheme: (theme: Theme) => void;
   hover?: (hit: Intersection | null) => void;
   press?: (hit: Intersection | null, ground: Vector3 | null) => void;
-  command: (name: string, value: number) => void;
+  command: (name: string, value: number, valueY?: number) => void;
 }
 
 export type SceneFactory = (tools: StageTools) => Promise<StageScene>;
@@ -70,7 +70,7 @@ export interface StageOptions {
 }
 
 export interface Stage {
-  command: (name: string, value?: number) => void;
+  command: (name: string, value?: number, valueY?: number) => void;
   /** Draws at once, for a canvas that has just been put back on the page. */
   redraw: () => void;
 }
@@ -403,8 +403,8 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }
   shared.listeners.add(wake);
 
   return {
-    command: (name, value = 0) => {
-      scene.command(name, value);
+    command: (name, value = 0, valueY = 0) => {
+      scene.command(name, value, valueY);
       wake();
     },
     redraw,

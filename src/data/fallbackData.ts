@@ -232,6 +232,32 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     sort_order: 4,
   },
   {
+    title: 'JARVIS AI',
+    subtitle: 'Voice-Driven Desktop AI Assistant with 3D HUD & Offline Voice Loop',
+    description:
+      'A frameless Windows desktop AI assistant built with Electron, React 19, Three.js, and FastAPI featuring a 5,000-dot Fibonacci particle orb HUD across 9 animated protocol states and an audio-reactive speaking core. Say "Hey Jarvis" to wake the fully offline desktop voice loop powered by openWakeWord, faster-whisper STT, and a locally cloned JARVIS voice via Pocket TTS.\n\nA multi-model LLM brain routes requests with tool-calling across Groq (Llama 3.3 70B & GPT-OSS 120B) and Google Gemini Flash to execute native Windows actions (launch apps, type into windows, volume/mute, screenshots, lock/shutdown), live DuckDuckGo web search, Gmail IMAP reading, and a persistent Live Feed.',
+    tags: ['Electron', 'React 19', 'TypeScript', 'Three.js', 'GSAP', 'Python FastAPI', 'Groq', 'Gemini API', 'Pocket TTS', 'Whisper', 'openWakeWord'],
+    role: 'Full-Stack & Desktop AI Engineer',
+    github: 'https://github.com/Mahimrio/Jarvis_AI.git',
+    live: null,
+    featured: true,
+    accent: '#ff6018',
+    sort_order: 5,
+  },
+  {
+    title: 'Vantage Arm Simulation',
+    subtitle: '6-DOF Robotic Arm URDF Simulator, IK Solver & Autonomous PIN Entry · Techathon 2026',
+    description:
+      'Built for Techathon Nationals & Rover Summit 2026 (Team Manties), this browser simulation validates control software for a 7-joint industrial stylus arm URDF (joint_1–joint_6 plus stylus_pitch) before touching real hardware. A damped-least-squares Jacobian inverse kinematics solver positions the stylus_tip precisely against a fixed 3D 6-key test panel (key.config.json).\n\nFive independent input front-ends — dashboard, joystick, keyboard, Web Speech voice, and a Gemini agentic layer — funnel strictly through one validated MotionController safety gate enforcing URDF joint limits, workspace reachability, and structured rejection reasons, paired with an ESP32 + PCA9685 electrical schematic.',
+    tags: ['Next.js 15', 'React 18', 'TypeScript', 'Three.js', 'URDF', 'Tailwind CSS', 'Zustand', 'Zod', 'Gemini API', 'Inverse Kinematics'],
+    role: 'Full-Stack & Robotics Simulation Developer',
+    github: 'https://github.com/FazleRabbiMugdho/vantage-arm-simulation.git',
+    live: 'https://vantage-arm-simulation.vercel.app/',
+    featured: true,
+    accent: '#38bdf8',
+    sort_order: 6,
+  },
+  {
     title: 'InternLink',
     subtitle: 'AI-Powered Career & Internship Portal',
     description:
@@ -241,7 +267,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/InternLink.git',
     live: 'https://intern-link-eight.vercel.app/',
     accent: '#3b82f6',
-    sort_order: 5,
+    sort_order: 7,
   },
   {
     title: 'ShasthyaHub-AI',
@@ -253,7 +279,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/ShasthyaHub-AI.git',
     live: 'https://shasthyahub-ai.vercel.app/',
     accent: '#10b981',
-    sort_order: 6,
+    sort_order: 8,
   },
   {
     title: 'OfficeVolt',
@@ -265,7 +291,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/FazleRabbiMugdho/Techathon2026-Team_Prognosis.git',
     live: 'https://officevolt.vercel.app/',
     accent: '#ef4444',
-    sort_order: 7,
+    sort_order: 9,
   },
   {
     title: 'Heaven Furniture Mart',
@@ -277,7 +303,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/RACDOX_Hackathon.git',
     live: 'https://heaven-furniture-mart-alpha.vercel.app',
     accent: '#d4a373',
-    sort_order: 8,
+    sort_order: 10,
   },
   {
     title: 'CampusOS',
@@ -289,7 +315,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/cse-carnival-8-aibuild-hackathon.git',
     live: 'https://cse-carnival-8-aibuild-hackathon-iota.vercel.app/',
     accent: '#2dd4bf',
-    sort_order: 9,
+    sort_order: 11,
   },
   {
     title: 'Eventify',
@@ -301,7 +327,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/FazleRabbiMugdho/Eventify.git',
     live: 'https://eventi-fy.me/',
     accent: '#a855f7',
-    sort_order: 10,
+    sort_order: 12,
   },
   {
     title: 'Interactive Portfolio',
@@ -313,7 +339,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/My_Portfolio',
     live: 'https://mahimrio.github.io/My_Portfolio/',
     accent: '#ec4899',
-    sort_order: 11,
+    sort_order: 13,
   },
   {
     title: 'Zenith Protocol',
@@ -326,7 +352,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     live: null,
     inDevelopment: true,
     accent: '#f59e0b',
-    sort_order: 12,
+    sort_order: 14,
   },
   {
     title: 'MRP',
@@ -338,7 +364,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/FazleRabbiMugdho/mrp.git',
     live: null,
     accent: '#06b6d4',
-    sort_order: 13,
+    sort_order: 15,
   },
   {
     title: 'LockIn',
@@ -351,7 +377,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     live: 'https://mahimrio.github.io/LockIn/',
     inDevelopment: true,
     accent: '#84cc16',
-    sort_order: 14,
+    sort_order: 16,
   },
   {
     title: 'Fire Fighting Bot',
@@ -363,7 +389,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: null,
     live: null,
     accent: '#ff6b35',
-    sort_order: 15,
+    sort_order: 17,
   },
 ];
 

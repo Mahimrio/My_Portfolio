@@ -49,7 +49,7 @@ function createPlayer({ slug, load, start }: Showcase) {
     use: store.use,
     /** Where the visitor left the sliders. */
     values: new Map<string, number>(),
-    send: (command: string, value?: number) => stage?.command(command, value),
+    send: (command: string, value?: number, valueY?: number) => stage?.command(command, value, valueY),
     /** Puts the model on the page. Returns the function that takes it off again. */
     show: (frame: HTMLElement) => {
       frame.append(canvas, labelLayer);

@@ -45,9 +45,9 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
   const projectIndex = projects.findIndex((p) => toProjectSlug(p.title) === normalizedSlug);
   const project = projectIndex >= 0 ? projects[projectIndex] : null;
   const caseStudy = project ? getProjectCaseStudyDetail(normalizedSlug, project) : null;
-  const previewImage = project?.live ? getProjectPreviewImage(normalizedSlug) : null;
-  const showScreenshot = Boolean(previewImage && !shotFailed && !previewLoaded);
-  const hasPreview = Boolean(project?.live);
+  const previewImage = project ? getProjectPreviewImage(normalizedSlug) : null;
+  const showScreenshot = Boolean(previewImage && !shotFailed && !(project?.live && previewLoaded));
+  const hasPreview = Boolean(project?.live || (previewImage && !shotFailed));
 
   const navItems = useMemo<{ id: CaseStudySectionId; label: string }[]>(() => {
     const items: { id: CaseStudySectionId; label: string }[] = [];
@@ -409,7 +409,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                 </div>
               </section>
 
-              {project.live ? (
+              {hasPreview ? (
                 <section id="cs-preview" className="case-study-browser">
                   <div className="case-study-browser-bar">
                     <div className="case-study-browser-dots" aria-hidden="true">
@@ -417,35 +417,53 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                       <span />
                       <span />
                     </div>
-                    <div className="case-study-browser-url" title={project.live}>
-                      {formatHost(project.live)}
+                    <div
+                      className="case-study-browser-url"
+                      title={project.live ?? `${project.title} — Desktop Application`}
+                    >
+                      {project.live ? formatHost(project.live) : 'Desktop App · Electron + FastAPI'}
                     </div>
                     <div className="case-study-browser-actions">
-                      <button
-                        type="button"
-                        className="case-study-browser-toggle"
-                        onClick={() => setPreviewLoaded((prev) => !prev)}
-                      >
-                        {previewLoaded
-                          ? previewImage && !shotFailed
-                            ? 'Show Screenshot'
-                            : 'Close Preview'
-                          : 'Launch Live'}
-                      </button>
-                      <a
-                        href={project.live}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="case-study-browser-ext"
-                        aria-label={`Open ${project.title} in a new tab`}
-                      >
-                        <span>Open</span>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                      </a>
+                      {project.live ? (
+                        <>
+                          <button
+                            type="button"
+                            className="case-study-browser-toggle"
+                            onClick={() => setPreviewLoaded((prev) => !prev)}
+                          >
+                            {previewLoaded
+                              ? previewImage && !shotFailed
+                                ? 'Show Screenshot'
+                                : 'Close Preview'
+                              : 'Launch Live'}
+                          </button>
+                          <a
+                            href={project.live}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="case-study-browser-ext"
+                            aria-label={`Open ${project.title} in a new tab`}
+                          >
+                            <span>Open</span>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                          </a>
+                        </>
+                      ) : project.github ? (
+                        <a
+                          href={project.github}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="case-study-browser-ext"
+                          aria-label={`View ${project.title} source code on GitHub`}
+                        >
+                          <span>Source</span>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                        </a>
+                      ) : null}
                     </div>
                   </div>
 
-                  {previewLoaded ? (
+                  {project.live && previewLoaded ? (
                     <div className="case-study-browser-frame-wrap">
                       <iframe
                         src={project.live}
@@ -461,23 +479,25 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                     <div className="case-study-browser-shot">
                       <img
                         src={previewImage}
-                        alt={`${project.title} landing page preview`}
+                        alt={`${project.title} dashboard preview`}
                         className="case-study-browser-img"
                         onError={() => setShotFailed(true)}
                       />
-                      <button
-                        type="button"
-                        className="case-study-browser-shot-overlay"
-                        onClick={() => setPreviewLoaded(true)}
-                        data-cursor-label="Interact"
-                      >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                          <polygon points="5 3 19 12 5 21 5 3" />
-                        </svg>
-                        <span>Launch Interactive Preview</span>
-                      </button>
+                      {project.live && (
+                        <button
+                          type="button"
+                          className="case-study-browser-shot-overlay"
+                          onClick={() => setPreviewLoaded(true)}
+                          data-cursor-label="Interact"
+                        >
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polygon points="5 3 19 12 5 21 5 3" />
+                          </svg>
+                          <span>Launch Interactive Preview</span>
+                        </button>
+                      )}
                     </div>
-                  ) : (
+                  ) : project.live ? (
                     <div className="case-study-browser-stage">
                       <span className="case-study-eyebrow">Interactive Preview</span>
                       <h2 className="case-study-browser-stage-title">{project.title}</h2>
@@ -503,7 +523,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                         </a>
                       </div>
                     </div>
-                  )}
+                  ) : null}
                 </section>
               ) : (
                 <aside className="case-study-section case-study-build-card">

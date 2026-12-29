@@ -934,6 +934,120 @@ export const PROJECT_CASE_STUDIES: Record<string, ProjectCaseStudyDetail> = {
       'Built for Inceptrix 3.0 — Round 1 (Open Innovation), deployed with live Next.js frontend at sitepulse-5d.vercel.app and FastAPI backend on Render.',
     isCustom: true,
   },
+  'jarvis-ai': {
+    challenge:
+      'Most personal voice assistants rely on cloud wake-word/STT/TTS pipelines, feel detached from the desktop OS, and lack a single interface that combines streaming reasoning, native automation, and audio-reactive feedback.',
+    solution:
+      'A frameless Electron + React 19 + FastAPI desktop assistant uniting a 3D Fibonacci particle orb HUD with a fully offline wake/STT/TTS voice loop, multi-model tool-calling brain, and native Windows OS control.',
+    keyCapabilities: [
+      {
+        title: '3D Audio-Reactive HUD',
+        detail:
+          '5,000-dot Three.js Fibonacci sphere orb with 9 animated protocol states, audio-reactive speaking deformation, boot cinematic, live weather, and FPS/RAM/network telemetry.',
+      },
+      {
+        title: 'Fully Offline Desktop Voice Loop',
+        detail:
+          'Runs openWakeWord ("Hey Jarvis") over WebSocket, energy-VAD PCM capture, faster-whisper (small.en, int8) STT, and locally cloned Pocket TTS voice playback with zero cloud speech dependency.',
+      },
+      {
+        title: 'Multi-Model Tool-Calling Brain',
+        detail:
+          'Routes streaming requests across Groq Llama 3.3 70B (actions), GPT-OSS 120B (reasoning), and Gemini Flash (fresh web queries) while speaking responses sentence by sentence in parallel.',
+      },
+      {
+        title: 'Native Windows Desktop Agent',
+        detail:
+          'Electron 43 IPC shell spawns the FastAPI server automatically and executes OS commands: launch apps, type into focused windows, volume/mute, screenshots, lock/shutdown, DuckDuckGo search, and Gmail IMAP.',
+      },
+    ],
+    architecture:
+      'Frameless Electron 43 shell hosting React 19 / Vite 8 / TypeScript / Three.js UI connected over IPC for Windows control and HTTP/WebSocket to a local FastAPI (:8765) voice server running openWakeWord, faster-whisper, Pocket TTS, DuckDuckGo, and IMAP.',
+    systemFlow: [
+      {
+        layer: 'Offline Wake & Capture',
+        detail: 'Mic streams 16 kHz PCM into /wake/ws running openWakeWord until "Hey Jarvis" triggers energy-VAD utterance capture.',
+      },
+      {
+        layer: 'Local Transcription',
+        detail: 'FastAPI /stt/transcribe converts audio locally via faster-whisper int8 without sending raw voice to cloud services.',
+      },
+      {
+        layer: 'Multi-Model Routing',
+        detail: 'LLM router picks Groq or Gemini, streams text tokens, and fires structured tool calls for OS IPC, search, or mail.',
+      },
+      {
+        layer: 'Cloned Voice Synthesis',
+        detail: 'Pocket TTS synthesizes sentences locally in parallel with text display while driving the audio-reactive 3D orb.',
+      },
+    ],
+    engineeringHighlights: [
+      'Silent boot keeps Jarvis quiet until wake word detection, with optional auto-start on Windows login.',
+      'Packaged into a one-click NSIS Windows installer (Jarvis Setup 1.0.0.exe) with automatic backend path discovery.',
+      'Supports browser fallback speech/STT when run outside the Electron desktop shell.',
+      'Includes Live Feed (Currents API + Hacker News fallback), Memory log, System, Network, Tools, and Settings panels.',
+    ],
+    outcome:
+      'Built as a standalone local-first desktop AI engineering project combining 3D WebGL UI, offline neural speech models, and real OS automation.',
+    isCustom: true,
+  },
+  'vantage-arm-simulation': {
+    challenge:
+      'Testing robotic arm kinematics, voice control, and autonomous PIN-entry sequences directly on physical hardware risks servo brownouts, collisions, and unsafe unchecked AI commands.',
+    solution:
+      'A web-based 3D URDF simulation suite funneling five input adapters (dashboard, joystick, keyboard, voice, and Gemini agentic layer) through one validated MotionController safety gate with damped-least-squares inverse kinematics.',
+    keyCapabilities: [
+      {
+        title: 'URDF 7-Joint Arm Visualization',
+        detail:
+          'Renders 6_dof_arm.urdf in Three.js (joint_1–joint_6 plus redundant stylus_pitch) alongside the calibrated 3D 6-key PIN test panel from key.config.json.',
+      },
+      {
+        title: 'DLS Jacobian IK Solver',
+        detail:
+          'Resolves target end-effector coordinates directly at the stylus_tip frame rather than earlier links, handling redundancy cleanly without joint-limit explosions.',
+      },
+      {
+        title: 'Single Validated MotionController',
+        detail:
+          'Every command adapter funnels through one choke point checking URDF joint limits, workspace reachability, and NaN bounds before animating — returning structured rejection reasons on failure.',
+      },
+      {
+        title: 'Autonomous PIN & 5 Control Modes',
+        detail:
+          'Supports live dashboard sliders, joystick GUI, keyboard control, Web Speech voice parsing, autonomous multi-digit PIN entry, and optional Zod-validated Gemini agentic commands.',
+      },
+    ],
+    architecture:
+      'Next.js 15 / React 18 / TypeScript frontend using Three.js + urdf-loader, Zustand joint state store, custom DLS IK solver, single MotionController safety gate, Zod-typed /api/agentic Gemini endpoint, and ESP32 + PCA9685 Wokwi schematic.',
+    systemFlow: [
+      {
+        layer: 'Multi-Adapter Input',
+        detail: 'Dashboard, joystick, keyboard, voice parser, or Gemini API emits unified MotionCommand objects.',
+      },
+      {
+        layer: 'IK Resolution',
+        detail: 'Target pose or pressKey index resolves via key.config.json into candidate joint angles for stylus_tip.',
+      },
+      {
+        layer: 'Safety Gate Validation',
+        detail: 'MotionController verifies URDF joint limits, reachability, and finite bounds — rejecting unsafe commands with spoken reasons.',
+      },
+      {
+        layer: 'Smooth Actuation & Telemetry',
+        detail: 'Interpolates joint trajectories across the 3D URDF model while updating live telemetry and activity logs.',
+      },
+    ],
+    engineeringHighlights: [
+      'Explicitly models stylus_pitch as a redundant 7th DOF in the real URDF rather than silently ignoring it.',
+      'Prevents unchecked agentic motion commands by enforcing validation inside one shared controller pipeline.',
+      'Includes complete hardware pin-mapping docs for ESP32 + PCA9685 servo driver with dedicated 5–6V rail and 470–1000 µF smoothing cap.',
+      'Deployed live at vantage-arm-simulation.vercel.app for instant browser testing without local ROS installation.',
+    ],
+    outcome:
+      'Built by Team Manties for Techathon Nationals & Rover Summit 2026, deployed live on Vercel with full architecture, IK, and hardware audit documentation.',
+    isCustom: true,
+  },
 };
 
 export function getProjectCaseStudyDetail(

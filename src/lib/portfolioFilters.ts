@@ -39,6 +39,8 @@ const CURATED_PROJECT_CATEGORIES: Record<string, Exclude<ProjectFilterId, 'all'>
   kendrafi: ['hackathon'],
   duipata: ['hackathon', 'ai-engineering'],
   'sitepulse-5d': ['hackathon', 'ai-engineering'],
+  'jarvis-ai': ['ai-engineering', 'best-of-ui-ux'],
+  'vantage-arm-simulation': ['hackathon', 'ai-engineering'],
   internlink: ['academic'],
   'shasthyahub-ai': ['hackathon'],
   officevolt: ['hackathon'],

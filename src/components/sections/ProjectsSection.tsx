@@ -153,7 +153,7 @@ const ProjectsSection = () => {
     });
   }, [projects, activeFilter, skill, trimmedQuery]);
 
-  // Eight projects show in 3D right away. ShasthyaHub-AI's 3D model and the remaining cards live inside "More Builds".
+  // Six projects show in 3D right away. Five more 3D models and the remaining cards live inside "More Builds".
   const { featured, moreShowcases, others } = useMemo(() => {
     const match = (list: typeof SHOWCASES) =>
       list.flatMap((showcase) => {
@@ -224,7 +224,7 @@ const ProjectsSection = () => {
           <p className="projects-flip-hint-text">
             {isFiltering
               ? 'Click anywhere on a card to flip, or open Case Study for full details'
-              : 'Play with five featured projects in 3D, or open More Builds for more'}
+              : 'Play with six featured projects in 3D, or open More Builds for more'}
           </p>
         </Reveal>
       </div>

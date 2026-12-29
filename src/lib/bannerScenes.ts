@@ -721,12 +721,73 @@ const sitepulse: Scene = {
   },
 };
 
+const JARVIS_CENTER: Point = [480, 215];
+
+/** JARVIS AI: pulsing Fibonacci core with audio-reactive orange & cyan waveform bars. */
+const jarvis: Scene = {
+  path: (time) => circle(time, JARVIS_CENTER, 125, 110, 5.5),
+  draw: (frame) => {
+    const { ctx, time } = frame;
+    const focus = nearness(frame, JARVIS_CENTER, 210);
+    const pulse = 1 + Math.sin(time * 4.5) * 0.05 + focus * 0.08;
+    ring(frame, JARVIS_CENTER, 134 * pulse, '56, 189, 248', 0.42 + focus * 0.3, 2);
+    ring(frame, JARVIS_CENTER, 162 * (1 + Math.cos(time * 2.8) * 0.03), '255, 96, 24', 0.32 + focus * 0.28, 2);
+    glow(frame, JARVIS_CENTER, 76 * pulse, '255, 96, 24', 0.28 + focus * 0.24);
+    ripple(frame, JARVIS_CENTER, 120, '56, 189, 248', 0.38);
+
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 14; i++) {
+        const bx = JARVIS_CENTER[0] + side * (232 + i * 16);
+        const h = 10 + Math.abs(Math.sin(time * 5.4 + i * 0.72 + side)) * (26 + focus * 24);
+        ctx.strokeStyle = i % 4 === 0 ? 'rgba(255, 138, 66, 0.72)' : 'rgba(125, 211, 252, 0.72)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bx, JARVIS_CENTER[1] - h);
+        ctx.lineTo(bx, JARVIS_CENTER[1] + h);
+        ctx.stroke();
+      }
+    }
+  },
+};
+
+const ARM_JOINTS: readonly Point[] = [
+  [240, 315],
+  [355, 130],
+  [545, 196],
+  [646, 218],
+];
+const KEY_POS: Point = [717, 232];
+
+/** Vantage Arm Simulation: IK pulses flow along the arm joints to illuminate the active keypad key. */
+const vantage: Scene = {
+  path: (time) => [sway(time, 250, 720, 5.2), sway(time, 140, 300, 4.1)],
+  draw: (frame) => {
+    const { time } = frame;
+    const focus = nearness(frame, KEY_POS, 200);
+    ARM_JOINTS.forEach((pt, i) => {
+      glow(frame, pt, i === 3 ? 34 : 22, i === 3 ? '52, 211, 153' : '56, 189, 248', 0.45 + focus * 0.25);
+    });
+    for (let k = 0; k < 2; k++) {
+      const t = (time * 0.75 + k * 0.5) % 1;
+      const seg = t < 0.38 ? 0 : t < 0.76 ? 1 : 2;
+      const local = seg === 0 ? t / 0.38 : seg === 1 ? (t - 0.38) / 0.38 : (t - 0.76) / 0.24;
+      const p: Point = [mix(ARM_JOINTS[seg][0], ARM_JOINTS[seg + 1][0], local), mix(ARM_JOINTS[seg][1], ARM_JOINTS[seg + 1][1], local)];
+      glow(frame, p, 24, '56, 189, 248', 0.85);
+      dot(frame, p, 3.6, '#e0f2fe');
+    }
+    ripple(frame, [646, 218], 48 + focus * 18, '52, 211, 153', 0.55);
+  },
+};
+
 export const BANNER_SCENES: Record<string, Scene> = {
   dhakapath,
   'hydrosense-swot': hydrosense,
   kendrafi,
   duipata,
   'sitepulse-5d': sitepulse,
+  'jarvis-ai': jarvis,
+  'vantage-arm-simulation': vantage,
   internlink,
   'shasthyahub-ai': shasthyahub,
   officevolt,

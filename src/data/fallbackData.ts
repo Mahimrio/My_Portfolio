@@ -206,6 +206,32 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     sort_order: 2,
   },
   {
+    title: 'DuiPata',
+    subtitle: 'Bounded AI Incident Commander · CHA-BAGAN OPS AI · MU CSE Fest 2026',
+    description:
+      'Built for the MU CSE Fest 2026 AI Builders Hackathon (Powered by Phitron) Grand Finale challenge CHA-BAGAN OPS AI, DuiPata is a bounded AI incident commander that runs an 8-stage pipeline: Collect → Observe → Correlate → Attribute → Decide → Remediate → Verify → Learn. The Bengali name means "pulling both ends of the rope" — the machine investigates telemetry and proposes a field-exact Git revert Saga, while deterministic code guards and a named human keep authority.\n\nAll thresholds live in versioned YAML policy snapshots (SLO exclusions, safety chain, action ladder, mechanisms, and adapters). Reasoning fails over smoothly from Groq (openai/gpt-oss-120b) to local Ollama (qwen3:8b) to deterministic rules with a circuit breaker, while role-based permissions, an instant L0 kill switch, and a PostgreSQL event-sourced audit trail keep every state change provable.',
+    tags: ['Next.js 15', 'React 19', 'TypeScript', 'Tailwind CSS 4', 'Python FastAPI', 'PostgreSQL 16', 'Groq', 'Ollama', 'OpenTelemetry', 'Prometheus', 'Docker'],
+    role: 'Full-Stack & AI Systems Developer',
+    github: 'https://github.com/FazleRabbiMugdho/DuiPata.git',
+    live: 'https://dui-pata.vercel.app/',
+    featured: true,
+    accent: '#10b981',
+    sort_order: 3,
+  },
+  {
+    title: 'SitePulse-5D',
+    subtitle: 'Smartphone-to-EVM Vision Engine for Construction Cost Control · Inceptrix 3.0',
+    description:
+      'Built for Inceptrix 3.0 (Open Innovation), SitePulse-5D verifies contractor RCC slab running bills (Formwork 30%, Rebar 30%, Concrete 35%, Curing 5%) against 1–4 ordinary smartphone photos without LiDAR, drones, or BIM rigs. Two blind vision models — Roboflow YOLOv11 instance segmentation and Google Gemini 3.1 Flash-Lite — report visible stages independently without seeing the contractor\'s claimed percentage or each other\'s output.\n\nZero LLM arithmetic touches money: pure Python Decimal accounting subtracts paid_to_date and runs a 6-rule ordered payment gate yielding Release, Part Payment, Hold & Inspect (₹0), or Needs Photos, backed by local Pillow EXIF/GPS hygiene checks and ImageHash pHash reuse detection.',
+    tags: ['Next.js 16', 'React 19', 'TypeScript', 'Tailwind CSS 4', 'Python FastAPI', 'YOLOv11', 'Gemini API', 'SQLite', 'Pillow', 'Recharts', 'GSAP'],
+    role: 'Full-Stack & AI Vision Systems Developer',
+    github: 'https://github.com/Mahimrio/SitePulse-5D.git',
+    live: 'https://sitepulse-5d.vercel.app/',
+    featured: true,
+    accent: '#f59e0b',
+    sort_order: 4,
+  },
+  {
     title: 'InternLink',
     subtitle: 'AI-Powered Career & Internship Portal',
     description:
@@ -215,7 +241,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/InternLink.git',
     live: 'https://intern-link-eight.vercel.app/',
     accent: '#3b82f6',
-    sort_order: 3,
+    sort_order: 5,
   },
   {
     title: 'ShasthyaHub-AI',
@@ -227,7 +253,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/ShasthyaHub-AI.git',
     live: 'https://shasthyahub-ai.vercel.app/',
     accent: '#10b981',
-    sort_order: 4,
+    sort_order: 6,
   },
   {
     title: 'OfficeVolt',
@@ -239,7 +265,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/FazleRabbiMugdho/Techathon2026-Team_Prognosis.git',
     live: 'https://officevolt.vercel.app/',
     accent: '#ef4444',
-    sort_order: 5,
+    sort_order: 7,
   },
   {
     title: 'Heaven Furniture Mart',
@@ -251,7 +277,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/RACDOX_Hackathon.git',
     live: 'https://heaven-furniture-mart-alpha.vercel.app',
     accent: '#d4a373',
-    sort_order: 6,
+    sort_order: 8,
   },
   {
     title: 'CampusOS',
@@ -263,7 +289,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/cse-carnival-8-aibuild-hackathon.git',
     live: 'https://cse-carnival-8-aibuild-hackathon-iota.vercel.app/',
     accent: '#2dd4bf',
-    sort_order: 7,
+    sort_order: 9,
   },
   {
     title: 'Eventify',
@@ -275,7 +301,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/FazleRabbiMugdho/Eventify.git',
     live: 'https://eventi-fy.me/',
     accent: '#a855f7',
-    sort_order: 8,
+    sort_order: 10,
   },
   {
     title: 'Interactive Portfolio',
@@ -287,7 +313,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/Mahimrio/My_Portfolio',
     live: 'https://mahimrio.github.io/My_Portfolio/',
     accent: '#ec4899',
-    sort_order: 9,
+    sort_order: 11,
   },
   {
     title: 'Zenith Protocol',
@@ -300,7 +326,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     live: null,
     inDevelopment: true,
     accent: '#f59e0b',
-    sort_order: 10,
+    sort_order: 12,
   },
   {
     title: 'MRP',
@@ -312,7 +338,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: 'https://github.com/FazleRabbiMugdho/mrp.git',
     live: null,
     accent: '#06b6d4',
-    sort_order: 11,
+    sort_order: 13,
   },
   {
     title: 'LockIn',
@@ -325,7 +351,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     live: 'https://mahimrio.github.io/LockIn/',
     inDevelopment: true,
     accent: '#84cc16',
-    sort_order: 12,
+    sort_order: 14,
   },
   {
     title: 'Fire Fighting Bot',
@@ -337,7 +363,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     github: null,
     live: null,
     accent: '#ff6b35',
-    sort_order: 13,
+    sort_order: 15,
   },
 ];
 

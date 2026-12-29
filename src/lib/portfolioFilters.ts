@@ -37,6 +37,8 @@ const CURATED_PROJECT_CATEGORIES: Record<string, Exclude<ProjectFilterId, 'all'>
   dhakapath: ['hackathon', 'best-of-ui-ux'],
   'hydrosense-swot': ['hackathon'],
   kendrafi: ['hackathon'],
+  duipata: ['hackathon', 'ai-engineering'],
+  'sitepulse-5d': ['hackathon', 'ai-engineering'],
   internlink: ['academic'],
   'shasthyahub-ai': ['hackathon'],
   officevolt: ['hackathon'],

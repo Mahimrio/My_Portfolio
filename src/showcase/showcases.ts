@@ -104,4 +104,40 @@ export const SHOWCASES: Showcase[] = [
     start: { lead: 'Campus synced', text: '5 live modules · AI agent standing by', tone: 'calm', meter: 0.45 },
     load: () => import('./campusScene'),
   },
+  {
+    slug: 'duipata',
+    hint: { mouse: 'Click a service rack to toggle a fault', touch: 'Tap a service rack to toggle a fault' },
+    description: 'A 3D model of DuiPata CHA-BAGAN OPS AI. Three microservice racks feed a bounded Safety Chain core with Groq-to-Ollama failover and an L0 kill switch before releasing a field-exact Git revert PR.',
+    controls: [
+      { kind: 'button', command: 'approve', label: 'Revert PR' },
+      { kind: 'toggle', command: 'failover', label: 'Ollama fallback' },
+      { kind: 'toggle', command: 'killswitch', label: 'Kill switch' },
+    ],
+    start: { lead: '1 fault attributed', text: 'DB drift detected · Groq primary online', tone: 'warn', meter: 0.75 },
+    load: () => import('./opsScene'),
+  },
+  {
+    slug: 'sitepulse-5d',
+    hint: { mouse: 'Click the RCC slab to advance stages', touch: 'Tap the RCC slab to advance stages' },
+    description: 'A 3D model of SitePulse-5D. A blind YOLOv11 and Gemini scanner sweeps an RCC slab while a deterministic Python Decimal Payment Gate compares claimed vs verified progress.',
+    controls: [
+      { kind: 'slider', command: 'claimed', label: 'Claimed %', initial: 0.7 },
+      { kind: 'button', command: 'stage', label: 'Next stage' },
+      { kind: 'button', command: 'inflated', label: 'Inflated bill' },
+    ],
+    start: { lead: 'Hold & Inspect · ₹0', text: 'Claimed 70% vs Verified 30% · Gap +40 pts', tone: 'alert', meter: 0.3 },
+    load: () => import('./sitepulseScene'),
+  },
+  {
+    slug: 'fire-fighting-bot',
+    hint: { mouse: 'Click the arena to spark a fire', touch: 'Tap the arena to spark a fire' },
+    description: 'A 3D model of an autonomous Arduino 4WD fire-fighting robot. Three directional IR flame sensors locate a fire, steer the chassis into spray range, and extinguish it with an arcing water jet.',
+    controls: [
+      { kind: 'button', command: 'ignite', label: 'Spark fire' },
+      { kind: 'button', command: 'spray', label: 'Test pump' },
+      { kind: 'toggle', command: 'hold', label: 'Hold position' },
+    ],
+    start: { lead: 'Flame detected', text: 'IR sensors locked · Approaching Bay B', tone: 'alert', meter: 1 },
+    load: () => import('./firebotScene'),
+  },
 ];

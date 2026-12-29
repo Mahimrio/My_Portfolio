@@ -16,6 +16,8 @@ export const CAPTURED_PROJECT_CARD_ART: ReadonlySet<string> = new Set([
   'dhakapath',
   'hydrosense-swot',
   'kendrafi',
+  'duipata',
+  'sitepulse-5d',
   'internlink',
   'shasthyahub-ai',
   'officevolt',

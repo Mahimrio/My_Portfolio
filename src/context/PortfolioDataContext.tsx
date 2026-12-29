@@ -15,6 +15,7 @@ import {
   getCertificateDate,
 } from '../data/fallbackData';
 import { fetchAllPortfolioData } from '../lib/portfolioApi';
+import { toProjectSlug } from '../lib/projectSlug';
 import { isSupabaseConfigured } from '../lib/supabase';
 import type {
   AchievementItem,
@@ -49,6 +50,13 @@ const mergeAchievements = (live: AchievementItem[], fallback: AchievementItem[])
   if (live.length === 0) return fallback;
   const seen = new Set(live.map(achievementKey));
   const missing = fallback.filter((item) => !seen.has(achievementKey(item)));
+  return missing.length > 0 ? [...live, ...missing] : live;
+};
+
+const mergeProjects = (live: ProjectItem[], fallback: ProjectItem[]): ProjectItem[] => {
+  if (live.length === 0) return fallback;
+  const seen = new Set(live.map((item) => toProjectSlug(item.title)));
+  const missing = fallback.filter((item) => !seen.has(toProjectSlug(item.title)));
   return missing.length > 0 ? [...live, ...missing] : live;
 };
 
@@ -99,7 +107,7 @@ export const PortfolioDataProvider = ({ children }: { children: ReactNode }) => 
 
       // Keep fallback data for any table not yet seeded in Supabase
       setAchievements(mergeAchievements(live.achievements, FALLBACK_ACHIEVEMENTS));
-      setProjects(live.projects.length > 0 ? live.projects : FALLBACK_PROJECTS);
+      setProjects(mergeProjects(live.projects, FALLBACK_PROJECTS));
       setCertificates(mergeCertificates(live.certificates, FALLBACK_CERTIFICATES));
       setSkills(live.skills.length > 0 ? live.skills : FALLBACK_SKILLS);
 
@@ -131,7 +139,7 @@ export const PortfolioDataProvider = ({ children }: { children: ReactNode }) => 
         if (!active) return;
         setDbCounts(live.dbCounts);
         setAchievements(mergeAchievements(live.achievements, FALLBACK_ACHIEVEMENTS));
-        setProjects(live.projects.length > 0 ? live.projects : FALLBACK_PROJECTS);
+        setProjects(mergeProjects(live.projects, FALLBACK_PROJECTS));
         setCertificates(mergeCertificates(live.certificates, FALLBACK_CERTIFICATES));
         setSkills(live.skills.length > 0 ? live.skills : FALLBACK_SKILLS);
 

@@ -647,10 +647,86 @@ const firebot: Scene = {
   },
 };
 
+const RACKS: readonly Point[] = [
+  [145, 210],
+  [218, 225],
+  [292, 232],
+];
+const OPS_CORE: Point = [534, 225];
+const PR_NODE: Point = [832, 225];
+
+/** DuiPata: telemetry pulses arc from 3 racks through the safety shield to a Git revert node. */
+const duipata: Scene = {
+  path: (time) => [sway(time, 175, 820, 6.5), sway(time, 175, 275, 4.5)],
+  draw: (frame) => {
+    const { time } = frame;
+    const focus = nearness(frame, OPS_CORE, 200);
+    RACKS.forEach((rack, i) => {
+      const isAlert = i === 1;
+      const rgb = isAlert ? '251, 146, 60' : '56, 189, 248';
+      const lift: Point = [(rack[0] + OPS_CORE[0]) / 2 + 20, i === 0 ? 150 : i === 2 ? 295 : 225];
+      for (let k = 0; k < 2; k++) {
+        const t = (time * (isAlert ? 0.62 : 0.44) + k * 0.5 + i * 0.22) % 1;
+        const p = onCurve(rack, lift, [OPS_CORE[0] - 58, OPS_CORE[1]], t);
+        glow(frame, p, 24, rgb, 0.85);
+        dot(frame, p, 3.6, isAlert ? '#fef3c7' : '#e0f2fe');
+      }
+      glow(frame, rack, isAlert ? 46 : 26, rgb, isAlert ? 0.68 : 0.36);
+    });
+    ring(frame, OPS_CORE, 74 + focus * 14, '56, 189, 248', 0.42 + focus * 0.35, 2);
+    ripple(frame, OPS_CORE, 94, '56, 189, 248', 0.36 + focus * 0.24);
+    for (let k = 0; k < 2; k++) {
+      const t = (time * 0.58 + k * 0.5) % 1;
+      const p: Point = [mix(OPS_CORE[0] + 74, PR_NODE[0] - 32, t), mix(OPS_CORE[1], PR_NODE[1], t)];
+      glow(frame, p, 26, '52, 211, 153', 0.9);
+      dot(frame, p, 4, '#d1fae5');
+    }
+    ripple(frame, PR_NODE, 56, '52, 211, 153', 0.55);
+  },
+};
+
+/** SitePulse-5D: blind amber YOLOv11 & cyan Gemini beams scan a slab and drive the payout gauge. */
+const sitepulse: Scene = {
+  path: (time) => [sway(time, 230, 520, 4.8), sway(time, 160, 295, 3.7)],
+  draw: (frame) => {
+    const { ctx, time, x } = frame;
+    const scanX = clamp(x, 195, 555);
+    const beamOffset = Math.sin(time * 2.2) * 18;
+    const scanA = clamp(scanX - beamOffset, 195, 555);
+    const scanB = clamp(scanX + beamOffset, 195, 555);
+    line(frame, [[scanA, 118], [scanA, 336]], 'rgba(251, 191, 36, 0.72)', 3);
+    line(frame, [[scanB, 118], [scanB, 336]], 'rgba(56, 189, 248, 0.72)', 3);
+    glow(frame, [scanA, 225], 54, '251, 191, 36', 0.4);
+    glow(frame, [scanB, 225], 54, '56, 189, 248', 0.4);
+
+    for (let gx = 225; gx <= 525; gx += 75) {
+      for (let gy = 165; gy <= 285; gy += 60) {
+        const hit = clamp(1 - Math.abs(gx - scanX) / 68);
+        if (hit > 0.05) {
+          glow(frame, [gx, gy], 18 * hit, '103, 232, 249', hit * 0.85);
+          dot(frame, [gx, gy], 2.5 + hit * 1.8, `rgba(224, 242, 254, ${hit})`);
+        }
+      }
+    }
+    const level = clamp((scanX - 195) / 360);
+    const barTop = mix(318, 146, level);
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.88)';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(786, 326);
+    ctx.lineTo(786, barTop);
+    ctx.stroke();
+    glow(frame, [786, barTop], 30, '52, 211, 153', 0.8);
+  },
+};
+
 export const BANNER_SCENES: Record<string, Scene> = {
   dhakapath,
   'hydrosense-swot': hydrosense,
   kendrafi,
+  duipata,
+  'sitepulse-5d': sitepulse,
   internlink,
   'shasthyahub-ai': shasthyahub,
   officevolt,

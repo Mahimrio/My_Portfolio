@@ -44,6 +44,7 @@ export const MOMENTS: Moment[] = [
     host: 'Metropolitan University CSE Society & Phitron',
     certificate: /mu inter-university/i,
     photo: 'mu-cse-fest.webp',
+    project: { slug: 'duipata', title: 'DuiPata' },
   },
   {
     id: 'fastrobox',

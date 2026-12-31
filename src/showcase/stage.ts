@@ -9,10 +9,12 @@ import {
   Vector3,
   WebGLRenderer,
   type Intersection,
+  type Mesh,
   type Object3D,
   type Texture,
 } from 'three';
 import { isMotionPaused } from '../lib/motion';
+import { getScreenInterval, isLite } from '../lib/quality';
 import { getTheme } from '../lib/theme';
 import { approach, breathe, choose, clamp, type Theme } from './kit';
 import { createReflections } from './reflections';
@@ -87,6 +89,10 @@ const SEEN_SHARE = 0.35;
 const DRAG_START = 5;
 /** Shortest time between two pictures, in milliseconds. Lets 120 Hz+ screens run smoothly without duplicate ticks. */
 const FRAME_TIME = 6.5;
+/** The same on devices that cannot keep up, so that scrolling comes first. */
+const LITE_FRAME_TIME = 15;
+/** Shapes that go to the graphics card in one step while a model gets ready. */
+const PARTS_AT_ONCE = 5;
 /** How long a paused model keeps drawing after something changed, in milliseconds. */
 const SETTLE_TIME = 1600;
 
@@ -99,11 +105,11 @@ interface SharedRenderer {
 }
 
 /** One WebGL context shared by every 3D showcase so mobile browsers never evict live canvases. */
-let sharedRenderer: SharedRenderer | null = null;
+let sharedRenderer: Promise<SharedRenderer> | null = null;
 
-function getSharedRenderer(): SharedRenderer {
-  if (sharedRenderer) return sharedRenderer;
+const getSharedRenderer = (): Promise<SharedRenderer> => (sharedRenderer ??= createSharedRenderer());
 
+async function createSharedRenderer(): Promise<SharedRenderer> {
   const offscreen = document.createElement('canvas');
   const renderer = new WebGLRenderer({
     canvas: offscreen,
@@ -128,14 +134,14 @@ function getSharedRenderer(): SharedRenderer {
     listeners.forEach((wake) => wake());
   });
 
-  sharedRenderer = {
+  await breathe();
+  return {
     renderer,
-    environment: createReflections(),
+    environment: await createReflections(),
     width: 1,
     height: 1,
     listeners,
   };
-  return sharedRenderer;
 }
 
 function ensureSharedSize(shared: SharedRenderer, width: number, height: number): void {
@@ -158,7 +164,7 @@ let queue: Promise<unknown> = Promise.resolve();
 async function startStage({ canvas, labelLayer, createScene, onReport, onSlide, onPhase }: StageOptions): Promise<Stage> {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas unavailable');
-  const shared = getSharedRenderer();
+  const shared = await getSharedRenderer();
 
   await breathe();
   const world = new Scene();
@@ -202,7 +208,7 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onSlide, 
   applyTheme(getTheme());
 
   // ─── Size and quality ─────────────────────────────────────────────────────
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 768 ? 1.5 : 1.75);
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, isLite() ? 1 : window.innerWidth <= 768 ? 1.5 : 1.75);
   let slowFrames = 0;
 
   const resize = () => {
@@ -222,12 +228,15 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onSlide, 
     distance = Math.max(view.height / (1 - covered / height), view.width / camera.aspect) / 2 / slope;
   };
 
-  /** Draws fewer pixels on computers that cannot keep up. */
+  /** Draws fewer pixels on devices that cannot keep up with their screen. */
   const watchSpeed = (delta: number) => {
-    slowFrames = Math.max(0, slowFrames + (delta > 0.034 ? 1 : -0.6));
-    if (slowFrames < 24 || pixelRatio <= 0.75) return;
+    const goal = Math.max(getScreenInterval(), isLite() ? LITE_FRAME_TIME : FRAME_TIME) / 1000;
+    slowFrames = Math.max(0, slowFrames + (delta > goal * 1.6 ? 1 : -0.6));
+    // Below one pixel per pixel the model looks soft, so that is only for less than 45 pictures a second.
+    const least = delta > 0.022 ? 0.75 : 1;
+    if (slowFrames < 24 || pixelRatio <= least) return;
     slowFrames = 0;
-    pixelRatio = Math.max(0.75, pixelRatio * 0.75);
+    pixelRatio = Math.max(least, pixelRatio * 0.75);
     resize();
   };
 
@@ -315,7 +324,7 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onSlide, 
     shared.renderer.setViewport(0, vpY, backingW, backingH);
     shared.renderer.setScissor(0, vpY, backingW, backingH);
     // Shadows are half the work, and nobody sees them move at half speed.
-    shared.renderer.shadowMap.needsUpdate = drawn++ % 2 === 0;
+    shared.renderer.shadowMap.needsUpdate = drawn++ % (isLite() ? 4 : 2) === 0;
     shared.renderer.render(world, camera);
     ctx.clearRect(0, 0, backingW, backingH);
     ctx.drawImage(shared.renderer.domElement, 0, 0, backingW, backingH, 0, 0, backingW, backingH);
@@ -332,7 +341,7 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onSlide, 
     const root = document.documentElement;
     const isStill = isMotionPaused() || root.classList.contains('is-scroll-locked');
     if (!isSeen || (isStill && now > activeUntil)) return;
-    if (now - last < FRAME_TIME) {
+    if (now - last < (isLite() ? LITE_FRAME_TIME : FRAME_TIME)) {
       frame = requestAnimationFrame(tick);
       return;
     }
@@ -382,11 +391,31 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onSlide, 
   scene.update({ time: 0, delta: 0, step: 0, intro, ground: null });
   await breathe();
   // The graphics card prepares the materials meanwhile, and the page does not wait for it.
+  const parts: Object3D[] = [];
+  const materials = new Set<unknown>();
+  world.traverseVisible((part) => {
+    if ('material' in part) parts.push(part);
+  });
+  for (const part of parts) {
+    const { material } = part as Mesh;
+    if (materials.has(material)) continue;
+    materials.add(material);
+    shared.renderer.compile(part, camera, world);
+    await breathe();
+  }
   await shared.renderer.compileAsync(world, camera);
   await breathe();
-  // Nobody sees this picture. It hands all shapes to the graphics card.
-  draw();
-  await breathe();
+  // Nobody sees these pictures. They hand the shapes to the graphics card, a few at a time.
+  parts.forEach((part) => (part.visible = false));
+  for (let i = 0; i < parts.length; i += PARTS_AT_ONCE) {
+    const some = parts.slice(i, i + PARTS_AT_ONCE);
+    some.forEach((part) => (part.visible = true));
+    drawn = 0;
+    draw();
+    some.forEach((part) => (part.visible = false));
+    await breathe();
+  }
+  parts.forEach((part) => (part.visible = true));
 
   new ResizeObserver(redraw).observe(canvas);
   new IntersectionObserver(

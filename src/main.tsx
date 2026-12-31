@@ -2,11 +2,15 @@ import { Component, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { startLiveLoops } from './lib/liveLoops'
+import { startQuality } from './lib/quality'
 import { followThemeChanges } from './lib/theme'
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+startQuality();
+startLiveLoops();
 followThemeChanges();
 
 interface ErrorBoundaryProps {

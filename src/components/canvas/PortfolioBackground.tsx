@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { isLite, noteFrame } from '../../lib/quality';
+import { createGlBackground, type GlBackground } from './portfolioBackgroundGl';
 import {
   createCloudPoints,
   createNearStars,
@@ -15,10 +17,13 @@ interface PortfolioBackgroundProps {
 const INTERACTIVE_SELECTOR =
   'button, a, input, textarea, select, summary, label, [role="button"], [role="menu"], .project-flip-card, .showcase, .ui-card, .nav-sheet, .nav-cv-menu';
 
+/** Drawing without the graphics card is slow, so it happens at half speed. In milliseconds. */
+const FALLBACK_INTERVAL = 31;
+
 let hasLoggedContextFailure = false;
 
 const PortfolioBackground = ({ paused }: PortfolioBackgroundProps) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const pausedRef = useRef(paused);
 
   useEffect(() => {
@@ -26,17 +31,14 @@ const PortfolioBackground = ({ paused }: PortfolioBackgroundProps) => {
   }, [paused]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      if (!hasLoggedContextFailure) {
-        hasLoggedContextFailure = true;
-        console.warn('PortfolioBackground: Canvas 2D context unavailable; using CSS gradient fallback.');
-      }
-      return;
-    }
+    const layer = layerRef.current;
+    if (!layer) return;
+    const createCanvas = () => {
+      const element = document.createElement('canvas');
+      element.className = 'portfolio-bg-canvas';
+      return element;
+    };
+    let canvas = createCanvas();
 
     const gradientCacheRef: { current: CachedGradients | null } = { current: null };
     let isLight = document.documentElement.getAttribute('data-theme') === 'light';
@@ -55,17 +57,36 @@ const PortfolioBackground = ({ paused }: PortfolioBackgroundProps) => {
       buffer: createSampleBuffer(360),
     };
 
+    let gl: GlBackground | null = createGlBackground(canvas, state);
+    // A canvas that was asked for one kind of drawing cannot do the other.
+    if (!gl) canvas = createCanvas();
+    const ctx = gl ? null : canvas.getContext('2d');
+    if (!gl && !ctx) {
+      if (!hasLoggedContextFailure) {
+        hasLoggedContextFailure = true;
+        console.warn('PortfolioBackground: no canvas available; using CSS gradient fallback.');
+      }
+      return;
+    }
+    layer.append(canvas);
+
     const downPos = { x: 0, y: 0, time: 0, eligible: false };
 
     const paint = () => {
       state.scrollY = window.scrollY;
-      paintPortfolioBackground(ctx, state, isLight, gradientCacheRef);
+      if (ctx) paintPortfolioBackground(ctx, state, isLight, gradientCacheRef);
+      else gl?.paint(state, isLight, isLite() ? 0.6 : 1);
     };
 
+    let isReady = false;
     const resize = () => {
       const w = window.innerWidth;
-      const h = window.innerHeight;
-      const maxDpr = w < 681 ? 1.5 : 1.75;
+      // The layer is as tall as the screen without its address bar. That bar comes and goes while a phone scrolls,
+      // and the picture must not start over every time.
+      const h = layer.clientHeight || window.innerHeight;
+      if (isReady && w === state.w && h === state.h) return;
+      isReady = true;
+      const maxDpr = isLite() ? 1 : w < 681 ? 1.5 : 1.75;
       const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
       state.w = w;
@@ -74,9 +95,9 @@ const PortfolioBackground = ({ paused }: PortfolioBackgroundProps) => {
       canvas.height = Math.round(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
       state.stars = createNearStars(w, h);
+      ctx?.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gl?.resize(state, dpr);
       gradientCacheRef.current = null;
       paint();
     };
@@ -97,14 +118,17 @@ const PortfolioBackground = ({ paused }: PortfolioBackgroundProps) => {
       }
 
       const elapsed = now - lastFrameTime;
-      if (elapsed >= 31) {
+      if (gl ? elapsed > 0 : elapsed >= FALLBACK_INTERVAL) {
+        if (gl) noteFrame(elapsed);
         state.clock += Math.min(elapsed, 60);
         lastFrameTime = now;
 
         const m = state.pointer;
-        m.x += (m.tx - m.x) * 0.17;
-        m.y += (m.ty - m.y) * 0.17;
-        m.energy += ((m.active ? 1 : 0) - m.energy) * 0.12;
+        // The same pace at every frame rate.
+        const follow = 1 - Math.exp(-elapsed / 130);
+        m.x += (m.tx - m.x) * follow;
+        m.y += (m.ty - m.y) * follow;
+        m.energy += ((m.active ? 1 : 0) - m.energy) * (1 - Math.exp(-elapsed / 260));
 
         while (state.waves.length > 0 && state.clock - state.waves[0].start >= 1350) {
           state.waves.shift();
@@ -219,6 +243,20 @@ const PortfolioBackground = ({ paused }: PortfolioBackgroundProps) => {
       }
     };
 
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      gl = null;
+      stopLoop();
+    };
+    const handleContextRestored = () => {
+      gl = createGlBackground(canvas, state);
+      isReady = false;
+      resize();
+      startLoop();
+    };
+    canvas.addEventListener('webglcontextlost', handleContextLost);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored);
+
     resize();
     startLoop();
 
@@ -237,6 +275,9 @@ const PortfolioBackground = ({ paused }: PortfolioBackgroundProps) => {
 
     return () => {
       stopLoop();
+      canvas.remove();
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       window.removeEventListener('resize', resize);
       window.removeEventListener('orientationchange', resize);
       window.removeEventListener('scroll', handleScroll);
@@ -258,9 +299,7 @@ const PortfolioBackground = ({ paused }: PortfolioBackgroundProps) => {
   }, [paused]);
 
   return (
-    <div className="portfolio-bg-layer" aria-hidden="true">
-      <canvas ref={canvasRef} className="portfolio-bg-canvas" aria-hidden="true" />
-    </div>
+    <div ref={layerRef} className="portfolio-bg-layer" aria-hidden="true" />
   );
 };
 

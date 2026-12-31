@@ -50,7 +50,7 @@ Look here first when it fails: `Loader.tsx` (scroll lock), `lib/motion.ts` (`hol
   - Fire Fighting Bot received its interactive 3D model (`firebotScene.ts`) on 2026-12-29 at the owner's request.
 - **Project grid & filters (2026-12-19, updated 2026-12-29):** the grid behind `More Builds`, and the one shown while filtering or searching (all 18 projects), has **3 columns** (`2` at `<= 1180px`, `1` at `<= 720px`). Filter pills are `All`, `Academic`, `Hackathon`, `AI Engineering` (`4`: DuiPata, SitePulse-5D, JARVIS AI, Vantage Arm Simulation), `Best of UI/UX`, and `Games` (`Zenith Protocol` is tagged `['best-of-ui-ux', 'games']`, not `academic`).
 - **Certification grid, framing & filters (2026-12-19):** `#certificates` keeps **4 pinned featured cards** in a 4-column desktop grid with A4 landscape `aspect-ratio: 1.414 / 1` frames and a softly blurred ambient backdrop (`.cert-photo-backdrop`) behind `object-fit: contain` so landscape and portrait certificates fill cleanly with zero white sidebars or cropped text. Filter pills are `All`, `Honors`, `Courses`, `Participation`, and `Podium Finish`. The `Featured` badge sits on the top edge of the card so it never covers a certificate (2026-12-25).
-- **Interactive Canvas 2D background & motion pause (2026-12-19):** Both the homepage and `#/projects/<slug>` Case Study pages share a single lazy-loaded `PortfolioBackground` (tilt-free rotating 3D cloud, all visible nearby cloud & star particles connected to the cursor, click ripples, folded cyan/blue wave ribbon, capped at 30 fps) plus a fixed bottom-left Pause/Play motion toggle synced with `prefers-reduced-motion` and tab visibility. The toggle must stop everything that loops: the background, hero typing and orbit, the skills rows (`LogoLoop` `paused` prop), and the button shimmer and footer dot (through the `is-motion-paused` class on `<html>`). Any new looping animation has to respect it. Neither background mounts on `#/admin`. Legacy `BackgroundCanvas.tsx` and `Particles.tsx` remain in the repo (cursor tilt also removed from `Particles.tsx`) but are no longer imported by `App.tsx`.
+- **Interactive Canvas 2D background & motion pause (2026-12-19):** Both the homepage and `#/projects/<slug>` Case Study pages share a single lazy-loaded `PortfolioBackground` (tilt-free rotating 3D cloud, all visible nearby cloud & star particles connected to the cursor, click ripples, folded cyan/blue wave ribbon, drawn at the full speed of the screen) plus a fixed bottom-left Pause/Play motion toggle synced with `prefers-reduced-motion` and tab visibility. The toggle must stop everything that loops: the background, hero typing and orbit, the skills rows (`LogoLoop` `paused` prop), and the button shimmer and footer dot (through the `is-motion-paused` class on `<html>`). Any new looping animation has to respect it. Neither background mounts on `#/admin`. Legacy `BackgroundCanvas.tsx` and `Particles.tsx` remain in the repo (cursor tilt also removed from `Particles.tsx`) but are no longer imported by `App.tsx`.
 - **Custom `<TargetCursor />` (2026-12-19):** React Bits `<TargetCursor />` (`src/components/TargetCursor.tsx`) is mounted on all public views (`/` and `#/projects/<slug>`), disabled in `#/admin` and on touch devices, and respects `motionPaused` (`spinDuration={motionPaused ? 0 : 2}`).
 - **Interactive upgrade (2026-12-26):**
   - **No Dhaka clock in About:** the owner did not like it. Do not bring it back. The navbar search button shows only the icon, but `Ctrl/Cmd + K` still opens quick search.
@@ -83,6 +83,17 @@ Look here first when it fails: `Loader.tsx` (scroll lock), `lib/motion.ts` (`hol
   - **Mobile About swipe cards:** `.about-texts > *` resets `grid-column: auto; min-width: 0;` (and `.about-texts .about-card` sets `min-width: 0; height: 100%;`) at `<= 768px` so "What I Do" and "My Interests" wrap properly inside `SwipeRow`.
   - **Hero scroll cue:** frosted-glass pill with animated scroll-wheel dot (standard `backdrop-filter` only, `translate: -50% 0` so GSAP `y` entrance stays centered, dark/light styles, pauses under `is-motion-paused` and `prefers-reduced-motion`).
   - **Back-to-top button:** stacked visibly above `.chat-btn` at `z-index: 500` on desktop, tablet, and mobile (`#06162f` icon contrast, `window.scrollY > 300` checked on mount, respects `isMotionPaused()`).
+- **About cards show what they say (2027-01-01):** the owner found the plain text cards not eye-catching. The layout and the owner's words stay.
+  - `Who I Am` is a large statement whose words light up (`ui/LightUpText.tsx`; words between asterisks stand out). Numbers have one tick per item, and Live demos shows its share of all projects.
+  - `WireDemo.tsx` (What I Do): a switch in a browser window lights an LED on a board. `DigitReader.tsx` (My Interests, the owner's choice): a real neural network reads a digit while it is drawn. `lib/readDigit.ts` runs it, `data/digitNetwork.ts` holds its weights (7 KB, trained on MNIST, 96.6% on the test digits). Everything it shows is real: never fake the answer or the neurons. Everything in this section must be about tech: the owner turned down a cricket game and a maze.
+  - Building Now shows the owner's own list (`BUILDING` in `AboutGrid.tsx`), not every project marked `inDevelopment`.
+  - Both scenes, and the first Building Now picture, take their height from `--demo-height`, which grows on very wide screens. The owner's screen is about 2400px wide: check that width too.
+- **Smoothness (2027-01-01):** the goal is 120 fps where the screen can show it, also on weak phones. Measured: a slow phone's hero went from 51 to about 200 fps.
+  - **Animate only `transform` and `opacity`.** Never loop `background-position`, `filter`, sizes or SVG attributes: they repaint every frame. The button shimmer is a sliding `::before` strip for this reason, and the portrait is two still SVG layers with the dot and star as layers of their own (never animate anything inside those SVGs, the noise filter makes a repaint very slow).
+  - **A new looping CSS animation** goes into the `LOOPS` list in `src/lib/liveLoops.ts` and the "Loops play only on the screen" block in `index.css`. Loops off the screen cost as much as visible ones.
+  - **Weak devices** get the `is-lite` class (`src/lib/quality.ts`): panels lose their blur and get a fuller color, and 3D models draw less. A new glass surface needs its selector in the `is-lite` block in `index.css`.
+  - 3D models get ready in small steps in `startStage()` (renderer, reflections, each material, a few shapes at a time). Keep them apart.
+  - A few short pauses on the very first visit are Chrome compiling its own drawing shaders. They are gone on the next visit.
 - **Strict Git workflow:** Never commit, push, open a PR, or deploy without the owner's explicit command.
 
 ## Project Structure
@@ -101,6 +112,7 @@ src/
 ├── lib/
 │   ├── caseStudies.ts, routeTransition.ts, useRoute.ts   Hash routes, case study loading and the card-to-page animation
 │   ├── overlays.ts, createStore.ts, projectsView.ts      Shared state for overlays and the Projects filters
+│   ├── quality.ts, liveLoops.ts, useOnScreen.ts          Weak-device look, loops only on screen
 │   ├── scrollControl.ts, motion.ts, theme.ts             Scroll jumps and locks, pause checks, theme switch
 │   ├── useExpandGrid.ts, useCardGlow.ts, useMediaQuery.ts  See More animation, pointer glow, breakpoints
 │   ├── certificateImages.ts, githubActivity.ts           Certificate thumbnails and award matching, latest GitHub repos (cached 1 hour)
@@ -130,13 +142,15 @@ src/
 │   ├── canvas/
 │   │   ├── BackgroundCanvas.tsx    Legacy R3F Canvas (retained in repo, no longer mounted by App.tsx)
 │   │   ├── Particles.tsx           Legacy 1800-point R3F particle sphere (auto-rotation only, cursor tilt removed)
-│   │   ├── PortfolioBackground.tsx Lazy Canvas 2D background wrapper (30 fps cap, DPR clamp, visibility/pause handling, themechange listener, CSS gradient fallback)
-│   │   └── portfolioBackgroundDraw.ts Pure Canvas 2D renderer (ambient radials, pointer halo, tilt-free 3D cloud with quiet mask, unified cursor links, click ripples, folded wave ribbon)
+│   │   ├── PortfolioBackground.tsx Lazy background wrapper (WebGL 2 with a Canvas 2D fallback, DPR clamp, visibility/pause handling, themechange listener, CSS gradient fallback)
+│   │   ├── portfolioBackgroundGl.ts The background in WebGL 2 shaders
+│   │   └── portfolioBackgroundDraw.ts The same in Canvas 2D, as the fallback (ambient radials, pointer halo, tilt-free 3D cloud with quiet mask, unified cursor links, click ripples, folded wave ribbon)
 │   ├── pages/
 │   │   └── ProjectCaseStudyPage.tsx Dedicated `#/projects/<slug>` page with floating capsule navbar, screenshot/live-iframe browser frame, balanced Overview/Tech Stack mosaic, System Flow timeline, Engineering Highlights, 2-card Architecture & Delivery breakdown, pagination & Footer
 │   ├── sections/
 │   │   ├── HeroPortrait.tsx        Inline SVG portrait (`hero-portrait.webp`), disk grain/grid, true 3D orbital depth occlusion (rear/front split dot), spinning star, `Caveat` "Dhaka, BD" label, React/chip glass tiles
 │   │   ├── HeroSection.tsx         2-column left-aligned editorial hero, pause-aware typing (3 roles), bio, CTAs, socials, scroll cue
+│   │   ├── WireDemo.tsx, DigitReader.tsx   The things to play with in the About cards
 │   │   ├── AboutGrid.tsx           About texts, count-up numbers, Building Now
 │   │   ├── AboutSection.tsx        About cards, scroll-driven Education timeline, draggable `LogoLoop` skill rows, Strengths
 │   │   ├── AchievementsSection.tsx 9 competition, hackathon & panelist awards in responsive card grid
@@ -215,7 +229,7 @@ public/
 ### Interactive Canvas 2D Background (`PortfolioBackground`)
 - Lazy-loaded once in `App.tsx` for both `/` and `#/projects/<slug>` (not mounted on `#/admin`)
 - `portfolioBackgroundDraw.ts`: ambient radials + pointer halo, tilt-free rotating 3D 1,800-point cloud with hero-copy quiet mask & scroll dimming, near drifting stars, **unified cursor connection links** (`165px` desktop / `120px` mobile with smooth proximity fade across both `cloud` and `stars`), click ripple rings (max 3), and folded cyan/blue dotted wave ribbon with reusable `Float32Array` buffers
-- Capped at 30 fps (`elapsed >= 31`, delta capped at `60ms`), clamped DPR (`1.5` mobile / `1.75` desktop), pauses cleanly on `document.hidden` or via the bottom-left `.motion-toggle-btn`
+- Drawn with WebGL 2 in `portfolioBackgroundGl.ts` at the full speed of the screen. `portfolioBackgroundDraw.ts` draws the same picture with Canvas 2D at 30 fps where WebGL 2 is missing: change both together. Clamped DPR (`1.5` mobile / `1.75` desktop), pauses cleanly on `document.hidden` or via the bottom-left `.motion-toggle-btn`
 
 ### Hero & Portrait (`HeroSection.tsx`, `HeroPortrait.tsx`)
 - 2-column left-aligned editorial hero with `Mahim Abdullah Rianto.` (`Instrument Serif` italic + underline SVG), pause-aware `TypingEffect` (`Full-Stack Developer`, `Embedded Systems Developer`, `CSE Student at AUST`), bio, CTA buttons, GitHub/LinkedIn circles, and `SCROLL` cue

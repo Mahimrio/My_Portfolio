@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import ScrollTrigger from 'gsap/ScrollTrigger';
+import { getEntryTop } from '../handnote/address';
 import { loadCaseStudyPage } from './caseStudies';
 import { settleEntrances } from './motion';
 import { getProjectSlugFromPath, navigate, NAVIGATE_EVENT, tidyAddress } from './projectRoutes';
@@ -83,7 +84,7 @@ export function useRoute() {
       if (code === 'late') {
         // A placeholder shows until the code arrives. Safari crashes when that happens during a transition.
         commit(to);
-        jumpTo(0);
+        jumpTo(getEntryTop());
         return;
       }
 
@@ -96,7 +97,7 @@ export function useRoute() {
             () => document.querySelector<HTMLElement>('.case-study-title'),
             LOAD_PATIENCE
           );
-          jumpTo(0);
+          jumpTo(getEntryTop());
           title?.focus({ preventScroll: true });
           await waitForImages(document.querySelectorAll<HTMLImageElement>('.case-study-browser-img'), 300);
         },
@@ -163,9 +164,12 @@ export function useRoute() {
       const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
       if (!link || link.target || link.origin !== window.location.origin) return;
       // On a project page, `#about` and `#/admin` have the project's path too, but lead elsewhere.
-      if (link.hash || !getProjectSlugFromPath(link.pathname)) return;
+      // The handnote is a part of that page.
+      const isHandnote = link.hash.startsWith('#/handnote');
+      if ((link.hash && !isHandnote) || !getProjectSlugFromPath(link.pathname)) return;
+      if (isHandnote && link.pathname === window.location.pathname) return;
       e.preventDefault();
-      if (link.pathname !== window.location.pathname) navigate(link.pathname);
+      if (link.pathname !== window.location.pathname) navigate(link.pathname + link.hash);
     };
 
     const onAddressChange = () => {

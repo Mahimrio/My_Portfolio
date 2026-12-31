@@ -6,6 +6,7 @@ export type ProjectFilterId =
   | 'academic'
   | 'hackathon'
   | 'ai-engineering'
+  | 'ml-engineering'
   | 'best-of-ui-ux'
   | 'games';
 
@@ -21,6 +22,7 @@ export const PROJECT_FILTER_META: { id: ProjectFilterId; label: string }[] = [
   { id: 'academic', label: 'Academic' },
   { id: 'hackathon', label: 'Hackathon' },
   { id: 'ai-engineering', label: 'AI Engineering' },
+  { id: 'ml-engineering', label: 'ML Engineering' },
   { id: 'best-of-ui-ux', label: 'Best of UI/UX' },
   { id: 'games', label: 'Games' },
 ];
@@ -76,6 +78,9 @@ export function getProjectCategories(
   }
   if (/\bai\b|gemini|llm|agent|vision|ocr|deepseek|groq|llama|ml\b/.test(haystack)) {
     matched.add('ai-engineering');
+  }
+  if (/machine learning|deep learning|neural network|pytorch|tensorflow|scikit|\bmnist\b/.test(haystack)) {
+    matched.add('ml-engineering');
   }
   if (/ui\/ux|design|luxury|gsap|portfolio|animation|tailwind|lenis/.test(haystack)) {
     matched.add('best-of-ui-ux');

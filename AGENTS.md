@@ -12,6 +12,7 @@
 | `npm run dev` | Start Vite dev server (`http://localhost:5173/My_Portfolio/`) |
 | `npm run build` | `tsc -b && vite build` |
 | `npm run lint` | `eslint .` |
+| `npm test` | Unit tests of the handnote (`tests/`) |
 | `npm run deploy` | `gh-pages -d dist` (legacy manual deploy — CI/CD now preferred) |
 | `npm run preview` | `vite preview` (serve production build locally) |
 
@@ -88,6 +89,22 @@ Look here first when it fails: `Loader.tsx` (scroll lock), `lib/motion.ts` (`hol
   - `WireDemo.tsx` (What I Do): a switch in a browser window lights an LED on a board. `DigitReader.tsx` (My Interests, the owner's choice): a real neural network reads a digit while it is drawn. `lib/readDigit.ts` runs it, `data/digitNetwork.ts` holds its weights (7 KB, trained on MNIST, 96.6% on the test digits). Everything it shows is real: never fake the answer or the neurons. Everything in this section must be about tech: the owner turned down a cricket game and a maze.
   - Building Now shows the owner's own list (`BUILDING` in `AboutGrid.tsx`), not every project marked `inDevelopment`.
   - Both scenes, and the first Building Now picture, take their height from `--demo-height`, which grows on very wide screens. The owner's screen is about 2400px wide: check that width too.
+- **Handnotes (2027-01-01): add one only when the owner says so.** A handnote is a notebook with turning pages inside a project's case study, mainly for Agentic AI and ML projects.
+  - When the owner says "add the handnote section" (or similar) for a project, create `src/content/handnotes/<slug>.ts` following `docs/handnote/WRITING.md`. Never add one to a project on your own.
+  - **When the owner gives a PDF of handwritten notes, make the handnote from that PDF:**
+    1. Find out which project it is for. Ask if it is not clear, or if that project already has a handnote.
+    2. Run `python scripts/handnote_from_pdf.py "<pdf>" <slug> "<title>"` (add `--pages 1-8,10` for a part). It makes a picture of every page and a draft with the pages in the PDF's order. Keep all pages and their order unless the owner says otherwise.
+    3. Look at every picture. Write a short title, an `alt` and a `transcript` for each page from what is really written there. Mark words that cannot be read as `[unclear]`: never guess, correct or add to the notes.
+    4. Before it can go live, look for phone numbers, emails, addresses, student IDs, signatures, other people's names, passwords and API keys, and for pages copied from a book or a paid course. Tell the owner what is there and wait for the answer.
+    5. The handwritten pages are the handnote. Do not retype them as blocks or add pages of your own unless the owner asks.
+    6. Check it in `npm run dev` on desktop and phone size, run `npm run build`, and tell the owner which words were unclear.
+    7. Never commit the PDF itself. It can hold hidden data.
+  - Without a PDF, ask for the notes first: photos of handwritten pages, or what the project does, why, the hardest problem, results and what to change. Use only those and the project's README and code. Never invent numbers, results or quotes, and ask about what is missing.
+  - Photos of real pages become `scan` pages, with the pictures in `public/handnotes/<slug>/`. For agents use a `flow` with `loop`, for ML `formula` and `chart`.
+  - The code is in `src/handnote/`. `flipbook.ts` owns everything inside the stage and must not import React or project data. Text is never inserted as HTML. The build checks every note and stops on mistakes. `npm test` runs the unit tests.
+  - Page addresses are `#/handnote/<page>`. A plain `#name` on a project page leads to the homepage.
+  - `Digit Reader (Demo)` (`data/demoProject.ts`, `content/handnotes/demo/`) shows every block. It exists only in `npm run dev`: never move it to the live site.
+- **ML Engineering filter (2027-01-01):** the pill shows by itself with the first project in that category. Add new projects to `CURATED_PROJECT_CATEGORIES` in `portfolioFilters.ts`: `ai-engineering` for agents and LLM work, `ml-engineering` for trained models, or both.
 - **Smoothness (2027-01-01):** the goal is 120 fps where the screen can show it, also on weak phones. Measured: a slow phone's hero went from 51 to about 200 fps.
   - **Animate only `transform` and `opacity`.** Never loop `background-position`, `filter`, sizes or SVG attributes: they repaint every frame. The button shimmer is a sliding `::before` strip for this reason, and the portrait is two still SVG layers with the dot and star as layers of their own (never animate anything inside those SVGs, the noise filter makes a repaint very slow).
   - **A new looping CSS animation** goes into the `LOOPS` list in `src/lib/liveLoops.ts` and the "Loops play only on the screen" block in `index.css`. Loops off the screen cost as much as visible ones.
@@ -124,6 +141,8 @@ src/
 │   ├── projectSlug.ts              `toProjectSlug()` and `getProjectSlugFromHash()` helpers for `#/projects/<slug>` routing
 │   ├── supabase.ts                 Safe Supabase client singleton + resolveAssetUrl() helper
 │   └── themeTransition.ts          View Transition API + GSAP polygon-clip ("venom" / "antivenom") theme switch effect
+├── content/handnotes/              One notebook per project, named after its slug (`demo/` only while developing)
+├── handnote/                       Notebook: types, checks, drawings, page drawing, flip engine
 ├── showcase/
 │   ├── showcases.ts                11 3D showcases (6 featured + 5 in More Builds): order, texts, controls
 │   ├── stage.ts                    Single shared WebGLRenderer blitted to per-showcase 2D canvases (120 Hz+ cadence)
@@ -161,6 +180,7 @@ src/
 │   │   ├── CertificatesSection.tsx 10 certificates (4 pinned featured + 6 expandable), FilterSearchBar, A4 `1.414/1` blurred-backdrop frames, frosted glass styling
 │   │   ├── ContactSection.tsx      2-column layout + EmailJS form (state machine) with the `FoldSend` submit button
 │   │   └── SocialsSection.tsx      5 social media link cards (LinkedIn, GitHub, WhatsApp, FB, IG)
+│   ├── handnote/                   HandnoteSection (the notebook in a case study) and HandnoteText
 │   ├── overlays/                   QuickSearch, CertificateViewer, Overlays (portal) and useModal
 │   ├── ui/
 │   │   ├── CountUp.tsx, SearchButton.tsx, SwipeRow.tsx   Counting numbers, navbar search icon, phone swipe rows

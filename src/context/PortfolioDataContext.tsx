@@ -14,6 +14,7 @@ import {
   FALLBACK_SKILLS,
   getCertificateDate,
 } from '../data/fallbackData';
+import { DEMO_PROJECT } from '../data/demoProject';
 import { fetchAllPortfolioData } from '../lib/portfolioApi';
 import { toProjectSlug } from '../lib/projectSlug';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -24,6 +25,9 @@ import type {
   ProjectItem,
   SkillItem,
 } from '../types/portfolio';
+
+/** Projects in the code, and a sample with a handnote while developing. */
+const CODE_PROJECTS: ProjectItem[] = import.meta.env.DEV ? [...FALLBACK_PROJECTS, DEMO_PROJECT] : FALLBACK_PROJECTS;
 
 interface PortfolioDataContextValue {
   achievements: AchievementItem[];
@@ -80,7 +84,7 @@ const mergeCertificates = (live: CertificateItem[], fallback: CertificateItem[])
 
 const PortfolioDataContext = createContext<PortfolioDataContextValue>({
   achievements: FALLBACK_ACHIEVEMENTS,
-  projects: FALLBACK_PROJECTS,
+  projects: CODE_PROJECTS,
   certificates: FALLBACK_CERTIFICATES,
   skills: FALLBACK_SKILLS,
   dbCounts: EMPTY_COUNTS,
@@ -91,7 +95,7 @@ const PortfolioDataContext = createContext<PortfolioDataContextValue>({
 
 export const PortfolioDataProvider = ({ children }: { children: ReactNode }) => {
   const [achievements, setAchievements] = useState<AchievementItem[]>(FALLBACK_ACHIEVEMENTS);
-  const [projects, setProjects] = useState<ProjectItem[]>(FALLBACK_PROJECTS);
+  const [projects, setProjects] = useState<ProjectItem[]>(CODE_PROJECTS);
   const [certificates, setCertificates] = useState<CertificateItem[]>(FALLBACK_CERTIFICATES);
   const [skills, setSkills] = useState<SkillItem[]>(FALLBACK_SKILLS);
   const [dbCounts, setDbCounts] = useState<PortfolioDbCounts>(EMPTY_COUNTS);
@@ -107,7 +111,7 @@ export const PortfolioDataProvider = ({ children }: { children: ReactNode }) => 
 
       // Keep fallback data for any table not yet seeded in Supabase
       setAchievements(mergeAchievements(live.achievements, FALLBACK_ACHIEVEMENTS));
-      setProjects(mergeProjects(live.projects, FALLBACK_PROJECTS));
+      setProjects(mergeProjects(live.projects, CODE_PROJECTS));
       setCertificates(mergeCertificates(live.certificates, FALLBACK_CERTIFICATES));
       setSkills(live.skills.length > 0 ? live.skills : FALLBACK_SKILLS);
 
@@ -139,7 +143,7 @@ export const PortfolioDataProvider = ({ children }: { children: ReactNode }) => 
         if (!active) return;
         setDbCounts(live.dbCounts);
         setAchievements(mergeAchievements(live.achievements, FALLBACK_ACHIEVEMENTS));
-        setProjects(mergeProjects(live.projects, FALLBACK_PROJECTS));
+        setProjects(mergeProjects(live.projects, CODE_PROJECTS));
         setCertificates(mergeCertificates(live.certificates, FALLBACK_CERTIFICATES));
         setSkills(live.skills.length > 0 ? live.skills : FALLBACK_SKILLS);
 

@@ -10,10 +10,13 @@ import { toggleTheme, useTheme } from '../../lib/theme';
 import ThemeIcon from '../ui/ThemeIcon';
 import CvResumeDropdown from '../CvResumeDropdown';
 import Footer from '../Footer';
+import HandnoteSection from '../handnote/HandnoteSection';
+import { getEntryTop, HANDNOTE_ID } from '../../handnote/address';
+import { hasHandnote } from '../../handnote/library';
 import SearchButton from '../ui/SearchButton';
 import brandLogo from '../../assets/logo.png';
 
-type CaseStudySectionId = 'cs-preview' | 'cs-overview' | 'cs-breakdown';
+type CaseStudySectionId = 'cs-preview' | 'cs-overview' | 'cs-breakdown' | typeof HANDNOTE_ID;
 
 interface ProjectCaseStudyPageProps {
   slug: string;
@@ -56,8 +59,10 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
       { id: 'cs-overview', label: 'Overview' },
       { id: 'cs-breakdown', label: 'Breakdown' }
     );
+    if (hasHandnote(slug.toLowerCase())) items.push({ id: HANDNOTE_ID, label: 'Handnote' });
     return items;
-  }, [hasPreview]);
+  }, [hasPreview, slug]);
+  const showsHandnote = navItems.some(({ id }) => id === HANDNOTE_ID);
 
   const effectiveActiveId: CaseStudySectionId =
     !hasPreview && activeSection === 'cs-preview' ? 'cs-overview' : activeSection;
@@ -72,7 +77,7 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
       : null;
 
   useEffect(() => {
-    jumpTo(0);
+    jumpTo(getEntryTop());
   }, [slug]);
 
   useEffect(() => {
@@ -771,6 +776,9 @@ const ProjectCaseStudyContent = ({ slug, onBack }: ProjectCaseStudyPageProps) =>
                 </article>
               </div>
             </section>
+
+            {/* ─── HANDNOTE: only for projects with a file in src/content/handnotes ─── */}
+            {showsHandnote && <HandnoteSection slug={normalizedSlug} number="04" />}
 
             {/* ─── BAND 4: FULL-WIDTH PAGINATION BAR ─── */}
             <nav className="case-study-nav" aria-label="Case study pagination">

@@ -1,7 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Plugin, ResolvedConfig } from 'vite';
+import { runnerImport, type Plugin, type ResolvedConfig } from 'vite';
 import { FALLBACK_PROJECTS } from '../src/data/fallbackData.ts';
+import { validateHandnote, withoutMarks } from '../src/handnote/content.ts';
+import type { Handnote } from '../src/handnote/types.ts';
 import { toProjectSlug } from '../src/lib/projectSlug.ts';
 
 const ORIGIN = 'https://mahimrio.github.io';
@@ -56,7 +58,55 @@ const setMeta = (html: string, attribute: 'name' | 'property', key: string, valu
     `<meta ${attribute}="${key}" content="${escapeHtml(value)}" />`
   );
 
-function renderPage(template: string, project: Project, url: string, image: string): string {
+/** Reads and checks every handnote. A mistake in one stops the build here instead of showing on the site. */
+async function loadHandnotes(root: string): Promise<Map<string, Handnote>> {
+  const folder = join(root, 'src/content/handnotes');
+  const notes = new Map<string, Handnote>();
+  const problems: string[] = [];
+  const read = async (path: string, isPublished: boolean) => {
+    for (const file of readdirSync(join(root, path)).filter((name) => name.endsWith('.ts'))) {
+      const { default: note } = (await runnerImport<{ default: Handnote }>(join(root, path, file))).module;
+      problems.push(...validateHandnote(note));
+      if (`${note.slug}.ts` !== file) problems.push(`${file}: the file must be named ${note.slug}.ts`);
+      if (isPublished) notes.set(note.slug, note);
+    }
+  };
+  if (existsSync(folder)) await read('src/content/handnotes', true);
+  if (existsSync(join(folder, 'demo'))) await read('src/content/handnotes/demo', false);
+  if (problems.length > 0) throw new Error(`Handnotes have mistakes:\n${problems.join('\n')}`);
+  return notes;
+}
+
+/** The words of a handnote, for search engines and visitors without JavaScript. */
+function renderHandnoteText(note: Handnote): string {
+  const tag = (name: string, text: string) => `<${name}>${escapeHtml(withoutMarks(text))}</${name}>`;
+  const pages = note.pages.map((page) => {
+    if ('scan' in page) return tag('h3', page.title) + tag('p', page.scan.transcript ?? page.scan.alt);
+    const blocks = page.blocks.map((block) => {
+      switch (block.type) {
+        case 'text':
+        case 'note':
+          return tag('p', block.text);
+        case 'list':
+          return `<ul>${block.items.map((item) => tag('li', item)).join('')}</ul>`;
+        case 'code':
+          return `<pre>${escapeHtml(block.code)}</pre>`;
+        case 'formula':
+          return tag('p', block.meaning ?? block.formula);
+        case 'flow':
+          return tag('p', block.steps.map(({ label }) => label).join(', then '));
+        case 'links':
+          return block.items.map(({ label, href }) => `<p><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></p>`).join('');
+        default:
+          return tag('p', block.alt);
+      }
+    });
+    return tag('h3', page.title) + blocks.join('');
+  });
+  return `<h2>Handnote: ${escapeHtml(note.title)}</h2>${pages.join('')}`;
+}
+
+function renderPage(template: string, project: Project, url: string, image: string, note?: Handnote): string {
   const heading = `${project.title}: ${project.subtitle}`;
   const description = summarize(project.description);
   const alt = `${project.title}, a project by ${AUTHOR}`;
@@ -104,7 +154,7 @@ function renderPage(template: string, project: Project, url: string, image: stri
   return html.replace(
     '<div id="root"></div>',
     () =>
-      `<div id="root"></div>\n    <noscript><h1>${escapeHtml(project.title)}</h1><p>${escapeHtml(project.subtitle)}</p>${paragraphs}</noscript>`
+      `<div id="root"></div>\n    <noscript><h1>${escapeHtml(project.title)}</h1><p>${escapeHtml(project.subtitle)}</p>${paragraphs}${note ? renderHandnoteText(note) : ''}</noscript>`
   );
 }
 
@@ -129,6 +179,7 @@ export function projectPages(): Plugin {
         const template = readFileSync(join(outDir, 'index.html'), 'utf8');
         const home = ORIGIN + config.base;
         const urls = [home];
+        const notes = await loadHandnotes(config.root);
 
         for (const project of await loadProjects(config)) {
           const slug = toProjectSlug(project.title);
@@ -138,9 +189,12 @@ export function projectPages(): Plugin {
           const image = home + (existsSync(join(outDir, share)) ? share : 'og-card.jpg');
           const folder = join(outDir, 'projects', slug);
           mkdirSync(folder, { recursive: true });
-          writeFileSync(join(folder, 'index.html'), renderPage(template, project, url, image));
+          writeFileSync(join(folder, 'index.html'), renderPage(template, project, url, image, notes.get(slug)));
+          notes.delete(slug);
           urls.push(url);
         }
+
+        if (notes.size > 0) throw new Error(`Handnotes without a project: ${[...notes.keys()].join(', ')}`);
 
         writeFileSync(
           join(outDir, 'sitemap.xml'),

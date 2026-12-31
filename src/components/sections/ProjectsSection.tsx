@@ -8,6 +8,8 @@ import ProjectBanner from '../ui/ProjectBanner';
 import SwipeRow from '../ui/SwipeRow';
 import FeaturedProject from './FeaturedProject';
 import { usePortfolioData } from '../../context/PortfolioDataContext';
+import { getHandnoteHash } from '../../handnote/address';
+import { hasHandnote } from '../../handnote/library';
 import { preloadCaseStudy } from '../../lib/caseStudies';
 import { getProjectPath } from '../../lib/projectRoutes';
 import { toProjectSlug } from '../../lib/projectSlug';
@@ -74,6 +76,16 @@ const CaseStudyLink = ({ slug }: { slug: string }) => (
 
 const ProjectLinks = ({ project }: { project: ProjectItem }) => (
   <div className="project-links-group">
+    {hasHandnote(toProjectSlug(project.title)) && (
+      <a
+        href={getProjectPath(toProjectSlug(project.title)) + getHandnoteHash()}
+        className="project-link"
+        data-cursor-label="Open"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span>Handnote</span>
+      </a>
+    )}
     {project.live && (
       <a
         href={project.live}
@@ -116,6 +128,7 @@ const ProjectsSection = () => {
       academic: 0,
       hackathon: 0,
       'ai-engineering': 0,
+      'ml-engineering': 0,
       'best-of-ui-ux': 0,
       games: 0,
     };
@@ -124,7 +137,8 @@ const ProjectsSection = () => {
         counts[cat] += 1;
       }
     }
-    return PROJECT_FILTER_META.map((meta) => ({
+    // ML Engineering appears with its first project.
+    return PROJECT_FILTER_META.filter(({ id }) => id !== 'ml-engineering' || counts[id] > 0).map((meta) => ({
       ...meta,
       count: counts[meta.id],
     }));

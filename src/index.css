@@ -11472,3 +11472,652 @@ html.is-lite :is(.navbar, .showcase-panel) {
 .back-to-top-btn:not(.visible)::before {
   animation: none;
 }
+
+/* ==========================================================================
+   Handnote: a notebook in a case study (src/handnote)
+   ========================================================================== */
+:root {
+  --hn-paper: #ffffff;
+  --hn-pen: #1d3a8f;
+  --hn-red: #d92f26;
+  --hn-rule: #cfdcf3;
+  --hn-cover: #1d3a8f;
+  --hn-spine: #d92f26;
+  --hn-desk: #14204a;
+  --hn-desk-shade: #0e1838;
+}
+
+/* The paper stays white and the ink blue in both themes: it is a thing on a desk. */
+[data-theme='light'] {
+  --hn-desk: #cfe0fb;
+  --hn-desk-shade: #b7cff5;
+}
+
+.hn-section {
+  margin-top: 1.4rem;
+}
+
+.hn-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.hn-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  /* Leaves room for the navbar, the heading and the controls. */
+  height: clamp(470px, calc(100vh - 300px), 800px);
+  overflow: hidden;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(var(--hn-desk) 58%, var(--hn-desk-shade) 58%);
+}
+
+.hn-stage[hidden] {
+  display: none;
+}
+
+.hn-stage:focus-visible {
+  outline: 2px solid #65adff;
+  outline-offset: -4px;
+}
+
+.hn-book {
+  position: relative;
+  width: calc(var(--hn-w) * 2);
+  height: var(--hn-h);
+  font-size: var(--hn-fs);
+  perspective: calc(var(--hn-w) * 11);
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hn-book.is-single {
+  width: var(--hn-w);
+}
+
+.hn-book.is-dragged {
+  cursor: grabbing;
+}
+
+.hn-half,
+.hn-edge {
+  position: absolute;
+  top: 0;
+  width: var(--hn-w);
+  height: var(--hn-h);
+}
+
+.hn-half--left {
+  left: 0;
+}
+
+.hn-half--right {
+  right: 0;
+}
+
+.hn-half:empty:not(.hn-cast) {
+  visibility: hidden;
+}
+
+.is-single .hn-half--left {
+  display: none;
+}
+
+/* The sheets underneath. All meet at the spine, and the bottom is the same on both sides. */
+.hn-edge--left {
+  right: 50%;
+}
+
+.hn-edge--right {
+  left: 50%;
+}
+
+.is-single .hn-edge--right {
+  left: 0;
+}
+
+.hn-sheet {
+  position: absolute;
+  top: 0;
+  right: calc(var(--hn-k) * var(--hn-j) * -1.5px);
+  bottom: calc(var(--hn-j) * -0.8px);
+  left: 0;
+  border: solid #aebbd8;
+  border-width: 0 1px 1px 0;
+  border-radius: 0 0.5em 0.5em 0;
+  background: #ffffff;
+}
+
+.hn-edge--left .hn-sheet {
+  right: 0;
+  left: calc(var(--hn-k) * var(--hn-j) * -1.5px);
+  border-width: 0 0 1px 1px;
+  border-radius: 0.5em 0 0 0.5em;
+}
+
+.hn-sheet:first-child {
+  box-shadow: 0 12px 20px rgba(0, 0, 0, 0.27);
+}
+
+.hn-cast {
+  background: linear-gradient(90deg, rgba(10, 20, 64, 0.67), rgba(10, 20, 64, 0) 75%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hn-cast.hn-half--left {
+  background: linear-gradient(270deg, rgba(10, 20, 64, 0.53), rgba(10, 20, 64, 0) 75%);
+}
+
+/* The turning page: strips that are hinged on each other, so that the paper bends. */
+.hn-leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: none;
+  width: var(--hn-w);
+  height: var(--hn-h);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.is-single .hn-leaf {
+  left: 0;
+}
+
+.hn-strip {
+  position: absolute;
+  top: 0;
+  left: var(--hn-sw);
+  width: var(--hn-sw);
+  height: 100%;
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.hn-leaf > .hn-strip {
+  left: 0;
+}
+
+.hn-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--hn-sw) + 0.6px);
+  height: 100%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.hn-face--back {
+  transform: rotateY(180deg);
+}
+
+.hn-face > .hn-page {
+  position: absolute;
+  top: 0;
+  width: var(--hn-w);
+}
+
+.hn-shade {
+  position: absolute;
+  inset: 0;
+  background: #0a1440;
+  opacity: 0;
+}
+
+/* A page is 22em wide and 20 ruled lines tall. Every block is a whole number of lines. */
+.hn-page {
+  --hn-line: calc(var(--hn-fs) * 1.6);
+  position: relative;
+  box-sizing: border-box;
+  height: var(--hn-h);
+  padding: var(--hn-line) 1.3em 0 2.9em;
+  overflow: hidden;
+  border-radius: 0 0.5em 0.5em 0;
+  background:
+    linear-gradient(90deg, transparent 2.1em, #f0a8a4 2.1em calc(2.1em + 1px), transparent 0),
+    repeating-linear-gradient(transparent 0 calc(var(--hn-line) - 1px), var(--hn-rule) 0 var(--hn-line)) var(--hn-paper);
+  color: var(--hn-pen);
+  font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
+  font-size: var(--hn-fs);
+  line-height: var(--hn-line);
+  text-align: left;
+}
+
+.hn-page--left {
+  border-radius: 0.5em 0 0 0.5em;
+}
+
+.hn-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 20, 64, 0.22), rgba(10, 20, 64, 0) 9%);
+  pointer-events: none;
+}
+
+.hn-page--left::after {
+  background: linear-gradient(270deg, rgba(10, 20, 64, 0.19), rgba(10, 20, 64, 0) 9%);
+}
+
+.hn-content h2 {
+  height: calc(var(--hn-line) * 2);
+  margin: 0;
+  color: inherit;
+  font: 700 2.1em/1 Caveat, cursive;
+  line-height: calc(var(--hn-line) * 2);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.hn-content :is(p, ul, ol) {
+  margin: 0 0 var(--hn-line);
+  color: inherit;
+  font-size: 1.1em;
+  line-height: var(--hn-line);
+}
+
+.hn-content :is(ul, ol) {
+  padding-left: 1.2em;
+}
+
+.hn-content ul {
+  list-style: disc;
+}
+
+.hn-content ol {
+  list-style: decimal;
+}
+
+.hn-content em {
+  color: var(--hn-red);
+  font-style: normal;
+}
+
+.hn-content mark {
+  padding: 0 0.15em;
+  background: #ffe27a;
+  color: inherit;
+}
+
+.hn-content pre {
+  margin: 0 0 var(--hn-line);
+  overflow: hidden;
+  color: inherit;
+  font: 0.82em/1 ui-monospace, Menlo, Consolas, monospace;
+  line-height: var(--hn-line);
+  white-space: pre;
+}
+
+.hn-page svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--hn-pen);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hn-content svg {
+  height: calc(var(--hn-line) * var(--hn-lines));
+  margin-bottom: var(--hn-line);
+}
+
+.hn-content svg text {
+  fill: var(--hn-pen);
+  stroke: none;
+  font: 16px 'Patrick Hand', 'Comic Sans MS', cursive;
+}
+
+.hn-content svg .r {
+  stroke: var(--hn-red);
+}
+
+.hn-content svg text.r {
+  fill: var(--hn-red);
+  stroke: none;
+}
+
+.hn-content .hn-formula {
+  height: calc(var(--hn-line) * 3);
+  color: var(--hn-red);
+  text-align: center;
+}
+
+.hn-formula span {
+  display: block;
+  height: calc(var(--hn-line) * 2);
+  font-size: 1.25em;
+  line-height: calc(var(--hn-line) * 2);
+  white-space: nowrap;
+}
+
+.hn-formula :is(sup, sub) {
+  font-size: 0.68em;
+  line-height: 0;
+}
+
+.hn-formula small {
+  display: block;
+  color: var(--hn-pen);
+  font-size: 0.86em;
+  line-height: var(--hn-line);
+}
+
+.hn-photo {
+  display: flex;
+  flex-direction: column;
+  height: calc(var(--hn-line) * var(--hn-lines));
+  margin: 0 0 var(--hn-line);
+}
+
+.hn-photo img {
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 0.4em solid #ffffff;
+  box-shadow: 0 0.15em 0.5em rgba(10, 20, 64, 0.35);
+  object-fit: contain;
+  rotate: -1deg;
+}
+
+.hn-photo figcaption {
+  height: var(--hn-line);
+  text-align: center;
+}
+
+.hn-page a {
+  color: inherit;
+  cursor: pointer;
+}
+
+.hn-links a {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.hn-links a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hn-contents a {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.1em;
+  line-height: var(--hn-line);
+  text-decoration: none;
+}
+
+.hn-contents a:hover {
+  color: var(--hn-red);
+}
+
+/* A sticky note stands apart from the rules, at the foot of the page. */
+.hn-content .hn-sticky {
+  position: absolute;
+  right: 1.4em;
+  bottom: 3.2em;
+  width: 11em;
+  margin: 0;
+  padding: 0.7em 0.8em;
+  background: #ffe27a;
+  box-shadow: 0 0.3em 0.6em rgba(10, 20, 64, 0.2);
+  color: #13204f;
+  font-size: 1em;
+  line-height: 1.35;
+  transform: rotate(-3deg);
+}
+
+.hn-number {
+  position: absolute;
+  right: 1.3em;
+  bottom: 0.25em;
+}
+
+.hn-page--left .hn-number {
+  right: auto;
+  left: 2.9em;
+}
+
+.hn-page--back {
+  padding: 0;
+}
+
+/* A real handwritten page, from edge to edge. */
+.hn-page--scan {
+  padding: 0;
+  background: var(--hn-paper);
+}
+
+.hn-page--scan .hn-content,
+.hn-page--scan img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.hn-cover {
+  padding: 0;
+  background: var(--hn-cover);
+  color: #ffffff;
+}
+
+.hn-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2.4em;
+  background: var(--hn-spine);
+}
+
+.hn-cover.hn-page--left::before {
+  right: 0;
+  left: auto;
+}
+
+.hn-cover::after {
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.27), transparent 3%, rgba(255, 255, 255, 0.13) 11.5%, transparent 14%);
+}
+
+.hn-cover.hn-page--left::after {
+  background: linear-gradient(270deg, rgba(0, 0, 0, 0.27), transparent 3%, rgba(255, 255, 255, 0.13) 11.5%, transparent 14%);
+}
+
+.hn-cover svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 2.4;
+}
+
+.hn-cover .hn-cover-lines {
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+
+.hn-label {
+  position: absolute;
+  top: 5em;
+  right: 1.8em;
+  left: 4.2em;
+  padding: 1.1em 1.2em 1.2em;
+  border-radius: 0.3em;
+  background: #ffffff;
+  box-shadow: 0 0.15em 0.4em rgba(0, 0, 0, 0.33);
+  color: #1d3a8f;
+}
+
+.hn-label b {
+  display: block;
+  font: 700 2.9em/0.95 Caveat, cursive;
+}
+
+.hn-label span {
+  display: block;
+  border-bottom: 1px solid #a9bbe6;
+  font-size: 1.1em;
+  line-height: 1.7;
+}
+
+/* Only used for a moment, to find pages that are too long. */
+.hn-measure {
+  --hn-fs: 16px;
+  --hn-h: 512px;
+  position: absolute;
+  width: 352px;
+  visibility: hidden;
+}
+
+.hn-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1rem 0.9rem;
+  border-radius: 0 0 16px 16px;
+  background: var(--hn-desk-shade);
+}
+
+.hn-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--nav-edge);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition: border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.hn-button:hover:not(:disabled) {
+  border-color: #65adff;
+}
+
+.hn-button:focus-visible {
+  outline: 2px solid #65adff;
+  outline-offset: 2px;
+}
+
+.hn-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hn-button--main,
+.hn-button[aria-pressed='true'] {
+  border-color: transparent;
+  background: #86c2ff;
+  color: #06162f;
+}
+
+.hn-status {
+  min-width: 9.5rem;
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.hn-hint {
+  flex-basis: 100%;
+  margin: 0.1rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+.hn-text {
+  display: grid;
+  gap: 1.8rem;
+  max-width: 68ch;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.hn-text h3 {
+  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+}
+
+.hn-text :is(p, ul, ol, pre, figure, aside) {
+  margin: 0 0 0.8rem;
+}
+
+.hn-text :is(ul, ol) {
+  padding-left: 1.3rem;
+}
+
+.hn-text pre {
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--nav-edge);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+
+.hn-text img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+.hn-text aside {
+  padding-left: 0.9rem;
+  border-left: 3px solid #ffc24a;
+}
+
+.hn-text a {
+  color: var(--nav-active);
+}
+
+@media (max-width: 680px) {
+  .case-study-section.hn-section {
+    padding: 1.2rem 0.8rem 0.8rem;
+  }
+
+  .hn-head {
+    align-items: center;
+    padding-inline: 0.3rem;
+  }
+
+  .hn-head .case-study-heading {
+    font-size: 1.2rem;
+  }
+
+  /* One page fills the width, so the height follows from it. */
+  .hn-stage {
+    height: clamp(440px, 121vw, 800px);
+  }
+
+  .hn-status {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

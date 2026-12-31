@@ -31,6 +31,7 @@ import {
   Track,
   type Theme,
 } from './kit';
+import { addPerson, createCloth, createScreen, write } from './props';
 import type { SceneFactory } from './stage';
 
 // The same rooms, devices and numbers as in the OfficeVolt backend.
@@ -202,6 +203,48 @@ const createOffice: SceneFactory = async ({ theme, addLabel, report }) => {
   screens.add(new PlaneGeometry(0.9, 0.47), screenCoat, { at: [-3.578, 1.12, 1.55], turn: [0, Math.PI / 2, 0] });
   await breathe();
   root.add(building.build(), panes.build({ cast: false, receive: false }), screens.build({ cast: false, receive: false }));
+
+  // A bookshelf, pictures and a whiteboard.
+  const decor = new Model();
+  const books = paint.coat(['#dfe7f8', '#ffffff'], { vertexColors: true, roughness: 0.8 });
+  decor.add(box(0.28, 1.2, 1, 0.012), wood, { at: [-3.46, 0.64, 0.4] });
+  for (let row = 0; row < 3; row++) {
+    decor.add(box(0.02, 0.31, 0.9, 0.004), dark, { at: [-3.315, 0.29 + row * 0.37, 0.4] });
+    for (let i = 0; i < 9; i++) {
+      const tall = 0.18 + ((i * 5 + row * 3) % 4) * 0.025;
+      decor.add(box(0.05, tall, 0.065, 0.005), books, { at: [-3.285, 0.14 + row * 0.37 + tall / 2, 0.06 + i * 0.083], tint: ['#e4574f', '#4a90d9', '#f2b134', '#5fb56a', '#f4f1e8', '#b06fc4'][(i + row * 2) % 6] });
+    }
+  }
+  for (const [z, tint] of [[-2.25, '#f2b134'], [-1.6, '#5fb5a0'], [-0.95, '#e4775f']] as const) {
+    decor.add(box(0.03, 0.42, 0.5, 0.008), dark, { at: [-3.6, 1.2, z] });
+    decor.add(box(0.034, 0.34, 0.42, 0.004), books, { at: [-3.598, 1.2, z], tint });
+    decor.add(cylinder(0.09, 0.09, 0.036, 24), books, { at: [-3.596, 1.23, z + 0.05], turn: [0, 0, Math.PI / 2], tint: '#fff7e6' });
+  }
+  for (const [x, z] of [[-3.05, -1.98], [-0.72, -1.98], [-3.05, -0.78]]) decor.add(cylinder(0.03, 0.026, 0.07, 14), pot, { at: [x + 0.08, 0.5, z - 0.05] });
+  root.add(decor.build());
+  // The people go home when the office closes.
+  const cloth = createCloth(paint);
+  const staff = new Model();
+  addPerson(staff, cloth, { shirt: '#e8773a', trousers: '#33415e' }, { at: [-2.97, 0.05, -1.68], turn: Math.PI, size: 0.6, isSitting: true, reach: 0.8 });
+  addPerson(staff, cloth, { shirt: '#36a585', trousers: '#33415e' }, { at: [-0.7, 0.05, -1.66], turn: Math.PI, size: 0.6, isSitting: true, reach: 0.8 });
+  addPerson(staff, cloth, { shirt: '#c9496f', trousers: '#2b3350' }, { at: [-1.22, 0.05, -0.48], turn: Math.PI, size: 0.6, isSitting: true, reach: 0.8 });
+  addPerson(staff, cloth, { shirt: '#f0b43a', trousers: '#33415e' }, { at: [1.25, 0.05, -2.02], size: 0.6, isSitting: true, reach: 0.6 });
+  addPerson(staff, cloth, { shirt: '#5b7be0', trousers: '#2b3350' }, { at: [2.45, 0.05, -0.78], turn: Math.PI, size: 0.6, isSitting: true, reach: 0.6 });
+  addPerson(staff, cloth, { shirt: '#e9edf6', trousers: '#33415e' }, { at: [1.6, 0.05, 0.78], size: 0.66 });
+  addPerson(staff, cloth, { shirt: '#8a63cf', trousers: '#33415e' }, { at: [-1.35, 0.24, 0.66], size: 0.58, isSitting: true });
+  const people = staff.build();
+  root.add(people);
+  // The clock over the television wall knows when that is.
+  const wallClock = createScreen(0.62, 0.26, 240);
+  wallClock.mesh.position.set(-3.6, 1.6, 1.55);
+  wallClock.mesh.rotation.y = Math.PI / 2;
+  root.add(wallClock.mesh);
+  const showTime = (text: string, color: string) =>
+    wallClock.draw((ink, w, h) => {
+      ink.fillStyle = '#0a1428';
+      ink.fillRect(0, 0, w, h);
+      write(ink, text, w / 2, h * 0.55, h * 0.62, color, { align: 'center' });
+    });
 
   // The sky behind the windows.
   const skyMaterial = new MeshBasicMaterial({ toneMapped: false });
@@ -453,13 +496,14 @@ const createOffice: SceneFactory = async ({ theme, addLabel, report }) => {
     daySky.set(choose(next, ['#2a4f94', '#8fcbf7']));
   };
   setTheme(theme);
+  showTime('11:30', '#6fd3ff');
   say();
 
   const byTarget = new Map<Object3D, Device>(devices.map((device) => [device.target, device]));
 
   return {
     root,
-    view: { center: new Vector3(0.4, 0.62, 0.05), width: 10.6, height: 7.2, azimuth: 0.5, polar: 0.92 },
+    view: { center: new Vector3(0.42, 0.5, 0.05), width: 11.3, height: 7.7, azimuth: 0.5, polar: 0.92 },
     targets: devices.map((device) => device.target),
     setTheme,
     hover: (hit) => {
@@ -478,7 +522,10 @@ const createOffice: SceneFactory = async ({ theme, addLabel, report }) => {
     },
     command: (name) => {
       quietUntil = clock + 25;
-      if (name === 'night') isAfterHours = !isAfterHours;
+      if (name === 'night') {
+        isAfterHours = !isAfterHours;
+        showTime(isAfterHours ? '21:00' : '11:30', isAfterHours ? '#ff8b97' : '#6fd3ff');
+      }
       if (name === 'on' || name === 'off') devices.forEach((device) => (device.isOn = name === 'on'));
       say();
     },
@@ -499,6 +546,8 @@ const createOffice: SceneFactory = async ({ theme, addLabel, report }) => {
       night = approach(night, isAfterHours ? 1 : 0, 3, delta);
       lights.setPower(mix(1, choose(paint.theme, [0.4, 0.17]), night));
       skyMaterial.color.copy(daySky).lerp(nightSky, night);
+      people.visible = night < 0.5;
+      people.scale.y = Math.max(0.01, 1 - night * 2);
 
       let total = 0;
       for (const device of devices) {

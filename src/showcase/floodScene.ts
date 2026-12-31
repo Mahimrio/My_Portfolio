@@ -39,6 +39,7 @@ import {
   smoothstep,
   type Theme,
 } from './kit';
+import { addPerson, createCloth } from './props';
 import type { SceneFactory } from './stage';
 
 const WIDTH = 10;
@@ -58,6 +59,9 @@ const VILLAGES = [
   { x: -1.35, z: -0.75, height: 0.75 },
   { x: -3.7, z: -1.6, height: 0.9 },
 ];
+
+/** The mound of the school. */
+const SHELTER = { x: 3.35, z: 2.7, height: 0.62 };
 
 /** Rice fields, a little turned. */
 const FIELD = { width: 0.86, depth: 0.52 };
@@ -87,10 +91,11 @@ function landAt(x: number, z: number): number {
     const away = Math.hypot(x - village.x, z - village.z);
     height = mix(height, village.height, 1 - smoothstep(0.46, 0.86, away));
   }
-  return height;
+  const toShelter = Math.hypot((x - SHELTER.x) * 0.8, z - SHELTER.z);
+  return mix(height, SHELTER.height, 1 - smoothstep(0.42, 0.7, toShelter));
 }
 
-const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
+const createFlood: SceneFactory = async ({ theme, addLabel, report, slide }) => {
   const root = new Group();
   const random = createRandom(23);
   const paint = new Paint(theme);
@@ -153,7 +158,7 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
   const farmlandAt = (x: number, z: number, height: number): number => {
     let share = smoothstep(-2.1, -1.6, z) * (1 - smoothstep(0.6, 0.68, height)) * smoothstep(0.46, 0.56, riverDistance(x, z));
     for (const village of VILLAGES) share *= smoothstep(0.62, 0.74, Math.hypot(x - village.x, z - village.z));
-    return share;
+    return share * smoothstep(0.58, 0.7, Math.hypot((x - SHELTER.x) * 0.8, z - SHELTER.z));
   };
   /** The color of the rice field that a place belongs to. The land's shader does the same sum. */
   const fieldAt = (x: number, z: number): number => {
@@ -384,15 +389,43 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
     });
     houses.add(cylinder(0.009, 0.012, 0.62, 8), wall, { at: [village.x + 0.02, village.height + 0.31, village.z + 0.3] });
   }
+  await breathe();
+  // A school on stilts, where people go when the water comes.
+  const [sx, sz] = [SHELTER.x, SHELTER.z];
+  const shelterFloor = SHELTER.height + 0.44;
+  const pillar = paint.coat(['#8fa6cc', '#e6e0d2']);
+  const clothes = createCloth(paint);
+  for (const dx of [-0.4, 0, 0.4]) for (const dz of [-0.15, 0.15]) houses.add(cylinder(0.02, 0.024, 0.6, 8), pillar, { at: [sx + dx, shelterFloor - 0.27, sz + dz] });
+  houses.add(box(1, 0.04, 0.5, 0.01), pillar, { at: [sx, shelterFloor, sz] });
+  houses.add(box(0.92, 0.26, 0.3, 0.008), wall, { at: [sx, shelterFloor + 0.15, sz - 0.06] });
+  houses.add(box(1.02, 0.03, 0.54, 0.008), roofs[1], { at: [sx, shelterFloor + 0.3, sz] });
+  for (let i = 0; i < 4; i++) houses.add(box(0.1, 0.12, 0.31, 0.003), lamp, { at: [sx - 0.33 + i * 0.22, shelterFloor + 0.16, sz - 0.06] });
+  for (let i = 0; i < 6; i++) houses.add(box(0.12, 0.018, 0.07, 0.003), pillar, { at: [sx + 0.56 + i * 0.045, shelterFloor - 0.03 - i * 0.072, sz + 0.1] });
+  houses.add(cylinder(0.007, 0.007, 0.42, 6), pillar, { at: [sx - 0.42, shelterFloor + 0.5, sz - 0.1] });
+  houses.add(box(0.17, 0.1, 0.01, 0.002), paint.coat(['#0c8f5f', '#0b8a57']), { at: [sx - 0.33, shelterFloor + 0.65, sz - 0.1] });
+  houses.add(cylinder(0.032, 0.032, 0.014, 16), paint.coat(['#f0364d', '#ea2f45']), { at: [sx - 0.34, shelterFloor + 0.65, sz - 0.1], turn: [Math.PI / 2, 0, 0] });
+  // People and their cattle.
+  const cattle = paint.coat(['#c9a983', '#b98558']);
+  for (const [i, village] of VILLAGES.entries()) {
+    addPerson(houses, clothes, { shirt: ['#d8345c', '#2f8fd0', '#e8a02c', '#7a55c7', '#2a9d74'][i], trousers: '#4a3a4a' }, { at: [village.x + 0.3, village.height, village.z + 0.2], turn: i, size: 0.17 });
+    if (i % 2) continue;
+    const [cx, cz] = [village.x - 0.36, village.z + 0.2];
+    houses.add(box(0.13, 0.065, 0.055, 0.02), cattle, { at: [cx, village.height + 0.085, cz] });
+    houses.add(box(0.05, 0.045, 0.04, 0.014), cattle, { at: [cx - 0.085, village.height + 0.115, cz] });
+    for (const dx of [-0.045, 0.045]) for (const dz of [-0.016, 0.016]) houses.add(box(0.014, 0.06, 0.014, 0.003), cattle, { at: [cx + dx, village.height + 0.03, cz + dz] });
+  }
+  // The pole that measures the river.
+  const [gx, gz] = [riverAt(2.9) - 0.3, 2.9];
+  for (let i = 0; i < 8; i++) houses.add(box(0.05, 0.13, 0.05, 0.006), i % 2 ? roofs[0] : wall, { at: [gx, 0.06 + i * 0.13, gz] });
   root.add(houses.build());
 
   await breathe();
   const wood = paint.coat(['#8a5a34', '#9a6236']);
-  const cloth = paint.coat(['#e8eefb', '#ffffff']);
+  const canvas = paint.coat(['#e8eefb', '#ffffff']);
   const createBoat = () => {
     const boat = new Model();
     boat.add(ball(0.12, 14), wood, { at: [0, 0.012, 0], scale: [1.9, 0.32, 0.55] });
-    boat.add(cylinder(0.062, 0.062, 0.17, 14), cloth, { at: [-0.03, 0.055, 0], turn: [0, 0, Math.PI / 2], scale: [1, 1, 0.9] });
+    boat.add(cylinder(0.062, 0.062, 0.17, 14), canvas, { at: [-0.03, 0.055, 0], turn: [0, 0, Math.PI / 2], scale: [1, 1, 0.9] });
     return boat.build();
   };
   const boats = [3.3, 1.2, -0.6].map((z, i) => {
@@ -513,17 +546,35 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
   root.add(rain);
 
   await breathe();
+  // Clouds gather over the hills, and darken when it storms.
+  const cloudMaterial = new MeshStandardMaterial({ roughness: 1, transparent: true, opacity: 0.94 });
+  const clouds = [[-3.3, -2.9, 1], [1.1, -3.3, 0.85], [3.9, -2.6, 1.05]].map(([x, z, size]) => {
+    const puff = new Model();
+    for (const [dx, dy, radius] of [[0, 0, 0.34], [0.36, -0.05, 0.25], [-0.36, -0.05, 0.27], [0.15, 0.15, 0.25], [-0.17, 0.13, 0.23]]) {
+      puff.add(ball(radius, 18), cloudMaterial, { at: [dx, dy, 0], scale: [1, 0.72, 0.8] });
+    }
+    const cloud = puff.build({ cast: false, receive: false });
+    cloud.scale.setScalar(size);
+    root.add(cloud);
+    return { cloud, x, z };
+  });
+
+  await breathe();
   // ─── State ────────────────────────────────────────────────────────────────
   let goal = 0.12;
   let level = 0.12;
   let storm = 0;
   let surge = 0;
+  /** From the flash flood until the water is back. The slider follows the water meanwhile. */
+  let isFlooding = false;
   let saidDanger = '';
   const aim = new Vector3(0.4, 0, 0.6);
   const aimGoal = aim.clone();
   let holdUntil = 0;
   let clock = 0;
 
+  const clearSky = new Color();
+  const stormSky = new Color();
   const setTheme = (next: Theme) => {
     paint.setTheme(next);
     lights.setTheme(next);
@@ -535,6 +586,8 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
     (waterSide.material as MeshStandardMaterial).color.set(choose(next, ['#1f78cf', '#58b0ea']));
     beamMaterial.color.set(choose(next, ['#59e6ff', '#1d8fe8']));
     footprintMaterial.color.set(choose(next, ['#a5f3ff', '#0a6fd0']));
+    clearSky.set(choose(next, ['#8fb0ea', '#ffffff']));
+    stormSky.set(choose(next, ['#33476f', '#8b9ab3']));
     rainMaterial.color.set(choose(next, ['#a9d4ff', '#4f8fd6']));
   };
   setTheme(theme);
@@ -542,17 +595,18 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
   const waterHeight = () => mix(LOWEST, HIGHEST, level);
 
   const say = (dangers: number[]) => {
-    const key = dangers.join('');
+    const key = dangers.join('') + isFlooding;
     if (key === saidDanger) return;
     saidDanger = key;
     const flooded = dangers.filter((danger) => danger === 2).length;
     const watched = dangers.filter((danger) => danger === 1).length;
+    const active = isFlooding ? ['flood'] : [];
     if (flooded > 0) {
-      report({ lead: 'Flood warning', text: `Water has reached ${flooded} of ${VILLAGES.length} villages`, tone: 'alert' });
+      report({ lead: 'Flood warning', text: `Water has reached ${flooded} of ${VILLAGES.length} villages · go to the school shelter`, tone: 'alert', active });
     } else if (watched > 0) {
-      report({ lead: 'Harvest early', text: 'The water is close to the lowest village', tone: 'warn' });
+      report({ lead: 'Harvest early', text: 'The water is close to the lowest village', tone: 'warn', active });
     } else {
-      report({ lead: 'River normal', text: `All ${VILLAGES.length} villages are above the water`, tone: 'calm' });
+      report({ lead: 'River normal', text: `All ${VILLAGES.length} villages are above the water`, tone: 'calm', active });
     }
   };
 
@@ -561,7 +615,7 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
 
   return {
     root,
-    view: { center: new Vector3(0, 0.95, 0.1), width: 12.4, height: 8.2, azimuth: 0.42, polar: 0.98 },
+    view: { center: new Vector3(0, 0.72, 0.1), width: 12.7, height: 8.3, azimuth: 0.42, polar: 0.98 },
     groundHeight: 0.4,
     targets: [land],
     setTheme,
@@ -573,9 +627,13 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
     command: (name, value) => {
       if (name === 'level') {
         surge = 0;
+        isFlooding = false;
         goal = clamp(value);
       }
-      if (name === 'flood') surge = 7;
+      if (name === 'flood') {
+        surge = 7;
+        isFlooding = true;
+      }
     },
     update: ({ time, delta, step, ground }) => {
       clock = time;
@@ -585,6 +643,13 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
       if (surge > 0) surge -= delta;
       const target = surge > 0 ? 0.92 : goal;
       level = delta === 0 ? level : approach(level, target, surge > 0 ? 1.3 : 2.2, delta);
+      if (isFlooding) {
+        if (surge <= 0 && Math.abs(level - goal) < 0.004) {
+          isFlooding = false;
+          level = goal;
+        }
+        slide('level', level);
+      }
       const height = waterHeight();
       water.position.y = height;
       uniforms.uWater.value = height;
@@ -684,6 +749,8 @@ const createFlood: SceneFactory = async ({ theme, addLabel, report }) => {
 
       // Rain falls while the water is rising.
       storm = approach(storm, surge > 2 || goal - level > 0.02 ? 1 : 0, 2.4, delta);
+      cloudMaterial.color.copy(clearSky).lerp(stormSky, storm);
+      clouds.forEach(({ cloud, x, z }, i) => cloud.position.set(x + Math.sin(time * 0.12 + i * 2) * 0.5, 2.75 + Math.sin(time * 0.3 + i) * 0.05, z + storm * 0.7));
       rain.visible = storm > 0.02;
       rainMaterial.opacity = storm * 0.6;
       if (rain.visible) {

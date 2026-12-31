@@ -28,6 +28,7 @@ import {
   type Theme,
   type Triple,
 } from './kit';
+import { addPerson, createCloth, createScreen, MONO, write } from './props';
 import type { SceneFactory } from './stage';
 
 const STAGE_PCTS = [30, 60, 95, 100] as const;
@@ -67,7 +68,7 @@ function addStrut(
  * Concrete -> Curing), hovering smartphone YOLOv11+Gemini dual-vision rig with 3D bounding-box
  * detector, live telemetry conduit, and a mechanical 6-rule Payment Gate vault with barrier arm.
  */
-const createSitePulseScene: SceneFactory = async ({ theme, addLabel, report }) => {
+const createSitePulseScene: SceneFactory = async ({ theme, addLabel, report, slide }) => {
   const root = new Group();
   const paint = new Paint(theme);
   const lights = createLights(theme, 8.2, [-5.6, 10.2, 5.8]);
@@ -172,6 +173,12 @@ const createSitePulseScene: SceneFactory = async ({ theme, addLabel, report }) =
       turn: [0, 0, Math.PI / 2],
     });
   }
+  // The crew.
+  const cloth = createCloth(paint);
+  addPerson(base, cloth, { shirt: '#f08a24', trousers: '#33415e', helmet: '#ffd23f' }, { at: [0.75, 0.05, 3.0], turn: -0.9, size: 0.74 });
+  addPerson(base, cloth, { shirt: '#2f7fd6', trousers: '#33415e', helmet: '#ffffff' }, { at: [1.2, 0.05, 3.12], turn: -1.5, size: 0.76, reach: 0.7 });
+  addPerson(base, cloth, { shirt: '#f08a24', trousers: '#4a4038', helmet: '#ffd23f' }, { at: [2.15, 0.05, -2.2], turn: -1.4, size: 0.74, reach: 0.9 });
+  addPerson(base, cloth, { shirt: '#e9edf6', trousers: '#2b3350' }, { at: [4.2, 0.05, 2.35], turn: 3, size: 0.76, reach: 0.4 });
   root.add(base.build());
   await breathe();
 
@@ -278,6 +285,9 @@ const createSitePulseScene: SceneFactory = async ({ theme, addLabel, report }) =
   trolleyModel.add(box(0.17, 0.045, 0.11, 0.008), dark, { at: [0, -1.12, 0] });
   trolleyModel.add(cylinder(0.016, 0.016, 0.09, 6), metal, { at: [0, -1.23, 0] });
   trolleyModel.add(box(0.07, 0.025, 0.025, 0.006), metal, { at: [0.03, -1.27, 0] });
+  // A bundle of steel hangs from the hook.
+  for (let i = 0; i < 6; i++) trolleyModel.add(cylinder(0.022, 0.022, 0.95, 8), rebarMetal, { at: [0, -1.52 - (i % 2) * 0.04, -0.06 + i * 0.024], turn: [0, 0, Math.PI / 2] });
+  for (const side of [-1, 1]) addStrut(trolleyModel, metal, [0, -1.28, 0], [side * 0.3, -1.5, 0], 0.008, 6);
   trolleyGroup.add(trolleyModel.build());
   root.add(trolleyGroup);
   await breathe();
@@ -690,6 +700,17 @@ const createSitePulseScene: SceneFactory = async ({ theme, addLabel, report }) =
     armPivot,
     gateRing,
   );
+  // What the gate decided, in numbers.
+  const readout = createScreen(1.72, 0.3, 240);
+  readout.mesh.position.set(0, 2.64, 0.27);
+  const signs = [-0.72, 0.24].map((x) => {
+    const sign = createScreen(0.86, 0.24, 240);
+    sign.mesh.position.set(x, 0.42, 1.0);
+    sign.mesh.rotation.x = -0.5;
+    gateGroup.add(sign.mesh);
+    return sign;
+  });
+  gateGroup.add(readout.mesh);
   root.add(gateGroup);
 
   addLabel('Payment Gate', new Vector3(GATE_X, 3.42, 0), 'showcase-label--dot');
@@ -738,6 +759,21 @@ const createSitePulseScene: SceneFactory = async ({ theme, addLabel, report }) =
     lampRedMat.color.copy(tone === 'alert' ? colorAlert : dimRed);
     gateGlow.position.copy(tone === 'calm' ? lampGreen.position : tone === 'warn' ? lampAmber.position : lampRed.position);
 
+    readout.draw((ink, w, h) => {
+      ink.fillStyle = '#071226';
+      ink.fillRect(0, 0, w, h);
+      const [word, tint] = tone === 'calm' ? ['RELEASE', '#5cf0c0'] : tone === 'warn' ? ['PART PAYMENT', '#ffc65a'] : ['HOLD', '#ff7a88'];
+      write(ink, word, w / 2, h * 0.55, h * 0.6, tint, { align: 'center', font: MONO });
+    });
+    [['Claimed', claimedPct, '#ffc65a'], ['Verified', verified, '#5cf0c0']].forEach(([name, value, tint], i) =>
+      signs[i].draw((ink, w, h) => {
+        ink.fillStyle = '#071226';
+        ink.fillRect(0, 0, w, h);
+        write(ink, name as string, w * 0.06, h * 0.55, h * 0.46, '#c9d8f2', { weight: 600 });
+        write(ink, `${value}%`, w * 0.95, h * 0.55, h * 0.56, tint as string, { align: 'right' });
+      })
+    );
+
     report({
       lead,
       text: `Claimed ${claimedPct}% vs Verified ${verified}% · Gap ${sign} pts`,
@@ -751,11 +787,11 @@ const createSitePulseScene: SceneFactory = async ({ theme, addLabel, report }) =
   return {
     root,
     view: {
-      center: new Vector3(0.25, 1.45, 0),
-      width: 12.8,
-      height: 6.4,
-      azimuth: 0.44,
-      polar: 1.05,
+      center: new Vector3(0.05, 1.12, 0),
+      width: 13,
+      height: 7.9,
+      azimuth: 0.34,
+      polar: 1.03,
     },
     targets: [slabTarget],
     setTheme: (next: Theme) => {
@@ -779,6 +815,7 @@ const createSitePulseScene: SceneFactory = async ({ theme, addLabel, report }) =
       } else if (name === 'inflated') {
         visibleStage = 1;
         claimedPct = 70;
+        slide('claimed', 0.7);
         say();
       }
     },

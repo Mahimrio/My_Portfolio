@@ -15,9 +15,17 @@ const START_DISTANCE = '1200px 0px';
  * Keeps one 3D model. It is made once and then stays, so filtering the projects or opening a project page
  * and coming back shows it at once, just as the visitor left it.
  */
-function createPlayer({ slug, load, start }: Showcase) {
+function createPlayer({ slug, load, start, controls }: Showcase) {
   const store = createStore<PlayerState>({ phase: 'loading', report: start });
   const update = (change: Partial<PlayerState>) => store.set({ ...store.get(), ...change });
+  /** Where the sliders stand, in whole percent. Kept apart so that only they are drawn again when one moves. */
+  const sliders = createStore<Record<string, number>>(
+    Object.fromEntries(controls.flatMap((control) => (control.kind === 'slider' ? [[control.command, Math.round(control.initial * 100)]] : [])))
+  );
+  const slide = (command: string, value: number) => {
+    const percent = Math.round(value * 100);
+    if (sliders.get()[command] !== percent) sliders.set({ ...sliders.get(), [command]: percent });
+  };
   const canvas = document.createElement('canvas');
   const labelLayer = document.createElement('div');
   canvas.className = 'showcase-canvas';
@@ -35,6 +43,7 @@ function createPlayer({ slug, load, start }: Showcase) {
         labelLayer,
         createScene: scene.default,
         onReport: (report) => update({ report }),
+        onSlide: slide,
         onPhase: (phase) => update({ phase }),
       });
     } catch (error) {
@@ -47,8 +56,8 @@ function createPlayer({ slug, load, start }: Showcase) {
 
   return {
     use: store.use,
-    /** Where the visitor left the sliders. */
-    values: new Map<string, number>(),
+    useSliders: sliders.use,
+    slide,
     send: (command: string, value?: number, valueY?: number) => stage?.command(command, value, valueY),
     /** Puts the model on the page. Returns the function that takes it off again. */
     show: (frame: HTMLElement) => {

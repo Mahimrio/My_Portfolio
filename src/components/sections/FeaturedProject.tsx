@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTheme } from '../../lib/theme';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { getPlayer } from '../../showcase/players';
@@ -98,6 +98,35 @@ const ShowcaseJoystick = ({ label, onMove }: JoystickProps) => {
   );
 };
 
+interface SliderProps {
+  player: ReturnType<typeof getPlayer>;
+  command: string;
+  label: string;
+}
+
+/** Follows the visitor's hand, and moves by itself when the model changes the value. */
+const ShowcaseSlider = ({ player, command, label }: SliderProps) => {
+  const percent = player.useSliders()[command];
+  return (
+    <label className="showcase-slider">
+      <span>{label}</span>
+      <input
+        className="cursor-target"
+        type="range"
+        min={0}
+        max={100}
+        value={percent}
+        style={{ '--slider-fill': percent / 100 } as CSSProperties}
+        onChange={(e) => {
+          const value = Number(e.target.value) / 100;
+          player.slide(command, value);
+          player.send(command, value);
+        }}
+      />
+    </label>
+  );
+};
+
 interface FeaturedProjectProps {
   project: ProjectItem;
   showcase: Showcase;
@@ -127,22 +156,7 @@ const FeaturedProject = ({ project, showcase, children }: FeaturedProjectProps) 
       );
     }
     if (control.kind === 'slider') {
-      return (
-        <label key={control.command} className="showcase-slider">
-          <span>{control.label}</span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            defaultValue={(player.values.get(control.command) ?? control.initial) * 100}
-            onChange={(e) => {
-              const value = Number(e.target.value) / 100;
-              player.values.set(control.command, value);
-              player.send(control.command, value);
-            }}
-          />
-        </label>
-      );
+      return <ShowcaseSlider key={control.command} player={player} command={control.command} label={control.label} />;
     }
     const isOn = report.active?.includes(control.command) ?? false;
     return (

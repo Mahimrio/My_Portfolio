@@ -54,6 +54,6 @@ Default limits are 10 questions per visitor per hour, 25 per visitor per day, an
 ```bash
 npx supabase secrets set CHAT_VISITOR_HOURLY=10 CHAT_VISITOR_DAILY=25 CHAT_SITE_DAILY=200
 ```
-The function only answers pages on `https://mahimrio.github.io` and local previews. For another domain, set `CHAT_ALLOWED_ORIGINS` to a comma-separated list.
+The function only answers pages on `https://rianto.dev`, `https://mahimrio.github.io` and local previews. For another domain, set `CHAT_ALLOWED_ORIGINS` to a comma-separated list.
 
 When the CV changes, update `functions/portfolio-chat/profile.ts` and deploy the function again.

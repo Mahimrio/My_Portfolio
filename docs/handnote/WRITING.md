@@ -6,7 +6,7 @@ A handnote is a notebook inside a project's case study. Visitors turn its pages,
 
 1. Copy the example below to `src/content/handnotes/<slug>.ts`. The slug is the one in the project's address, such as `jarvis-ai`.
 2. Write the pages.
-3. Run `npm run dev` and open `/My_Portfolio/projects/<slug>/#/handnote`. The browser console names every page that is too long.
+3. Run `npm run dev` and open `/projects/<slug>/#/handnote`. The browser console names every page that is too long.
 4. Run `npm run build`. It stops and says what is wrong when a note has a mistake, or when its project does not exist.
 
 Nothing else is needed. The notebook, the menu entry in the case study and the `Handnote` link on the project appear by themselves. To remove a handnote, delete its file.

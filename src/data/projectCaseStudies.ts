@@ -593,7 +593,7 @@ export const PROJECT_CASE_STUDIES: Record<string, ProjectCaseStudyDetail> = {
       'Custom React Bits TargetCursor stays disabled inside #/admin and on touch devices.',
     ],
     outcome:
-      'Continuously deployed to GitHub Pages via GitHub Actions OIDC pipeline at mahimrio.github.io/My_Portfolio/.',
+      'Continuously deployed to GitHub Pages via GitHub Actions OIDC pipeline at rianto.dev.',
     isCustom: true,
   },
   'zenith-protocol': {

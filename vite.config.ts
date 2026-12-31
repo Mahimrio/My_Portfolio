@@ -4,7 +4,7 @@ import { projectPages } from './build/projectPages.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/My_Portfolio/',
+  base: '/',
   plugins: [react(), projectPages()],
   optimizeDeps: {
     include: ['three'],

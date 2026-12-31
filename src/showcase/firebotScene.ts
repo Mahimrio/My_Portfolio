@@ -1,112 +1,153 @@
 import {
+  CircleGeometry,
   Color,
+  DoubleSide,
   Group,
-  IcosahedronGeometry,
+  InstancedMesh,
+  LatheGeometry,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  TorusGeometry,
+  PointLight,
+  Vector2,
   Vector3,
 } from 'three';
-import {
-  approach,
-  ball,
-  box,
-  breathe,
-  clamp,
-  createGlow,
-  createLights,
-  cylinder,
-  mix,
-  Model,
-  Paint,
-  type Theme,
-} from './kit';
+import { approach, ball, box, breathe, clamp, createGlow, createLights, createRandom, cylinder, mix, Model, Paint, rock, smoothstep, type Theme } from './kit';
+import { addBush, createScreen, SANS, write } from './props';
 import type { SceneFactory } from './stage';
 
-const BAYS = [
-  { name: 'Bay A', at: new Vector3(2.4, 0, -2.0) },
-  { name: 'Bay B', at: new Vector3(2.9, 0, 0.25) },
-  { name: 'Bay C', at: new Vector3(2.2, 0, 2.05) },
+const FLOOR = 0.07;
+const BOT_SIZE = 1.35;
+/** Things in the room that can catch fire, and how high the flames start. */
+const HAZARDS = [
+  { name: 'the paper bin', at: new Vector3(2.55, FLOOR + 0.52, 2.15) },
+  { name: 'the stove', at: new Vector3(2.75, FLOOR + 0.98, -2.3) },
+  { name: 'the cartons', at: new Vector3(3.95, FLOOR + 0.82, 0.05) },
 ] as const;
+const SPRAY_RANGE = 2.75;
+const BOT_SPEED = 1.9;
+const TURN_SPEED = 3.6;
+const DROPS = 44;
+const FLAMES = 30;
+const PUFFS = 14;
+/** Seconds of calm before something catches fire again. */
+const PATIENCE = 5;
 
-const SPRAY_RANGE = 2.4;
-const BOT_SPEED = 2.1;
-const TURN_SPEED = 4.6;
-const WATER_DROPS = 18;
+type Mode = 'clear' | 'approaching' | 'spraying' | 'holding' | 'testing';
 
-const wrapAngle = (diff: number) => {
-  let a = (diff + Math.PI) % (Math.PI * 2);
-  if (a < 0) a += Math.PI * 2;
-  return a - Math.PI;
-};
+const wrapAngle = (angle: number) => angle - Math.PI * 2 * Math.floor((angle + Math.PI) / (Math.PI * 2));
 
-/**
- * Fire Fighting Bot — Autonomous Arduino 4WD Robot 3D Showcase.
- * Click anywhere on the test arena (or press Spark fire) to ignite a flame.
- * The robot senses direction with 3 IR flame sensors, steers into spray range,
- * aims its servo turret, and suppresses the fire with an arcing water jet.
- */
 const createFirebotScene: SceneFactory = async ({ theme, addLabel, report }) => {
   const root = new Group();
+  const random = createRandom(31);
   const paint = new Paint(theme);
-  const lights = createLights(theme, 7.6, [-5.5, 9.5, 5.5]);
+  const lights = createLights(theme, 6.8, [-4, 9, 6.5]);
   root.add(lights.group);
 
-  // ─── Robotics Lab Test Arena Base ─────────────────────────────────────────
   const slab = paint.coat(['#0b1830', '#a9bfe2'], { roughness: 0.64 });
-  const floor = paint.coat(['#16243d', '#dbe4f2'], { roughness: 0.85 });
-  const tileAlt = paint.coat(['#1d2e4c', '#e6edf8'], { roughness: 0.86 });
-  const dark = paint.coat(['#0f1b2e', '#263650'], { roughness: 0.42 });
-  const trim = paint.coat(['#4a6aa6', '#9db5da'], { roughness: 0.52 });
-  const caution = paint.coat(['#f59e0b', '#f59e0b'], { roughness: 0.5 });
+  const wood = paint.coat(['#7a5b58', '#dcb98a'], { roughness: 0.7 });
+  const plank = paint.coat(['#5f4649', '#c39c6b'], { roughness: 0.8 });
+  const tile = paint.coat(['#5e78a8', '#e3eaf2'], { roughness: 0.45 });
+  const wall = paint.coat(['#3d578c', '#f1ece1'], { roughness: 0.88 });
+  const trim = paint.coat(['#7f9ad0', '#ffffff'], { roughness: 0.6 });
+  const cupboard = paint.coat(['#3f7fae', '#7fb3cf'], { roughness: 0.6 });
+  const light = paint.coat(['#c9d6f0', '#ffffff'], { roughness: 0.5 });
+  const dark = paint.coat(['#14213a', '#263650'], { roughness: 0.42 });
   const metal = paint.coat(['#9eb4da', '#aebfd9'], { roughness: 0.28, metalness: 0.72 });
+  const carton = paint.coat(['#b98a50', '#d6aa6c'], { roughness: 0.85 });
+  const fabric = paint.coat(['#3f74d6', '#5b8fe4'], { roughness: 0.95 });
+  const fabricSoft = paint.coat(['#86acf2', '#a6c4f7'], { roughness: 0.95 });
+  const leaf = paint.coat(['#2f9a78', '#4db36b'], { roughness: 0.92 });
+  const caution = paint.coat(['#f5b21e', '#f5b21e'], { roughness: 0.5 });
+  const red = paint.coat(['#e23c4c', '#e02f41'], { roughness: 0.45 });
+  const sky = paint.coat(['#24508f', '#a9dcff'], { glow: ['#1f4f9e', '#8fd0ff'], glowPower: [0.7, 0.35] });
 
-  const base = new Model();
-  base.add(box(11.4, 0.46, 8.2, 0.2), slab, { at: [0, -0.25, 0] });
-  base.add(box(10.8, 0.06, 7.6, 0.04), floor, { at: [0, 0.01, 0] });
-  // Subtle checkered lab tiles
-  for (let ix = -4; ix <= 4; ix += 2) {
-    for (let iz = -2; iz <= 2; iz += 2) {
-      if ((ix + iz) % 4 === 0) {
-        base.add(box(1.72, 0.014, 1.72, 0.008), tileAlt, { at: [ix * 0.96, 0.042, iz * 0.96] });
-      }
+  // ─── A home with an open front ────────────────────────────────────────────
+  const home = new Model();
+  home.add(box(10.6, 0.44, 7.6, 0.2), slab, { at: [0, -0.24, 0] });
+  home.add(box(10, 0.07, 6.9, 0.02), wood, { at: [0, 0.03, 0.05] });
+  for (let z = -3.1; z < 3.5; z += 0.36) home.add(box(9.96, 0.004, 0.014, 0.001), plank, { at: [0, FLOOR - 0.003, z] });
+  for (let i = 0; i < 40; i++) home.add(box(0.014, 0.004, 0.36, 0.001), plank, { at: [-4.8 + random() * 9.6, FLOOR - 0.003, -2.92 + Math.floor(random() * 17) * 0.36] });
+  home.add(box(3.7, 0.012, 1.7, 0.003), tile, { at: [3.1, FLOOR, -2.5] });
+  for (let i = 1; i < 7; i++) home.add(box(0.012, 0.004, 1.7, 0.001), trim, { at: [1.25 + i * 0.53, FLOOR + 0.007, -2.5] });
+  const height = 1.95;
+  home.add(box(0.12, height, 6.95, 0.02), wall, { at: [-4.98, height / 2, 0.05] });
+  // The back wall has two windows.
+  const openings = [[-2.6, 1.7], [2.75, 1.3]] as const;
+  let from = -5.04;
+  for (const [x, width] of [...openings, [5.04, 0] as const]) {
+    const to = x - width / 2;
+    home.add(box(to - from, height, 0.12, 0.004), wall, { at: [(from + to) / 2, height / 2, -3.42] });
+    if (width > 0) {
+      home.add(box(width, 1, 0.12, 0.004), wall, { at: [x, 0.5, -3.42] });
+      home.add(box(width, 0.2, 0.12, 0.004), wall, { at: [x, height - 0.1, -3.42] });
+      home.add(box(width, 0.78, 0.02, 0.002), sky, { at: [x, 1.38, -3.47] });
+      for (const s of [-0.5, 0, 0.5]) home.add(box(0.05, 0.8, 0.08, 0.008), trim, { at: [x + s * width, 1.38, -3.38] });
+      for (const y of [0.99, 1.76]) home.add(box(width + 0.1, 0.05, 0.12, 0.01), trim, { at: [x, y, -3.37] });
     }
+    from = x + width / 2;
   }
-  // Caution boundary stripes along front & back edges
-  for (let i = 0; i < 10; i++) {
-    const cx = -4.5 + i;
-    base.add(box(0.56, 0.022, 0.14, 0.006), i % 2 === 0 ? caution : dark, { at: [cx, 0.05, 3.45] });
-    base.add(box(0.56, 0.022, 0.14, 0.006), i % 2 === 0 ? caution : dark, { at: [cx, 0.05, -3.45] });
-  }
-  // Test Bay markers (Bay A / Bay B / Bay C)
-  const bayRingMat = paint.coat(['#38bdf8', '#2563eb'], { roughness: 0.4, opacity: 0.35 });
-  for (const bay of BAYS) {
-    const ring = new Mesh(new TorusGeometry(0.68, 0.028, 8, 36), bayRingMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.set(bay.at.x, 0.055, bay.at.z);
-    root.add(ring);
-    base.add(box(0.32, 0.08, 0.32, 0.015), dark, { at: [bay.at.x, 0.08, bay.at.z] });
-  }
-  // Corner sensor bollards
-  for (const bx of [-4.95, 4.95]) {
-    for (const bz of [-3.35, 3.35]) {
-      base.add(cylinder(0.08, 0.1, 0.42, 12), trim, { at: [bx, 0.25, bz] });
-      base.add(cylinder(0.06, 0.06, 0.08, 12), caution, { at: [bx, 0.48, bz] });
-    }
-  }
+  home.add(box(10.1, 0.05, 0.16, 0.012), trim, { at: [0, height + 0.02, -3.42] });
+  home.add(box(0.16, 0.05, 6.98, 0.012), trim, { at: [-4.98, height + 0.02, 0.05] });
+  home.add(box(9.9, 0.1, 0.04, 0.008), trim, { at: [0, 0.12, -3.34] });
+  home.add(box(0.04, 0.1, 6.8, 0.008), trim, { at: [-4.9, 0.12, 0.05] });
   await breathe();
-  root.add(base.build());
 
-  // Click target across the whole arena floor
-  const hitMat = new MeshBasicMaterial({ visible: false });
-  const arenaTarget = new Mesh(box(10.2, 0.16, 7.0), hitMat);
-  arenaTarget.position.set(0, 0.08, 0);
-  root.add(arenaTarget);
+  // The kitchen.
+  for (const [x, width] of [[1.72, 0.9], [3.95, 1.42]]) {
+    home.add(box(width, 0.8, 0.66, 0.02), cupboard, { at: [x, FLOOR + 0.42, -3] });
+    home.add(box(width + 0.04, 0.06, 0.72, 0.015), light, { at: [x, FLOOR + 0.85, -3] });
+    for (let i = 0; i < Math.round(width / 0.47); i++) home.add(box(0.16, 0.025, 0.03, 0.008), metal, { at: [x - width / 2 + 0.24 + i * 0.47, FLOOR + 0.68, -2.655] });
+  }
+  home.add(box(1.02, 0.86, 0.9, 0.025), metal, { at: [2.72, FLOOR + 0.43, -2.86] });
+  home.add(box(0.74, 0.42, 0.02, 0.01), dark, { at: [2.72, FLOOR + 0.36, -2.405] });
+  home.add(box(0.62, 0.03, 0.04, 0.01), light, { at: [2.72, FLOOR + 0.63, -2.38] });
+  for (const dx of [-0.24, 0.24]) for (const dz of [-0.2, 0.2]) home.add(cylinder(0.14, 0.14, 0.02, 24), dark, { at: [2.72 + dx, FLOOR + 0.87, -2.86 + dz] });
+  home.add(cylinder(0.2, 0.17, 0.09, 28), dark, { at: [2.75, FLOOR + 0.93, -2.5] });
+  home.add(box(0.32, 0.03, 0.05, 0.012), dark, { at: [3.08, FLOOR + 0.95, -2.42], turn: [0, -0.25, 0] });
+  for (const [x, tint] of [[4.25, red], [4.42, light], [1.55, leaf]] as const) home.add(cylinder(0.055, 0.065, 0.18, 14), tint, { at: [x, FLOOR + 0.97, -3.05] });
+  // Cartons, and a bin full of paper.
+  for (const [x, y, z, size, turn] of [[3.85, 0.27, -0.2, 0.54, 0.1], [4.35, 0.24, 0.28, 0.48, -0.25], [3.78, 0.22, 0.42, 0.44, 0.3], [4.02, 0.66, 0.02, 0.36, 0.5]]) {
+    home.add(box(size, size * 0.95, size, 0.012), carton, { at: [x, FLOOR + y, z], turn: [0, turn, 0] });
+    home.add(box(size * 1.004, size * 0.955, 0.07, 0.003), wood, { at: [x, FLOOR + y, z], turn: [0, turn, 0] });
+  }
+  home.add(cylinder(0.27, 0.21, 0.5, 26), metal, { at: [2.55, FLOOR + 0.25, 2.15] });
+  for (let i = 0; i < 8; i++) home.add(rock(0.09, 0), light, { at: [2.55 + (random() - 0.5) * 0.3, FLOOR + 0.5 + random() * 0.06, 2.15 + (random() - 0.5) * 0.3], turn: [i, i * 2, 0] });
+  await breathe();
+  // The living room, and the dock where the robot fills its tank.
+  home.add(box(0.72, 0.22, 1.9, 0.07), fabric, { at: [-4.4, FLOOR + 0.22, 1.7] });
+  home.add(box(0.2, 0.42, 1.9, 0.08), fabric, { at: [-4.72, FLOOR + 0.42, 1.7] });
+  for (const z of [0.8, 2.6]) home.add(box(0.72, 0.34, 0.18, 0.07), fabric, { at: [-4.4, FLOOR + 0.32, z] });
+  for (const z of [1.3, 2.1]) home.add(box(0.56, 0.12, 0.74, 0.05), fabricSoft, { at: [-4.33, FLOOR + 0.38, z] });
+  home.add(box(0.9, 0.04, 0.9, 0.012), dark, { at: [-4.25, FLOOR + 0.02, -2.6] });
+  home.add(cylinder(0.24, 0.24, 0.85, 28), fabricSoft, { at: [-4.45, FLOOR + 0.46, -2.85] });
+  home.add(cylinder(0.25, 0.25, 0.06, 28), metal, { at: [-4.45, FLOOR + 0.9, -2.85] });
+  home.add(cylinder(0.03, 0.03, 0.5, 10), metal, { at: [-4.1, FLOOR + 0.28, -2.85] });
+  home.add(cylinder(0.17, 0.13, 0.26, 22), light, { at: [-0.4, FLOOR + 0.13, -3.05] });
+  addBush(home, leaf, -0.4, -3.05, 1.25, FLOOR + 0.27);
+  home.add(box(0.3, 0.42, 0.04, 0.01), red, { at: [0.65, 1.2, -3.34] });
+  home.add(cylinder(0.075, 0.075, 0.34, 18), red, { at: [0.65, FLOOR + 0.62, -3.27] });
+  for (let i = 0; i < 6; i++) home.add(box(0.22, 0.006, 0.08, 0.001), i % 2 ? dark : caution, { at: [-4.6 + i * 0.22, FLOOR + 0.004, -2.06] });
+  root.add(home.build());
+  const notice = createScreen(0.26, 0.38, 220);
+  notice.mesh.position.set(0.65, 1.2, -3.316);
+  notice.draw((ink, w, h) => {
+    ink.fillStyle = '#d92f40';
+    ink.fillRect(0, 0, w, h);
+    write(ink, 'FIRE', w / 2, h * 0.32, h * 0.23, '#ffffff', { align: 'center', font: SANS });
+    write(ink, '999', w / 2, h * 0.66, h * 0.23, '#ffffff', { align: 'center', font: SANS });
+  });
+  root.add(notice.mesh);
+  const arena = new Mesh(box(9.8, 0.1, 6.6), new MeshBasicMaterial({ visible: false }));
+  arena.position.set(0, FLOOR - 0.05, 0.1);
+  root.add(arena);
+  await breathe();
 
-  // ─── Autonomous 4WD Arduino Fire-Fighting Robot ───────────────────────────
+  // ─── The robot ────────────────────────────────────────────────────────────
   const botGroup = new Group();
-  botGroup.position.set(-2.5, 0.06, 0.2);
+  botGroup.position.set(-2.4, FLOOR, 0.3);
+  botGroup.scale.setScalar(BOT_SIZE);
 
   const chassisRed = paint.coat(['#d93a45', '#dc2626'], { roughness: 0.38, metalness: 0.25 });
   const pcbBlue = paint.coat(['#14668a', '#1d8bb8'], { roughness: 0.42, metalness: 0.18 });
@@ -199,303 +240,254 @@ const createFirebotScene: SceneFactory = async ({ theme, addLabel, report }) => 
   botGroup.add(turretGroup);
 
   root.add(botGroup);
-  const botLabel = addLabel('Arduino Bot', new Vector3(botGroup.position.x, 1.56, botGroup.position.z), 'showcase-label--dot');
+  const botLabel = addLabel('Arduino Bot', new Vector3(), 'showcase-label--dot');
   await breathe();
 
-  // ─── Dynamic 3D Fire, Embers & Steam ──────────────────────────────────────
-  const fireGroup = new Group();
-  fireGroup.position.copy(BAYS[1].at);
 
-  const outerFlameMat = new MeshBasicMaterial({ color: '#f97316', transparent: true, opacity: 0.9, toneMapped: false });
-  const midFlameMat = new MeshBasicMaterial({ color: '#fb923c', transparent: true, opacity: 0.92, toneMapped: false });
-  const coreFlameMat = new MeshBasicMaterial({ color: '#fef08a', toneMapped: false });
-
-  const flameTongues: Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
-    const tongue = new Mesh(new IcosahedronGeometry(i === 0 ? 0.34 : 0.24, 0), i === 0 ? midFlameMat : outerFlameMat);
-    tongue.position.set(Math.cos(a) * (i === 0 ? 0 : 0.22), 0.36, Math.sin(a) * (i === 0 ? 0 : 0.22));
-    tongue.scale.set(0.85, 1.55, 0.85);
-    fireGroup.add(tongue);
-    flameTongues.push(tongue);
-  }
-  const coreFlame = new Mesh(new IcosahedronGeometry(0.2, 0), coreFlameMat);
-  coreFlame.scale.set(0.85, 1.35, 0.85);
-  coreFlame.position.y = 0.26;
-  fireGroup.add(coreFlame);
-
-  const fireGlow = createGlow('#f97316', 2.4, 0.78);
-  fireGlow.position.y = 0.45;
-  const steamGlow = createGlow('#bae6fd', 1.8, 0);
-  steamGlow.position.y = 0.65;
-  const fireRingMat = new MeshBasicMaterial({ color: '#ff4257', transparent: true, opacity: 0.7, toneMapped: false, depthWrite: false });
-  const fireRing = new Mesh(new TorusGeometry(0.75, 0.025, 8, 40), fireRingMat);
-  fireRing.rotation.x = Math.PI / 2;
-  fireRing.position.y = 0.06;
-  fireGroup.add(fireGlow, steamGlow, fireRing);
-
-  const embers = Array.from({ length: 6 }, (_, i) => {
-    const e = createGlow(i % 2 === 0 ? '#fde047' : '#fb923c', 0.22, 0.9);
-    fireGroup.add(e);
-    return e;
+  // What the three flame sensors can see, drawn on the floor.
+  const sights = sensorAngles.map((angle, i) => {
+    const material = new MeshBasicMaterial({ transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false, side: DoubleSide });
+    const sight = new Mesh(new CircleGeometry(1.75, 20, angle - 0.21, 0.42), material);
+    sight.rotation.x = -Math.PI / 2;
+    sight.position.set(0.62, 0.012 + i * 0.001, 0);
+    sight.renderOrder = 2;
+    botGroup.add(sight);
+    return material;
   });
 
-  root.add(fireGroup);
-  const fireLabel = addLabel('Flame · 100%', new Vector3(fireGroup.position.x, 1.55, fireGroup.position.z), 'showcase-label--dot');
+  // ─── Fire, smoke and water ────────────────────────────────────────────────
+  const matrix = new Matrix4();
+  const flameShape = new LatheGeometry([[0, -0.5], [0.24, -0.42], [0.34, -0.22], [0.3, 0.02], [0.16, 0.34], [0, 0.72]].map(([x, y]) => new Vector2(x, y)), 10);
+  const flames = new InstancedMesh(flameShape, new MeshBasicMaterial({ toneMapped: false }), FLAMES);
+  const smoke = new InstancedMesh(rock(0.2, 2), paint.coat(['#4c5f85', '#8c97a9'], { roughness: 1, opacity: 0.5 }), PUFFS);
+  const drops = new InstancedMesh(ball(0.05, 8), new MeshBasicMaterial({ toneMapped: false }), DROPS);
+  for (const mesh of [flames, smoke, drops]) {
+    mesh.frustumCulled = false;
+    root.add(mesh);
+  }
+  const seeds = Array.from({ length: FLAMES }, () => [random(), random() * Math.PI * 2, random()]);
+  const fireLight = new PointLight('#ff8a2b', 0, 6, 1.6);
+  const fireGlow = createGlow('#ff8a2b', 3, 0);
+  const splash = createGlow('#8fe0ff', 1.4, 0);
+  const scorch = new Mesh(new CircleGeometry(0.5, 32), new MeshBasicMaterial({ color: '#0d0f16', transparent: true, opacity: 0, depthWrite: false }));
+  scorch.rotation.x = -Math.PI / 2;
+  scorch.renderOrder = 2;
+  // Rubbish that burns when the visitor starts a fire on the floor.
+  const rubbish = new Model();
+  for (let i = 0; i < 5; i++) rubbish.add(cylinder(0.05, 0.06, 0.62, 8), carton, { at: [0, 0.07 + (i % 2) * 0.05, 0], turn: [Math.PI / 2, i * 1.26, 0] });
+  const pile = rubbish.build();
+  root.add(fireLight, fireGlow, splash, scorch, pile);
+  const fireLabel = addLabel('Flame · 100%', new Vector3(), 'showcase-label--dot');
   fireLabel.element.dataset.tone = 'alert';
 
-  // ─── Parabolic Water Jet Droplets ─────────────────────────────────────────
-  const dropMat = new MeshBasicMaterial({ color: '#e0f2fe', transparent: true, opacity: 0.9, toneMapped: false });
-  const dropGeo = ball(0.055, 8);
-  const waterDrops = Array.from({ length: WATER_DROPS }, () => {
-    const mesh = new Mesh(dropGeo, dropMat);
-    mesh.visible = false;
-    root.add(mesh);
-    return mesh;
-  });
-  const splashGlow = createGlow('#7dd3fc', 1.1, 0);
-  root.add(splashGlow);
-
-  // ─── Autonomous Simulation State ──────────────────────────────────────────
-  const colorCalm = new Color('#2ee6b6');
-  const colorCyan = new Color('#38bdf8');
-  const colorAlert = new Color('#ff4257');
-  const nozzleWorld = new Vector3();
-  const targetPoint = new Vector3();
-  const dirVec = new Vector3();
-
-  let bayIndex = 1; // Starts at Bay B
-  let firePos = BAYS[1].at.clone();
-  let fireIntensity = 1; // 0..1
-  let activeBayName: string = BAYS[1].name;
-  let holdPosition = false;
-  let manualSprayTimer = 0;
-  let steamAmount = 0;
+  // ─── State ────────────────────────────────────────────────────────────────
+  const CALM = new Color('#17c99a');
+  const CYAN = new Color('#38bdf8');
+  const ALERT = new Color('#ff3b4e');
+  const HEAT = [new Color('#fff2a8'), new Color('#ffb52e'), new Color('#fb6a1a'), new Color('#d9301c')];
+  const heat = new Color();
+  const WATER = new Color(theme === 'dark' ? '#c5ecff' : '#4fb4ee');
+  let hazard = 0;
+  const fire: Vector3 = HAZARDS[0].at.clone();
+  let place: string = HAZARDS[0].name;
+  let isOnFloor = false;
+  let power = 1;
+  let steam = 0;
+  let calmFor = 0;
+  let isHolding = false;
+  let testing = 0;
+  let water = 1;
   let heading = 0;
   let turretYaw = 0;
   let wheelAngle = 0;
-  let lastReportedKey = '';
+  let said = '';
+  const nozzle = new Vector3();
+  const aim = new Vector3();
+  const spot = new Vector3();
 
-  const sparkFire = (pos: Vector3, label: string) => {
-    firePos = pos.clone();
-    firePos.x = clamp(firePos.x, -3.8, 3.8);
-    firePos.z = clamp(firePos.z, -2.6, 2.6);
-    firePos.y = 0;
-    fireIntensity = 1;
-    steamAmount = 0;
-    activeBayName = label;
-    fireGroup.position.copy(firePos);
-    lastReportedKey = '';
+  const ignite = (at: Vector3, name: string, onFloor: boolean) => {
+    fire.copy(at);
+    place = name;
+    isOnFloor = onFloor;
+    power = 1;
+    steam = 0;
+    calmFor = 0;
+    said = '';
+  };
+  const igniteNext = () => {
+    hazard = (hazard + 1) % HAZARDS.length;
+    ignite(HAZARDS[hazard].at, HAZARDS[hazard].name, false);
   };
 
-  const syncReport = (mode: 'clear' | 'approaching' | 'spraying' | 'holding' | 'testing') => {
-    const pct = Math.round(fireIntensity * 100);
-    const key = `${mode}|${Math.round(pct / 5)}|${holdPosition}|${activeBayName}`;
-    if (key === lastReportedKey) return;
-    lastReportedKey = key;
-
-    const active = holdPosition ? ['hold'] : [];
-    if (fireIntensity > 0.02) {
-      fireLabel.element.style.opacity = '';
-      fireLabel.element.textContent = `Flame · ${pct}%`;
-      fireLabel.element.dataset.tone = 'alert';
-    } else {
-      fireLabel.element.style.opacity = '0';
-    }
-
-    if (mode === 'testing') {
-      report({ lead: 'Pump test active', text: 'Manual relay burst · Tank pressurized', tone: 'calm', meter: 0, active });
-    } else if (mode === 'spraying') {
-      report({ lead: 'Pump active', text: `Suppressing ${activeBayName} · ${pct}% flame remaining`, tone: 'warn', meter: fireIntensity, active });
-    } else if (mode === 'holding') {
-      report({ lead: 'Position held', text: `Sensors locked on ${activeBayName} (${pct}%)`, tone: 'alert', meter: fireIntensity, active });
-    } else if (mode === 'approaching') {
-      report({ lead: 'Flame detected', text: `IR sensors locked · Approaching ${activeBayName}`, tone: 'alert', meter: fireIntensity, active });
-    } else {
-      report({ lead: 'Sensors clear', text: 'Autonomous patrol idle · Click arena to spark', tone: 'calm', meter: 0, active });
-    }
+  const say = (mode: Mode) => {
+    const percent = Math.round(power * 100);
+    const key = [mode, Math.ceil(percent / 5), isHolding, place].join();
+    if (key === said) return;
+    said = key;
+    fireLabel.element.style.opacity = power > 0 ? '' : '0';
+    fireLabel.element.textContent = `Flame · ${percent}%`;
+    const active = isHolding ? ['hold'] : [];
+    if (mode === 'testing') report({ lead: 'Pump test active', text: 'Manual relay burst · Tank pressurized', tone: 'calm', meter: 0, active });
+    else if (mode === 'spraying') report({ lead: 'Pump active', text: `Spraying ${place} · ${percent}% flame remaining`, tone: 'warn', meter: power, active });
+    else if (mode === 'holding') report({ lead: 'Position held', text: `Sensors see ${place}, but the wheels are locked`, tone: 'alert', meter: power, active });
+    else if (mode === 'approaching') report({ lead: 'Flame detected', text: `IR sensors locked · Driving to ${place}`, tone: 'alert', meter: power, active });
+    else report({ lead: 'Fire is out', text: 'Sensors clear · Click the floor to spark another', tone: 'calm', meter: 0, active });
   };
+  say('approaching');
 
-  syncReport('approaching');
+  const setTheme = (next: Theme) => {
+    paint.setTheme(next);
+    lights.setTheme(next);
+    WATER.set(next === 'dark' ? '#c5ecff' : '#4fb4ee');
+  };
 
   return {
     root,
-    groundHeight: 0.06,
-    view: {
-      center: new Vector3(0.2, 0.9, 0),
-      width: 11.9,
-      height: 5.7,
-      azimuth: 0.36,
-      polar: 1.03,
-    },
-    targets: [arenaTarget],
-    setTheme: (next: Theme) => {
-      paint.setTheme(next);
-      lights.setTheme(next);
-    },
+    groundHeight: FLOOR,
+    view: { center: new Vector3(0, 0.62, 0.05), width: 11.9, height: 7.2, azimuth: 0.26, polar: 0.98 },
+    targets: [arena],
+    setTheme,
     press: (_hit, ground) => {
       if (!ground) return;
-      sparkFire(new Vector3(ground.x, 0, ground.z), 'arena target');
-      syncReport(holdPosition ? 'holding' : 'approaching');
+      const near = HAZARDS.findIndex(({ at }) => Math.hypot(at.x - ground.x, at.z - ground.z) < 0.75);
+      if (near >= 0) {
+        hazard = near;
+        ignite(HAZARDS[near].at, HAZARDS[near].name, false);
+        return;
+      }
+      spot.set(clamp(ground.x, -3.6, 4.2), FLOOR + 0.12, clamp(ground.z, -2, 2.9));
+      // Never right under the robot.
+      const [dx, dz] = [spot.x - botGroup.position.x, spot.z - botGroup.position.z];
+      const away = Math.hypot(dx, dz) || 1;
+      if (away < 1.7) spot.set(botGroup.position.x + (dx / away) * 1.7, spot.y, botGroup.position.z + (dz / away) * 1.7);
+      ignite(spot, 'the floor', true);
     },
     command: (name) => {
-      if (name === 'ignite') {
-        bayIndex = (bayIndex + 1) % BAYS.length;
-        sparkFire(BAYS[bayIndex].at, BAYS[bayIndex].name);
-        syncReport(holdPosition ? 'holding' : 'approaching');
-      } else if (name === 'hold') {
-        holdPosition = !holdPosition;
-        lastReportedKey = '';
-      } else if (name === 'spray') {
-        manualSprayTimer = 2.2;
-        lastReportedKey = '';
-      }
+      if (name === 'ignite') igniteNext();
+      else if (name === 'hold') isHolding = !isHolding;
+      else if (name === 'spray') testing = 2.2;
+      said = '';
     },
-    update: ({ time, delta, step }) => {
-      const hasFire = fireIntensity > 0.015;
-      manualSprayTimer = Math.max(0, manualSprayTimer - step);
-
-      dirVec.subVectors(firePos, botGroup.position);
-      dirVec.y = 0;
-      const dist = dirVec.length();
-      const angleToFire = Math.atan2(-dirVec.z, dirVec.x);
-
-      let movingSpeed = 0;
-      let spraying = manualSprayTimer > 0;
-      let mode: 'clear' | 'approaching' | 'spraying' | 'holding' | 'testing' = 'clear';
-
-      if (hasFire) {
-        if (!holdPosition && dist > SPRAY_RANGE) {
-          const turnDiff = wrapAngle(angleToFire - heading);
-          heading += Math.sign(turnDiff) * Math.min(Math.abs(turnDiff), TURN_SPEED * step);
-          if (Math.abs(turnDiff) < 0.7) {
-            movingSpeed = BOT_SPEED;
-            botGroup.position.x = clamp(botGroup.position.x + Math.cos(heading) * movingSpeed * step, -4.0, 4.0);
-            botGroup.position.z = clamp(botGroup.position.z - Math.sin(heading) * movingSpeed * step, -2.7, 2.7);
-          }
-          mode = 'approaching';
-        } else if (dist <= SPRAY_RANGE + 0.15) {
-          const turnDiff = wrapAngle(angleToFire - heading);
-          heading += Math.sign(turnDiff) * Math.min(Math.abs(turnDiff), TURN_SPEED * step);
-          spraying = true;
-          fireIntensity = Math.max(0, fireIntensity - step * 0.34);
-          if (fireIntensity <= 0.015) {
-            fireIntensity = 0;
-            steamAmount = 1;
-          }
+    update: ({ time, delta, step, intro }) => {
+      // The robot. While motion is paused, only what the visitor asked for is shown.
+      testing = Math.max(0, testing - delta);
+      const isBurning = power > 0;
+      const [dx, dz] = [fire.x - botGroup.position.x, fire.z - botGroup.position.z];
+      const distance = Math.hypot(dx, dz);
+      const bearing = Math.atan2(-dz, dx);
+      let speed = 0;
+      let isSpraying = testing > 0;
+      let mode: Mode = isSpraying ? 'testing' : 'clear';
+      if (isBurning && intro === 1) {
+        const off = wrapAngle(bearing - heading);
+        const canReach = distance <= SPRAY_RANGE;
+        if (!isHolding || canReach) heading += Math.sign(off) * Math.min(Math.abs(off), TURN_SPEED * step);
+        if (canReach) {
           mode = 'spraying';
-        } else {
-          mode = 'holding';
+          isSpraying = Math.abs(off) < 0.5;
+          if (isSpraying) power = Math.max(0, power - step * 0.27);
+          if (power < 0.02) {
+            power = 0;
+            steam = 1;
+          }
+        } else if (isHolding) mode = 'holding';
+        else {
+          mode = 'approaching';
+          if (Math.abs(off) < 0.6) speed = BOT_SPEED * (1 - Math.abs(off));
+          botGroup.position.x = clamp(botGroup.position.x + Math.cos(heading) * speed * step, -3.5, 3);
+          botGroup.position.z = clamp(botGroup.position.z - Math.sin(heading) * speed * step, -1.8, 2.6);
         }
-        // Aim servo turret toward fire in local bot frame
-        const localGoal = wrapAngle(angleToFire - heading);
-        turretYaw = approach(turretYaw, clamp(localGoal, -0.85, 0.85), 8, delta);
+        turretYaw = approach(turretYaw, clamp(wrapAngle(bearing - heading), -0.9, 0.9), 8, delta);
       } else {
-        // Gentle sensor sweep while idle
-        turretYaw = approach(turretYaw, Math.sin(time * 1.1) * 0.45, 3, delta);
-        mode = spraying ? 'testing' : 'clear';
+        turretYaw = approach(turretYaw, Math.sin(time * 1.1) * 0.5, 3, delta);
+        if (!isBurning && !isHolding) calmFor += step;
+        if (calmFor > PATIENCE) igniteNext();
       }
-
       botGroup.rotation.y = heading;
       turretGroup.rotation.y = turretYaw;
+      wheelAngle -= (speed * step) / (0.22 * BOT_SIZE);
+      for (const wheel of wheelMeshes) wheel.rotation.z = wheelAngle;
+      water = clamp(water + (isSpraying ? -step * 0.13 : step * 0.09), 0.25, 1);
+      waterCore.scale.y = water;
+      waterCore.position.y = 0.62 - (1 - water) * 0.13;
+      botLabel.position.set(botGroup.position.x, 1.95, botGroup.position.z);
+      fireLabel.position.set(fire.x, fire.y + 0.75 + power * 0.85, fire.z);
 
-      // Spin 4 wheels proportionally to linear speed
-      wheelAngle -= movingSpeed * step * 4.5;
-      wheelMeshes.forEach((wheel) => {
-        wheel.rotation.z = wheelAngle;
+      const seen = wrapAngle(bearing - heading);
+      sensorMats.forEach((material, i) => {
+        const isLit = isBurning && Math.abs(wrapAngle(seen - sensorAngles[i])) < 0.4;
+        material.color.copy(isLit ? ALERT : CYAN);
+        sights[i].color.copy(material.color);
+        sights[i].opacity = isLit ? 0.34 : 0.15;
       });
+      sensorGlow.material.opacity = isBurning ? 0.35 + 0.2 * Math.sin(time * 10) : 0;
+      heartLedMat.color.copy(CALM).multiplyScalar(Math.sin(time * 5) > 0 ? 1 : 0.35);
+      pumpLedMat.color.copy(CYAN).multiplyScalar(isSpraying ? 1 : 0.3);
 
-      // Keep moving labels synced over bot and flame
-      botLabel.position.set(botGroup.position.x, 1.56, botGroup.position.z);
-      fireLabel.position.set(firePos.x, 0.9 + fireIntensity * 0.72, firePos.z);
-
-      // IR flame sensors light up red/orange toward fire angle
-      const rel = hasFire ? wrapAngle(angleToFire - heading) : 0;
-      let anySensorLit = false;
-      sensorMats.forEach((mat, i) => {
-        if (!hasFire) {
-          mat.color.copy(colorCyan);
-          return;
+      // Flames rise, get narrower and redder.
+      flames.visible = isBurning;
+      const size = 0.35 + power * 0.65;
+      if (isBurning) {
+        for (let i = 0; i < FLAMES; i++) {
+          const [seed, angle, wide] = seeds[i];
+          const life = (time * (0.85 + wide * 0.5) + seed) % 1;
+          const spread = (0.08 + wide * 0.26) * (1 - life * 0.75) * size;
+          const scale = Math.sin(Math.min(1, life * 1.7 + 0.18) * Math.PI) * (0.36 + (1 - wide) * 0.42) * size;
+          const lean = Math.sin(time * 6 + angle) * 0.07 * life;
+          matrix.makeScale(Math.max(0.001, scale * 0.8), Math.max(0.001, scale * 1.35), Math.max(0.001, scale * 0.8));
+          matrix.setPosition(fire.x + Math.cos(angle) * spread + lean, fire.y + 0.1 + life * 1.05 * size, fire.z + Math.sin(angle) * spread);
+          flames.setMatrixAt(i, matrix);
+          const step3 = clamp(life * 1.2 + wide * 0.35) * 2.999;
+          flames.setColorAt(i, heat.copy(HEAT[Math.floor(step3)]).lerp(HEAT[Math.floor(step3) + 1], step3 % 1));
         }
-        const sensorBearing = i === 0 ? 0.45 : i === 2 ? -0.45 : 0;
-        const lit = Math.abs(rel - sensorBearing) < 0.65;
-        if (lit) anySensorLit = true;
-        mat.color.copy(lit ? colorAlert : colorCyan);
-      });
-      sensorGlow.material.opacity = anySensorLit ? 0.48 + 0.24 * Math.sin(time * 10) : 0;
-
-      // Heartbeat & pump LEDs
-      heartLedMat.color.copy(Math.sin(time * 5) > 0 ? colorCalm : new Color('#0f766e'));
-      pumpLedMat.color.copy(spraying ? colorCyan : new Color('#1e3a8a'));
-
-      // Dynamic fire flames, embers & steam
-      fireGroup.visible = hasFire || steamAmount > 0.02;
-      if (hasFire) {
-        const flicker = 0.86 + Math.sin(time * 14) * 0.1 + Math.cos(time * 9.3) * 0.07;
-        const s = Math.max(0.15, fireIntensity) * flicker;
-        flameTongues.forEach((tongue, i) => {
-          tongue.scale.set(0.8 * s, (1.4 + 0.3 * Math.sin(time * 11 + i * 1.9)) * s, 0.8 * s);
-          tongue.position.y = 0.28 * s;
-          tongue.visible = true;
-        });
-        coreFlame.scale.set(0.78 * s, 1.25 * s, 0.78 * s);
-        coreFlame.position.y = 0.22 * s;
-        coreFlame.visible = true;
-        fireGlow.scale.setScalar(2.4 * s);
-        fireGlow.material.opacity = 0.72 * fireIntensity;
-        fireRing.visible = true;
-        fireRing.scale.setScalar(0.85 + ((time * 0.9) % 1) * 0.35);
-        fireRingMat.opacity = (1 - ((time * 0.9) % 1)) * 0.8 * fireIntensity;
-        embers.forEach((ember, i) => {
-          const age = (time * 1.3 + i / embers.length) % 1;
-          ember.visible = true;
-          ember.position.set(Math.sin(i * 3.1 + time * 2.5) * 0.35 * age, 0.3 + age * 1.45 * fireIntensity, Math.cos(i * 2.4 + time * 2) * 0.35 * age);
-          ember.material.opacity = (1 - age) * 0.9 * fireIntensity;
-        });
-      } else {
-        flameTongues.forEach((t) => (t.visible = false));
-        coreFlame.visible = false;
-        fireGlow.material.opacity = 0;
-        fireRing.visible = false;
-        embers.forEach((e) => (e.visible = false));
+        flames.instanceMatrix.needsUpdate = true;
+        if (flames.instanceColor) flames.instanceColor.needsUpdate = true;
       }
+      steam = approach(steam, 0, 0.55, step);
+      const haze = isBurning ? 0.35 + (mode === 'spraying' ? 0.5 : 0) : steam;
+      smoke.visible = haze > 0.03;
+      for (let i = 0; i < PUFFS; i++) {
+        const life = (time * 0.33 + i / PUFFS) % 1;
+        const scale = Math.max(0.001, Math.sin(life * Math.PI) * (0.7 + life * 0.9) * haze);
+        matrix.makeScale(scale, scale, scale).setPosition(fire.x + Math.sin(i * 2.4 + time * 0.7) * 0.25 * life, fire.y + 0.5 * size + life * 1.9, fire.z + Math.cos(i * 1.9) * 0.22 * life);
+        smoke.setMatrixAt(i, matrix);
+      }
+      smoke.instanceMatrix.needsUpdate = true;
+      const flicker = 0.85 + 0.1 * Math.sin(time * 17) + 0.05 * Math.sin(time * 29);
+      fireLight.position.set(fire.x - 0.2, fire.y + 0.7, fire.z + 0.3);
+      fireLight.intensity = power * flicker * 9;
+      fireGlow.position.set(fire.x, fire.y + 0.45, fire.z);
+      fireGlow.scale.setScalar((1.6 + power * 1.8) * flicker);
+      fireGlow.material.opacity = power * 0.75;
+      scorch.position.set(fire.x, FLOOR + 0.006, fire.z);
+      scorch.material.opacity = isOnFloor ? 0.4 + (1 - power) * 0.25 : 0;
+      pile.visible = isOnFloor;
+      pile.position.set(fire.x, FLOOR, fire.z);
 
-      steamAmount = approach(steamAmount, 0, 1.2, step);
-      steamGlow.material.opacity = steamAmount * 0.65;
-      steamGlow.scale.setScalar(mix(1.2, 2.6, 1 - steamAmount));
-
-      // Parabolic water spray jet
-      if (spraying) {
-        const totalYaw = heading + turretYaw;
-        botGroup.updateMatrixWorld(true);
-        nozzleWorld.set(0.56, 0.27, 0);
-        turretGroup.localToWorld(nozzleWorld);
-        if (hasFire) {
-          targetPoint.set(firePos.x, 0.35, firePos.z);
-        } else {
-          targetPoint.set(nozzleWorld.x + Math.cos(totalYaw) * 2.3, 0.12, nozzleWorld.z - Math.sin(totalYaw) * 2.3);
+      // Water flies in an arc from the nozzle into the flames.
+      drops.visible = isSpraying;
+      splash.material.opacity = isSpraying ? 0.55 + 0.15 * Math.sin(time * 12) : 0;
+      if (isSpraying) {
+        root.updateMatrixWorld(true);
+        turretGroup.localToWorld(nozzle.set(0.56, 0.27, 0));
+        if (isBurning && testing === 0) aim.set(fire.x, fire.y + 0.15, fire.z);
+        else aim.set(nozzle.x + Math.cos(heading + turretYaw) * 2.2, FLOOR, nozzle.z - Math.sin(heading + turretYaw) * 2.2);
+        const lift = 0.3 + nozzle.distanceTo(aim) * 0.16;
+        for (let i = 0; i < DROPS; i++) {
+          const t = (time * 1.7 + i / DROPS) % 1;
+          spot.lerpVectors(nozzle, aim, t);
+          const spread = smoothstep(0.1, 1, t) * 0.16;
+          const scale = mix(0.75, 1.35, t);
+          matrix.makeScale(scale, scale, scale);
+          matrix.setPosition(spot.x + Math.sin(i * 4.7) * spread, spot.y + Math.sin(t * Math.PI) * lift + Math.cos(i * 3.1) * spread * 0.6, spot.z + Math.cos(i * 5.3) * spread);
+          drops.setMatrixAt(i, matrix);
+          drops.setColorAt(i, WATER);
         }
-        const arcLift = Math.max(0.45, nozzleWorld.distanceTo(targetPoint) * 0.25);
-
-        waterDrops.forEach((drop, i) => {
-          drop.visible = true;
-          const t = (time * 2.1 + i / WATER_DROPS) % 1;
-          drop.position.lerpVectors(nozzleWorld, targetPoint, t);
-          drop.position.y += Math.sin(t * Math.PI) * arcLift;
-          const spread = t * 0.08;
-          drop.position.x += Math.sin(i * 4.7) * spread;
-          drop.position.z += Math.cos(i * 5.3) * spread;
-          drop.scale.setScalar(0.7 + t * 0.75);
-        });
-        splashGlow.position.copy(targetPoint);
-        splashGlow.material.opacity = 0.58 + 0.18 * Math.sin(time * 12);
-        splashGlow.scale.setScalar(0.95 + 0.25 * Math.sin(time * 10));
-      } else {
-        waterDrops.forEach((d) => (d.visible = false));
-        splashGlow.material.opacity = 0;
+        drops.instanceMatrix.needsUpdate = true;
+        if (drops.instanceColor) drops.instanceColor.needsUpdate = true;
+        splash.position.copy(aim);
       }
-
-      syncReport(mode);
+      say(mode);
     },
   };
 };

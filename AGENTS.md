@@ -42,6 +42,11 @@ Look here first when it fails: `Loader.tsx` (scroll lock), `lib/motion.ts` (`hol
   - `players.ts` keeps each model alive after its first start, so filtering or coming back from a project page never loads it twice.
   - Keep the `await breathe()` calls in the scene files and the steps in `startStage()` apart (`breathe()`, `compileAsync()`): done in one go they freeze the page. `reflections.ts` replaces three's `PMREMGenerator` for the same reason.
   - `public/projects/showcase/<slug>-dark.webp` and `-light.webp` show only where 3D or 2D canvas is not available. Make new ones when a model changes.
+  - **Every model except DhakaPath was rebuilt or improved (2027-01-01):** each one is a real place that acts out what the project does, with people and readable screens. Do not go back to abstract cores, orbs on plinths and empty floors (JARVIS keeps its orb, because the app has one). Things visitors click must face the camera and must not be hidden by a roof or wall.
+  - `src/showcase/props.ts` holds what models share: `createScreen()` (text and charts on a surface), `addPerson()`, `createWalker()`, `addTree()`, `addBush()` and `createSpark()` (a travelling light that also shows in light mode, where a glow alone turns white).
+  - While motion is paused `step` is 0 but `delta` is not: a sequence the visitor starts (truck, PIN, revert PR) then jumps to its end.
+  - When a button changes a value that has a slider, the scene calls `slide(command, value)` so the slider moves with it (Flash flood, Inflated bill).
+  - Labels with the `showcase-label--minor` class hide on phones.
   - Fire Fighting Bot received its interactive 3D model (`firebotScene.ts`) on 2026-12-29 at the owner's request.
 - **Project grid & filters (2026-12-19, updated 2026-12-29):** the grid behind `More Builds`, and the one shown while filtering or searching (all 18 projects), has **3 columns** (`2` at `<= 1180px`, `1` at `<= 720px`). Filter pills are `All`, `Academic`, `Hackathon`, `AI Engineering` (`4`: DuiPata, SitePulse-5D, JARVIS AI, Vantage Arm Simulation), `Best of UI/UX`, and `Games` (`Zenith Protocol` is tagged `['best-of-ui-ux', 'games']`, not `academic`).
 - **Certification grid, framing & filters (2026-12-19):** `#certificates` keeps **4 pinned featured cards** in a 4-column desktop grid with A4 landscape `aspect-ratio: 1.414 / 1` frames and a softly blurred ambient backdrop (`.cert-photo-backdrop`) behind `object-fit: contain` so landscape and portrait certificates fill cleanly with zero white sidebars or cropped text. Filter pills are `All`, `Honors`, `Courses`, `Participation`, and `Podium Finish`. The `Featured` badge sits on the top edge of the card so it never covers a certificate (2026-12-25).
@@ -111,6 +116,7 @@ src/
 │   ├── showcases.ts                11 3D showcases (6 featured + 5 in More Builds): order, texts, controls
 │   ├── stage.ts                    Single shared WebGLRenderer blitted to per-showcase 2D canvases (120 Hz+ cadence)
 │   ├── players.ts                  Keeps each model alive between visits to the section
+│   ├── props.ts                    People, trees, screens with text and travelling lights for the models
 │   ├── kit.ts, reflections.ts      Shapes, theme colours, lights and shared reflections for the models
 │   └── cityScene.ts, floodScene.ts, officeScene.ts, escrowScene.ts, clinicScene.ts, campusScene.ts, opsScene.ts, sitepulseScene.ts, firebotScene.ts, jarvisScene.ts, armScene.ts   One 3D model each
 ├── components/

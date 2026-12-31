@@ -41,6 +41,8 @@ export interface StageTools {
   /** Adds text that stays attached to a place in the model. */
   addLabel: (text: string, position: Vector3, kind?: string) => StageLabel;
   report: (report: ShowcaseReport) => void;
+  /** Moves a slider, for when the model changes the value itself. From 0 to 1. */
+  slide: (command: string, value: number) => void;
 }
 
 export interface StageScene {
@@ -65,6 +67,7 @@ export interface StageOptions {
   labelLayer: HTMLElement;
   createScene: SceneFactory;
   onReport: (report: ShowcaseReport) => void;
+  onSlide?: (command: string, value: number) => void;
   /** The model starts to build itself up, and a little later it is ready to play with. */
   onPhase: (phase: 'growing' | 'playing') => void;
 }
@@ -152,7 +155,7 @@ let queue: Promise<unknown> = Promise.resolve();
  * camera, dragging, clicks, labels and quality. It only draws while it is on screen,
  * and stands still while motion is paused.
  */
-async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }: StageOptions): Promise<Stage> {
+async function startStage({ canvas, labelLayer, createScene, onReport, onSlide, onPhase }: StageOptions): Promise<Stage> {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('2D canvas unavailable');
   const shared = getSharedRenderer();
@@ -165,6 +168,7 @@ async function startStage({ canvas, labelLayer, createScene, onReport, onPhase }
   const scene = await createScene({
     theme: getTheme(),
     report: onReport,
+    slide: (command, value) => onSlide?.(command, value),
     addLabel: (text, position, kind = '') => {
       const element = document.createElement('span');
       element.className = `showcase-label ${kind}`;

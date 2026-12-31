@@ -9974,11 +9974,51 @@ html.is-motion-paused .cert-viewer-image {
 }
 
 .showcase-slider input {
+  --slider-thumb: 20px;
+  /* The filled part ends under the middle of the handle. */
+  --slider-end: calc(var(--slider-thumb) / 2 + var(--slider-fill, 0) * (100% - var(--slider-thumb)));
+  appearance: none;
   width: 170px;
   height: 40px;
   margin: 0;
-  accent-color: #3b8bff;
+  border-radius: 11px;
+  --slider-track: linear-gradient(90deg, #3b8bff, #65c8ff) left / var(--slider-end) 100% no-repeat, var(--stage-edge);
+  background: none;
   cursor: pointer;
+}
+
+.showcase-slider input::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--slider-track);
+}
+
+.showcase-slider input::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--slider-track);
+}
+
+.showcase-slider input::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+  margin-top: calc(3px - var(--slider-thumb) / 2);
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: #3b8bff;
+  box-shadow: 0 2px 8px rgba(6, 22, 47, 0.45);
+}
+
+.showcase-slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--slider-thumb);
+  height: var(--slider-thumb);
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: #3b8bff;
+  box-shadow: 0 2px 8px rgba(6, 22, 47, 0.45);
 }
 
 .showcase-joystick {
@@ -10195,6 +10235,11 @@ html.is-motion-paused .cert-viewer-image {
   }
 
   .showcase-hint span + span {
+    display: none;
+  }
+
+  /* No room for these on a small model. */
+  .showcase-label--minor {
     display: none;
   }
 

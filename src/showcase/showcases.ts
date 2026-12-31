@@ -48,7 +48,7 @@ export const SHOWCASES: Showcase[] = [
   {
     slug: 'hydrosense-swot',
     hint: { mouse: 'Move over the land to scan it', touch: 'Tap the land to scan it' },
-    description: 'A 3D model of the Haor basin. A satellite scans the land, and villages report danger as the water rises.',
+    description: 'A 3D model of the Haor basin. A satellite scans the land, villages report danger as the water rises, and a school on stilts serves as shelter.',
     controls: [
       { kind: 'slider', command: 'level', label: 'Water level', initial: 0.12 },
       { kind: 'button', command: 'flood', label: 'Flash flood' },
@@ -59,7 +59,7 @@ export const SHOWCASES: Showcase[] = [
   {
     slug: 'officevolt',
     hint: { mouse: 'Click a fan or a light to switch it', touch: 'Tap a fan or a light to switch it' },
-    description: 'A 3D model of an office with three rooms. Every fan and light can be switched, and a gauge shows the power in use.',
+    description: 'A 3D model of an office with three rooms. People work at their desks, every fan and light can be switched, and a gauge shows the power in use.',
     controls: [
       { kind: 'toggle', command: 'night', label: 'After hours' },
       { kind: 'button', command: 'on', label: 'All on' },
@@ -71,7 +71,7 @@ export const SHOWCASES: Showcase[] = [
   {
     slug: 'kendrafi',
     hint: { mouse: 'Click a shop to toggle its guarantee', touch: 'Tap a shop to toggle its guarantee' },
-    description: 'A 3D model of KendraFi B2B escrow. Three merchant shops guarantee a restock loan guarded by AI risk agents before funds release directly to a verified supplier.',
+    description: 'A 3D model of KendraFi B2B escrow. Three market shops guarantee a loan that is locked in a vault and watched by AI risk agents. When all three agree, the vault opens, the supplier is paid directly, and a truck brings the stock to the shops.',
     controls: [
       { kind: 'button', command: 'release', label: 'Release escrow' },
       { kind: 'toggle', command: 'risk', label: 'Risk alert' },
@@ -83,7 +83,7 @@ export const SHOWCASES: Showcase[] = [
   {
     slug: 'campusos',
     hint: { mouse: 'Click a building or notice board', touch: 'Tap a building or notice board' },
-    description: 'A 3D model of a university campus powered by an AI agent, real-time room booking, Gemini Vision notice scanning, and an immutable public audit trail pillar.',
+    description: 'A 3D model of a university campus powered by an AI agent, with rooms that show whether they are free, a notice board read by Gemini Vision, and an audit trail that grows with every change.',
     controls: [
       { kind: 'button', command: 'book', label: 'AI book room' },
       { kind: 'button', command: 'scan', label: 'Vision scan' },
@@ -95,7 +95,7 @@ export const SHOWCASES: Showcase[] = [
   {
     slug: 'vantage-arm-simulation',
     hint: { mouse: 'Drag the joystick or click any key', touch: 'Drag the joystick or tap any key' },
-    description: 'A 3D model of the Vantage Arm Simulation. An articulated 6-DOF industrial stylus arm with a live 3D operator joystick solves inverse kinematics in real time to press keys on a 3D 6-key PIN panel gated by MotionController.',
+    description: 'A 3D model of the Vantage Arm Simulation. An industrial arm with a stylus types a PIN on a panel with six keys. A joystick steers it, and the MotionController shows its joint angles.',
     controls: [
       { kind: 'joystick', command: 'joy', label: 'Joystick' },
       { kind: 'button', command: 'press', label: 'Press key' },
@@ -108,8 +108,8 @@ export const SHOWCASES: Showcase[] = [
   {
     slug: 'duipata',
     inMoreBuilds: true,
-    hint: { mouse: 'Click a service rack to toggle a fault', touch: 'Tap a service rack to toggle a fault' },
-    description: 'A 3D model of DuiPata CHA-BAGAN OPS AI. Three microservice racks feed a bounded Safety Chain core with Groq-to-Ollama failover and an L0 kill switch before releasing a field-exact Git revert PR.',
+    hint: { mouse: 'Click a server to break or fix it', touch: 'Tap a server to break or fix it' },
+    description: 'A 3D model of DuiPata CHA-BAGAN OPS AI. Three servers stand in a tea garden. An AI proposes a fix, which has to pass four safety gates on a belt before the pull request is merged. A kill switch stops it.',
     controls: [
       { kind: 'button', command: 'approve', label: 'Revert PR' },
       { kind: 'toggle', command: 'failover', label: 'Ollama fallback' },
@@ -122,7 +122,7 @@ export const SHOWCASES: Showcase[] = [
     slug: 'sitepulse-5d',
     inMoreBuilds: true,
     hint: { mouse: 'Click the RCC slab to advance stages', touch: 'Tap the RCC slab to advance stages' },
-    description: 'A 3D model of SitePulse-5D. A blind YOLOv11 and Gemini scanner sweeps an RCC slab while a deterministic Python Decimal Payment Gate compares claimed vs verified progress.',
+    description: 'A 3D model of SitePulse-5D. A phone scans a concrete slab on a building site, and a payment gate compares the progress the contractor claims with what the photos prove.',
     controls: [
       { kind: 'slider', command: 'claimed', label: 'Claimed %', initial: 0.7 },
       { kind: 'button', command: 'stage', label: 'Next stage' },
@@ -135,7 +135,7 @@ export const SHOWCASES: Showcase[] = [
     slug: 'jarvis-ai',
     inMoreBuilds: true,
     hint: { mouse: 'Click the core to cycle protocol modes', touch: 'Tap the core to cycle protocol modes' },
-    description: 'A 3D model of JARVIS AI. A Fibonacci particle orb cycles between Standby, Listening, Thinking, and audio-reactive Speaking states with orbiting voice, OS agent, LLM, and search modules.',
+    description: 'A 3D model of JARVIS AI. An orb made of points listens, thinks and speaks. Around it stand a microphone, a processor, a laptop and a loudspeaker, which light up when they are at work.',
     controls: [
       { kind: 'button', command: 'wake', label: 'Hey Jarvis' },
       { kind: 'button', command: 'protocol', label: 'Next mode' },
@@ -147,21 +147,21 @@ export const SHOWCASES: Showcase[] = [
   {
     slug: 'fire-fighting-bot',
     inMoreBuilds: true,
-    hint: { mouse: 'Click the arena to spark a fire', touch: 'Tap the arena to spark a fire' },
-    description: 'A 3D model of an autonomous Arduino 4WD fire-fighting robot. Three directional IR flame sensors locate a fire, steer the chassis into spray range, and extinguish it with an arcing water jet.',
+    hint: { mouse: 'Click the floor to spark a fire', touch: 'Tap the floor to spark a fire' },
+    description: 'A 3D model of an autonomous Arduino 4WD fire-fighting robot. It drives through a home with a kitchen, finds a fire with three flame sensors, and puts it out with a jet of water.',
     controls: [
       { kind: 'button', command: 'ignite', label: 'Spark fire' },
       { kind: 'button', command: 'spray', label: 'Test pump' },
       { kind: 'toggle', command: 'hold', label: 'Hold position' },
     ],
-    start: { lead: 'Flame detected', text: 'IR sensors locked · Approaching Bay B', tone: 'alert', meter: 1 },
+    start: { lead: 'Flame detected', text: 'IR sensors locked · Driving to the paper bin', tone: 'alert', meter: 1 },
     load: () => import('./firebotScene'),
   },
   {
     slug: 'shasthyahub-ai',
     inMoreBuilds: true,
     hint: { mouse: 'Click an AI station to inspect it', touch: 'Tap an AI station to inspect it' },
-    description: 'A 3D model of a rural health clinic running Nayan AI eye screening, ScriptGuard prescription OCR, and GlycoVision meal analysis with offline PWA and emergency triage modes.',
+    description: 'A 3D model of a rural health clinic with three rooms: Nayan AI checks eyes, ScriptGuard reads prescriptions, and GlycoVision looks at meals. It keeps working offline, and an ambulance comes in an emergency.',
     controls: [
       { kind: 'button', command: 'cycle', label: 'Next AI agent' },
       { kind: 'toggle', command: 'offline', label: 'Offline PWA' },

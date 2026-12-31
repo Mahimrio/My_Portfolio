@@ -1,5 +1,6 @@
 import { ART_HEIGHT, ART_WIDTH, BANNER_SCENES, type Scene } from './bannerScenes';
 import { isMotionPaused } from './motion';
+import { isLite } from './quality';
 
 /** How long one banner plays by itself before the next visible one takes over, in seconds. */
 const TURN = 4.5;
@@ -103,8 +104,8 @@ function tick(now: number): void {
     banners.forEach(clear);
     return;
   }
-  // Following the mouse needs every frame. Playing alone looks the same at half of them.
-  if (hovered || now - lastFrame >= 30) {
+  // Weak devices skip pictures while a banner plays alone.
+  if (hovered || !isLite() || now - lastFrame >= 30) {
     const delta = Math.min((now - lastFrame) / 1000, 0.06);
     lastFrame = now;
     const live = pickLive(delta);

@@ -107,7 +107,10 @@ body {
 /* Homepage unified Canvas 2D background */
 .portfolio-bg-layer {
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  /* Does not change when a phone's address bar comes and goes. */
+  height: 100vh;
+  height: 100lvh;
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
@@ -186,10 +189,11 @@ body {
   }
 }
 
-html.is-motion-paused .project-link--live,
-html.is-motion-paused .see-more-btn,
-html.is-motion-paused .back-to-top-btn,
+html.is-motion-paused .project-link--live::before,
+html.is-motion-paused .see-more-btn::before,
+html.is-motion-paused .back-to-top-btn::before,
 html.is-motion-paused .footer-status-dot,
+html.is-motion-paused .wire-demo.is-on .wire-signal,
 html.is-motion-paused .about-live-dot::after {
   animation-play-state: paused;
 }
@@ -852,18 +856,43 @@ a {
   flex-shrink: 0;
 }
 
+/* The blue shimmer of the main buttons. It is a wide strip that slides behind the text: sliding costs the
+   graphics card next to nothing, while moving a background repaints the button for every picture. */
 @keyframes btn-shimmer {
-  0% {
-    background-position: 0% 50%;
-  }
-
   50% {
-    background-position: 100% 50%;
+    transform: translateX(-60%);
   }
+}
 
-  100% {
-    background-position: 0% 50%;
-  }
+.btn-primary,
+.project-link--live,
+.see-more-btn,
+.back-to-top-btn {
+  isolation: isolate;
+  overflow: clip;
+}
+
+.btn-primary,
+.project-link--live,
+.see-more-btn {
+  position: relative;
+}
+
+.btn-primary::before,
+.project-link--live::before,
+.see-more-btn::before,
+.back-to-top-btn::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 250%;
+  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
+  animation: btn-shimmer 3s linear infinite;
+}
+
+:is(.btn-primary, .project-link--live, .see-more-btn):hover::before {
+  animation-play-state: paused;
 }
 
 /* CV / Resume dropdown trigger & panel */
@@ -1524,9 +1553,7 @@ a {
   right: max(22px, env(safe-area-inset-right));
   width: 45px;
   height: 45px;
-  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
-  background-size: 250% auto;
-  animation: btn-shimmer 3s linear infinite;
+  background: #3b82f6;
   color: #06162f;
   border: none;
   border-radius: 50%;
@@ -1785,7 +1812,6 @@ a {
   position: relative;
   width: 100%;
   margin: 0;
-  filter: drop-shadow(0 0 38px rgba(40, 110, 255, 0.14));
 }
 
 .hero-art::before {
@@ -1804,6 +1830,25 @@ a {
   height: auto;
   aspect-ratio: 520 / 506;
   overflow: visible;
+  filter: drop-shadow(0 0 38px rgba(40, 110, 255, 0.14));
+}
+
+/* The portrait is drawn once, in two still layers. Only the dot and the star move, each in a layer of its own. */
+.hero-portrait-front {
+  position: absolute;
+  inset: 0;
+  filter: none;
+}
+
+.hero-orbit-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2.3077%;
+  aspect-ratio: 1;
+  margin: -1.1538% 0 0 -1.1538%;
+  border-radius: 50%;
+  background: var(--hero-cyan);
 }
 
 @keyframes hero-star-turn {
@@ -1813,7 +1858,11 @@ a {
 }
 
 .hero-star-spin {
-  transform-origin: 438px 98px;
+  position: absolute;
+  top: 8.893%;
+  left: 73.846%;
+  width: 20.769%;
+  aspect-ratio: 1;
   animation: hero-star-turn 30s linear infinite;
 }
 
@@ -2407,9 +2456,7 @@ html.is-motion-paused .hero-scroll-wheel {
 }
 
 .btn-primary {
-  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
-  background-size: 250% auto;
-  animation: btn-shimmer 3s linear infinite;
+  background: #3b82f6;
   color: #fff;
   box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
 }
@@ -3913,17 +3960,14 @@ html.is-motion-paused .hero-scroll-wheel {
 }
 
 .project-link--live {
-  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
-  background-size: 250% auto;
-  animation: btn-shimmer 3s linear infinite;
+  background: #3b82f6;
   color: #06162f !important;
   border: none !important;
   box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
 }
 
 .project-link--live:hover {
-  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
-  background-size: 250% auto;
+  background: #3b82f6;
   color: #06162f !important;
   border-color: transparent !important;
   transform: translateY(-2px);
@@ -4432,9 +4476,7 @@ html.is-motion-paused .hero-scroll-wheel {
   align-items: center;
   gap: 0.6rem;
   padding: 0.75rem 1.75rem;
-  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
-  background-size: 250% auto;
-  animation: btn-shimmer 3s linear infinite;
+  background: #3b82f6;
   color: #06162f;
   border: none;
   border-radius: 8px;
@@ -5324,17 +5366,14 @@ html.is-motion-paused .hero-scroll-wheel {
 }
 
 [data-theme="light"] .project-link--live {
-  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
-  background-size: 250% auto;
-  animation: btn-shimmer 3s linear infinite;
+  background: #3b82f6;
   color: #06162f !important;
   border: none !important;
   box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
 }
 
 [data-theme="light"] .project-link--live:hover {
-  background: linear-gradient(90deg, #3b82f6 0%, #60a5fa 35%, #93c5fd 55%, #3b82f6 100%);
-  background-size: 250% auto;
+  background: #3b82f6;
   color: #06162f !important;
   border-color: transparent !important;
   transform: translateY(-2px);
@@ -8469,6 +8508,374 @@ html.route-transition .case-study-title {
   transform: translateX(3px);
 }
 
+/* The opening line of the section, large enough to be read first. */
+.about-card .about-statement {
+  display: block;
+  align-self: center;
+  flex: 0 1 auto;
+  margin-block: auto;
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 0.75rem + 1.02vw, 2.35rem);
+  font-weight: 600;
+  line-height: 1.36;
+  letter-spacing: -0.022em;
+  text-wrap: pretty;
+}
+
+.about-statement em {
+  color: var(--nav-active);
+  font-family: var(--font-editorial);
+  font-size: 1.1em;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.about-tile--who h3 {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+/* One tick for every project, award and certificate. */
+.about-ticks {
+  display: flex;
+  gap: 3px;
+  height: 13px;
+  margin-top: 0.15rem;
+}
+
+.about-ticks i {
+  flex: 0 1 5px;
+  border-radius: 2px;
+  background: var(--nav-edge);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.about-ticks .is-lit {
+  background: linear-gradient(180deg, #7cc4ff, #3b82f6);
+}
+
+.about-number:hover .about-ticks i {
+  transform: scaleY(1.45);
+}
+
+/* ─── What I Do: a switch in the browser, an LED on the board ─── */
+.wire-demo,
+.digits {
+  display: block;
+  width: 100%;
+  margin-bottom: 1.25rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--nav-edge);
+  border-radius: 14px;
+  background: var(--demo-back);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+:root {
+  /* The pictures on top of the About cards grow with very wide screens. */
+  --demo-height: clamp(138px, 8.6vw, 206px);
+  --demo-back: radial-gradient(120% 130% at 50% 0%, #15305f 0%, #0a1730 70%);
+  --demo-bar: rgba(4, 11, 26, 0.55);
+  --net-pad: rgba(2, 8, 23, 0.55);
+  --net-pen: #f4f8ff;
+  --net-line: #5aa8ff;
+  --net-off: rgba(148, 190, 255, 0.2);
+  --net-on: #6fd8ff;
+  --net-win: #ffc24a;
+  --net-text: #9db4d8;
+}
+
+[data-theme='light'] {
+  --demo-back: radial-gradient(120% 130% at 50% 0%, #ffffff 0%, #d9e8ff 80%);
+  --demo-bar: rgba(255, 255, 255, 0.72);
+  --net-pad: #ffffff;
+  --net-pen: #10244a;
+  --net-line: #2f7be0;
+  --net-off: rgba(37, 99, 235, 0.16);
+  --net-on: #1c86e8;
+  --net-win: #c2570a;
+  --net-text: #51658a;
+}
+
+.wire-demo:focus-visible {
+  outline: 2px solid #65adff;
+  outline-offset: 3px;
+}
+
+.wire-scene {
+  display: flex;
+  align-items: center;
+  height: var(--demo-height);
+  padding: 0 7%;
+}
+
+.wire-browser {
+  flex: 0 0 34%;
+  max-width: 200px;
+  overflow: hidden;
+  border: 1px solid var(--nav-edge);
+  border-radius: 9px;
+  background: var(--surface-field);
+  box-shadow: 0 10px 24px rgba(2, 8, 23, 0.28);
+}
+
+.wire-browser-bar {
+  display: flex;
+  gap: 4px;
+  padding: 6px 7px;
+  border-bottom: 1px solid var(--nav-edge);
+}
+
+.wire-browser-bar i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff6b6b;
+}
+
+.wire-browser-bar i:nth-child(2) {
+  background: #f7c948;
+}
+
+.wire-browser-bar i:nth-child(3) {
+  background: #34d399;
+}
+
+.wire-browser-page {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 13px 10px;
+  font-size: 0.82rem;
+}
+
+.wire-switch {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 20px;
+  background: rgba(148, 163, 184, 0.4);
+}
+
+.wire-switch::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #3b82f6;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.wire-switch i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.wire-demo.is-on .wire-switch::before {
+  opacity: 1;
+}
+
+.wire-demo.is-on .wire-switch i {
+  transform: translateX(16px);
+}
+
+.wire-line {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--nav-active) 0 5px, transparent 5px 10px);
+}
+
+/* Each signal is as wide as the wire, so that moving it by its own width takes it to the other end. */
+.wire-signal {
+  position: absolute;
+  inset: -4px 0 auto;
+  opacity: 0;
+  animation: wire-travel 1.5s linear infinite;
+  animation-play-state: paused;
+  transition: opacity 0.2s ease;
+}
+
+.wire-signal::before {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0 22%, #4fd1ff 45%, transparent 72%);
+}
+
+@keyframes wire-travel {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.wire-demo.is-on .wire-signal {
+  opacity: 1;
+  animation-play-state: running;
+}
+
+.wire-board {
+  position: relative;
+  flex: 0 0 38%;
+  max-width: 235px;
+  filter: drop-shadow(0 10px 14px rgba(2, 8, 23, 0.3));
+}
+
+.wire-led,
+.wire-glow {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.wire-glow {
+  position: absolute;
+  top: 54.8%;
+  left: 84.8%;
+  width: 82%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 77, 109, 0.75) 0%, rgba(255, 77, 109, 0.22) 38%, transparent 68%);
+}
+
+.wire-demo.is-on :is(.wire-led, .wire-glow) {
+  opacity: 1;
+  transition-delay: 0.12s;
+}
+
+.wire-log,
+.digits-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 38px;
+  padding: 0.45rem 0.9rem;
+  border-top: 1px solid var(--nav-edge);
+  background: var(--demo-bar);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.wire-log span:first-child {
+  color: var(--text-secondary);
+}
+
+/* ─── My Interests: a neural network that reads drawn digits ─── */
+.digits {
+  cursor: default;
+}
+
+.digits-scene {
+  position: relative;
+}
+
+.digits-scene canvas {
+  display: block;
+  width: 100%;
+  height: var(--demo-height);
+}
+
+/* Lies over the left part of the picture, where the network looks. 9 of 138 units are its margin. */
+.digits-pad {
+  position: absolute;
+  top: calc(var(--demo-height) * 0.0652);
+  left: calc(var(--demo-height) * 0.0652);
+  display: grid;
+  place-items: center;
+  width: calc(var(--demo-height) * 0.8696);
+  aspect-ratio: 1;
+  border-radius: calc(var(--demo-height) * 0.065);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.digits-bar button {
+  position: relative;
+  padding: 0.22rem 0.6rem;
+  border: 0;
+  border-radius: 7px;
+  background: var(--nav-edge);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Small to the eye, and large enough for a finger. */
+.digits-bar button::after {
+  content: '';
+  position: absolute;
+  inset: -9px 0;
+}
+
+.digits-bar button:hover {
+  background: #86c2ff;
+  color: #06162f;
+}
+
+.digits-bar button:focus-visible {
+  outline: 2px solid #65adff;
+  outline-offset: 1px;
+}
+
+.digits-answer {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.digits-answer b {
+  color: var(--net-win);
+  font-size: 1.15em;
+}
+
+@media (max-width: 480px) {
+  .digits-answer span {
+    display: none;
+  }
+}
+
+/* ─── Building Now: the first project gets a wide picture ─── */
+.about-building .about-list {
+  flex: 1;
+  align-content: space-between;
+}
+
+.about-list-lead .about-row {
+  flex-wrap: wrap;
+  row-gap: 0.6rem;
+}
+
+.about-list-lead .about-row-image {
+  width: 100%;
+  height: var(--demo-height);
+  border-radius: 13px;
+}
+
 @media (max-width: 1180px) {
   .about-tile--who,
   .about-tile--numbers,
@@ -8513,6 +8920,14 @@ html.route-transition .case-study-title {
 
   .about-number strong {
     font-size: 1.8rem;
+  }
+
+  .about-ticks {
+    display: none;
+  }
+
+  .about-texts .about-statement {
+    font-size: 1.32rem;
   }
 }
 
@@ -11016,4 +11431,44 @@ html.is-motion-paused .research-switch::before {
   .moments-line i {
     transition: none;
   }
+}
+
+/* ─── Devices that cannot keep up (src/lib/quality.ts) ───────────────────── */
+
+/* Blurring what is behind a panel costs the most of all while the background moves. The panels get a fuller color
+   instead, which looks almost the same on this background. */
+html.is-lite {
+  --lite-panel: rgba(8, 17, 35, 0.8);
+  --lite-bar: rgba(6, 14, 30, 0.94);
+}
+
+html.is-lite[data-theme='light'] {
+  --lite-panel: rgba(240, 245, 254, 0.84);
+  --lite-bar: rgba(240, 245, 254, 0.96);
+}
+
+html.is-lite :is(.navbar, .motion-toggle-btn, .hero-scroll-cue, .hero-tech-badge, .footer, .ui-card, .skill-pill, .achievements-summary, .achievement-podium-card, .achievement-ledger-row, .project-card-face, .cert-photo-card, .contact-left-panel, .filter-pill, .filter-search-wrap, .filter-empty-state, .showcase, .showcase-panel, .research-figure, .overlay-scrim, .chat-scrim, .case-study-back-btn, .case-study-hero, .case-study-section, .case-study-browser, .case-study-bento-card, .case-study-breakdown-badge, .case-study-nav-card) {
+  backdrop-filter: none;
+}
+
+html.is-lite :is(.ui-card, .achievements-summary, .achievement-podium-card, .achievement-ledger-row, .project-card-face, .cert-photo-card, .contact-left-panel, .filter-search-wrap, .filter-empty-state, .showcase, .research-figure, .case-study-back-btn, .case-study-hero, .case-study-section, .case-study-browser, .case-study-bento-card, .case-study-nav-card) {
+  background-color: var(--lite-panel);
+}
+
+html.is-lite :is(.navbar, .showcase-panel) {
+  background-color: var(--lite-bar);
+}
+
+/* ─── Loops play only on the screen (src/lib/liveLoops.ts) ───────────────── */
+
+:is(.btn-primary, .project-link--live, .see-more-btn, .back-to-top-btn):not([data-live])::before,
+.wire-demo:not([data-live]) .wire-signal,
+:is(.about-live-dot, .showcase-loading):not([data-live])::after,
+.footer-status-dot:not([data-live]),
+.hero-section:not([data-live]) :is(.hero-star-spin, .hero-tech-badge, .typing-cursor, .hero-scroll-wheel, .hero-journey-rule span) {
+  animation: none;
+}
+
+.back-to-top-btn:not(.visible)::before {
+  animation: none;
 }

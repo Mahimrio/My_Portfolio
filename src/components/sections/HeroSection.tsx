@@ -5,6 +5,7 @@ import { HeroJourney, HeroQuote } from './HeroNotes';
 import HeroPortrait from './HeroPortrait';
 import { isMotionPaused, type IntroPhase } from '../../lib/motion';
 import { goToSection } from '../../lib/scrollControl';
+import { useOnScreen } from '../../lib/useOnScreen';
 
 interface HeroSectionProps {
   motionPaused?: boolean;
@@ -111,6 +112,8 @@ const renderFirstName = () => {
 
 const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionProps) => {
   const sectionRef = useRef<HTMLElement>(null);
+  /** Nothing in the hero moves while nobody can see it. */
+  const isResting = !useOnScreen(sectionRef) || motionPaused;
   const heroTlRef = useRef<gsap.core.Timeline | null>(null);
   const playedRef = useRef(false);
   const shouldStageRef = useRef(introPhase === 'waiting');
@@ -301,7 +304,7 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
           </h1>
 
           <p className="hero-subtitle">
-            <TypingEffect paused={motionPaused || introPhase === 'waiting'} />
+            <TypingEffect paused={isResting || introPhase === 'waiting'} />
           </p>
 
           <p className="hero-description">
@@ -353,11 +356,11 @@ const HeroSection = ({ motionPaused = false, introPhase = 'idle' }: HeroSectionP
           </div>
         </div>
 
-        <HeroPortrait paused={motionPaused} />
-        <HeroJourney paused={motionPaused || introPhase === 'waiting'} />
+        <HeroPortrait paused={isResting} />
+        <HeroJourney paused={isResting || introPhase === 'waiting'} />
       </div>
 
-      <HeroQuote paused={motionPaused || introPhase === 'waiting'} />
+      <HeroQuote paused={isResting || introPhase === 'waiting'} />
 
       <a
         href="#about"

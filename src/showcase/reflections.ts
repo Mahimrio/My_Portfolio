@@ -1,3 +1,4 @@
+import { breathe } from './kit';
 import { CubeUVReflectionMapping, DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, type Texture } from 'three';
 
 // Shiny materials need a picture of their surroundings, once sharp and in several steps of blur. three.js can
@@ -28,9 +29,9 @@ function getDirection(face: number, a: number, b: number): [number, number, numb
 
 let pixels: Uint16Array<ArrayBuffer> | null = null;
 
-function paintPixels(): Uint16Array<ArrayBuffer> {
+async function paintPixels(): Promise<Uint16Array<ArrayBuffer>> {
   const data = new Uint16Array(WIDTH * HEIGHT * 4);
-  ROUGHNESS.forEach((roughness, step) => {
+  for (const [step, roughness] of ROUGHNESS.entries()) {
     const mip = step - 2;
     const size = 2 ** Math.max(mip, 4);
     const left = Math.max(4 - mip, 0) * 3 * 16;
@@ -44,6 +45,7 @@ function paintPixels(): Uint16Array<ArrayBuffer> {
     }));
     for (let face = 0; face < 6; face++) {
       for (let row = 0; row < size; row++) {
+        if (row % 8 === 0) await breathe();
         for (let column = 0; column < size; column++) {
           const [x, y, z] = getDirection(face, ((column - 0.5) / (size - 2)) * 2 - 1, ((row - 0.5) / (size - 2)) * 2 - 1);
           const sky = 0.5 + 0.5 * y * (1 - 0.35 * roughness);
@@ -59,13 +61,13 @@ function paintPixels(): Uint16Array<ArrayBuffer> {
         }
       }
     }
-  });
+  }
   return data;
 }
 
 /** What the shiny parts of a model reflect. */
-export function createReflections(): Texture {
-  pixels ??= paintPixels();
+export async function createReflections(): Promise<Texture> {
+  pixels ??= await paintPixels();
   const texture = new DataTexture(pixels, WIDTH, HEIGHT, RGBAFormat, HalfFloatType);
   texture.mapping = CubeUVReflectionMapping;
   texture.minFilter = texture.magFilter = LinearFilter;

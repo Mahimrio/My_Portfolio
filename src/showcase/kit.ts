@@ -331,7 +331,9 @@ export function createLights(theme: Theme, reach: number, from: Triple = [-5, 9,
   sun.position.set(...from);
   rim.position.set(6, 4, -8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  // Phones draw the model small enough that nobody can see the difference.
+  const shadowSize = window.innerWidth <= 768 ? 1024 : 2048;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.025;
   sun.shadow.radius = 3;

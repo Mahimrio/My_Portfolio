@@ -3,13 +3,13 @@
 ## Identity
 - **Owner:** Mahim Abdullah Rianto (Mahimrio)
 - **Stack:** Vite ^8 + React 19 + TypeScript ~6.0.2
-- **Deployment:** GitHub Pages at `https://mahimrio.github.io/My_Portfolio/` via GitHub Actions (`deploy.yml`) — builds on push to `main`, deploys with `actions/deploy-pages` (OIDC)
-- **Base URL:** `/My_Portfolio/`
+- **Deployment:** GitHub Pages at `https://rianto.dev/` via GitHub Actions (`deploy.yml`) — builds on push to `main`, deploys with `actions/deploy-pages` (OIDC)
+- **Base URL:** `/`. The domain is set in the repository settings (Settings, Pages), not with a `CNAME` file. The old `mahimrio.github.io/My_Portfolio/` address forwards here
 
 ## Quick Commands
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Start Vite dev server (`http://localhost:5173/My_Portfolio/`) |
+| `npm run dev` | Start Vite dev server (`http://localhost:5173/`) |
 | `npm run build` | `tsc -b && vite build` |
 | `npm run lint` | `eslint .` |
 | `npm test` | Unit tests of the handnote (`tests/`) |
@@ -62,7 +62,7 @@ Look here first when it fails: `Loader.tsx` (scroll lock), `lib/motion.ts` (`hol
   - **New certificate image in `public/certificates/`:** also add a WebP copy (longest side 1000px) to `thumbs/` and its name to `certificateImages.ts`. Admin uploads are used as they are.
   - Skills are clickable only when a project uses them. New entrances and loops must respect `isMotionPaused()`.
 - **Project pages, chat and live banners (2026-12-26):**
-  - **Project addresses are real paths:** `/My_Portfolio/projects/<slug>/`. Build links with `getProjectPath()` and change page with `navigate()` (`src/lib/projectRoutes.ts`). Old `#/projects/<slug>` links are rewritten to the new address. Mentions of `#/projects/<slug>` elsewhere in this file mean this page.
+  - **Project addresses are real paths:** `/projects/<slug>/`. Build links with `getProjectPath()` and change page with `navigate()` (`src/lib/projectRoutes.ts`). Old `#/projects/<slug>` links are rewritten to the new address. Mentions of `#/projects/<slug>` elsewhere in this file mean this page.
   - **`build/projectPages.ts`** (Vite plugin) writes one HTML file per project with its own title, description, share image and JSON-LD, plus `sitemap.xml` and `404.html`. It reads projects from Supabase and falls back to `fallbackData.ts`. A project added in the admin panel works at once through `404.html`, but needs a new deploy for its own preview.
   - **New project share image:** add a 1200x630 JPG at `public/projects/share/<slug>.jpg`. Without one, `og-card.jpg` is used.
   - **Live banners:** `ProjectBanner.tsx` puts a canvas over the card picture. `bannerScenes.ts` holds one scene per slug, drawn in the picture's 960x450 coordinates; if a picture changes, its points must change too. `bannerStage.ts` keeps only one banner moving at a time and stops with the motion toggle.
@@ -318,7 +318,7 @@ public/
 //     7. Heaven Furniture Mart | live: heaven-furniture-mart-alpha.vercel.app (shot)      | [hackathon, best-of-ui-ux]
 //     8. CampusOS              | live: cse-carnival-8-aibuild-hackathon-iota.vercel.app (shot) | [hackathon, best-of-ui-ux]
 //     9. Eventify              | live: eventi-fy.me (shot)                                | [academic]
-//    10. Interactive Portfolio | live: mahimrio.github.io/My_Portfolio/ (shot)             | [best-of-ui-ux]
+//    10. Interactive Portfolio | live: rianto.dev (shot)             | [best-of-ui-ux]
 //    11. Zenith Protocol       | live: null (In Dev)                                      | [best-of-ui-ux, games]
 //    12. MRP                   | live: null                                               | [academic]
 //    13. LockIn                | live: mahimrio.github.io/LockIn/ (In Dev, shot)          | [academic, best-of-ui-ux]

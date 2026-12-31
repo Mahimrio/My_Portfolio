@@ -4,7 +4,7 @@
 
 **Mahim Abdullah Rianto's personal engineering portfolio — built with React 19, TypeScript, Vite 8, GSAP, and an interactive Canvas 2D starfield.**
 
-[![Live Site](https://img.shields.io/badge/Live_Demo-mahimrio.github.io-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://mahimrio.github.io/My_Portfolio/)
+[![Live Site](https://img.shields.io/badge/Live_Demo-rianto.dev-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://rianto.dev/)
 [![React 19](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
@@ -142,7 +142,7 @@ My_Portfolio/
    ```bash
    npm run dev
    ```
-   Open `http://localhost:5173/My_Portfolio/` (note the `/My_Portfolio/` Vite base path).
+   Open `http://localhost:5173/`.
 
 ---
 
@@ -150,7 +150,7 @@ My_Portfolio/
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Starts the Vite dev server with HMR at `/My_Portfolio/` |
+| `npm run dev` | Starts the Vite dev server with HMR |
 | `npm run build` | Type-checks (`tsc -b`) and builds the production bundle into `dist/` |
 | `npm run preview` | Serves the production build locally for verification |
 | `npm run lint` | Runs ESLint across all `.ts` and `.tsx` files |
@@ -187,7 +187,7 @@ Pushes to `main` (or manual `workflow_dispatch` triggers) run [`.github/workflow
 
 **Mahim Abdullah Rianto** — B.Sc. in Computer Science & Engineering, AUST · Dhaka, Bangladesh
 
-- **Portfolio:** [mahimrio.github.io/My_Portfolio](https://mahimrio.github.io/My_Portfolio/)
+- **Portfolio:** [rianto.dev](https://rianto.dev/)
 - **GitHub:** [@Mahimrio](https://github.com/Mahimrio)
 - **LinkedIn:** [Mahim Abdullah](https://www.linkedin.com/in/mahimrio)
 - **Email:** [rockrianto231@gmail.com](mailto:rockrianto231@gmail.com)

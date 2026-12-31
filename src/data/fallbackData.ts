@@ -337,7 +337,7 @@ export const FALLBACK_PROJECTS: ProjectItem[] = [
     tags: ['React.js', 'TypeScript', 'Vite', 'GSAP'],
     role: 'Frontend Developer',
     github: 'https://github.com/Mahimrio/My_Portfolio',
-    live: 'https://mahimrio.github.io/My_Portfolio/',
+    live: 'https://rianto.dev/',
     accent: '#ec4899',
     sort_order: 13,
   },

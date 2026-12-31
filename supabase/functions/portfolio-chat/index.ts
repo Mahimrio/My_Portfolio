@@ -9,7 +9,7 @@ const MAX_QUESTION = 300;
 const MAX_HISTORY = 6;
 const DATA_LIFETIME = 5 * 60 * 1000;
 
-const DEFAULT_ORIGINS = 'https://mahimrio.github.io,http://localhost:5173,http://localhost:4173';
+const DEFAULT_ORIGINS = 'https://rianto.dev,https://mahimrio.github.io,http://localhost:5173,http://localhost:4173';
 
 const RESPONSE_SCHEMA = {
   type: 'OBJECT',

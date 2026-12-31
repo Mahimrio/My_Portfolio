@@ -6,7 +6,7 @@ import { validateHandnote, withoutMarks } from '../src/handnote/content.ts';
 import type { Handnote } from '../src/handnote/types.ts';
 import { toProjectSlug } from '../src/lib/projectSlug.ts';
 
-const ORIGIN = 'https://mahimrio.github.io';
+const ORIGIN = 'https://rianto.dev';
 const AUTHOR = 'Mahim Abdullah Rianto';
 
 type Project = Pick<
@@ -139,7 +139,7 @@ function renderPage(template: string, project: Project, url: string, image: stri
     url,
     image,
     keywords: project.tags.join(', '),
-    author: { '@type': 'Person', name: AUTHOR, url: `${ORIGIN}/My_Portfolio/` },
+    author: { '@type': 'Person', name: AUTHOR, url: `${ORIGIN}/` },
     ...(project.live || project.github
       ? { sameAs: [project.live, project.github].filter(Boolean) }
       : {}),
